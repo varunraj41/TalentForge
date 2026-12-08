@@ -1,0 +1,1523 @@
+{
+  "weeks": [
+    {
+      "id": "week-01",
+      "number": 1,
+      "title": "Platform, ITIL & ITSM",
+      "summary": "A tour of the ServiceNow platform, ITIL 4 foundations and the core ITSM processes every consultant works with.",
+      "objectives": [
+        "Navigate lists, forms, filters and the application navigator",
+        "Explain incident, problem, change and request in ITIL 4 terms",
+        "Describe how the task table underpins ITSM records"
+      ],
+      "lessons": [
+        {
+          "id": "w01-l1",
+          "title": "Welcome to the ServiceNow platform",
+          "kind": "video",
+          "url": "",
+          "minutes": 20
+        },
+        {
+          "id": "w01-l2",
+          "title": "Lists, forms and filters",
+          "kind": "video",
+          "url": "",
+          "minutes": 25
+        },
+        {
+          "id": "w01-l3",
+          "title": "ITIL 4 essentials for ServiceNow consultants",
+          "kind": "reading",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w01-l4",
+          "title": "Example: one incident from logging to closure",
+          "kind": "example",
+          "url": "",
+          "minutes": 15
+        }
+      ],
+      "resources": [
+        {
+          "id": "w01-v1",
+          "title": "Next Experience User Interface | Overview",
+          "url": "https://www.youtube.com/watch?v=qv9yxmuJeQQ",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNow Documentation"
+        },
+        {
+          "id": "w01-v2",
+          "title": "#3 #ServiceNow System Administration Training | List and Filters & Forms",
+          "url": "https://www.youtube.com/watch?v=XIqxy7wfjTs",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "SAASWITHSERVICENOW"
+        },
+        {
+          "id": "w01-v3",
+          "title": "IT Incident Management vs. Problem Management - ITIL4",
+          "url": "https://www.youtube.com/watch?v=BYvHOqZjne0",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ACI Learning"
+        },
+        {
+          "id": "w01-v4",
+          "title": "Chapter 5 | ITSM Video | Managing Incidents, Problems, Changes & Requests with ITIL 4",
+          "url": "https://www.youtube.com/watch?v=1jdeRfMWdbw",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Joseph H.Schuessler"
+        },
+        {
+          "id": "w01-d1",
+          "title": "Core UI application navigator",
+          "url": "https://www.servicenow.com/docs/r/platform-user-interface/c_UI16ApplicationNavigator.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Shows how the application navigator's All, Favorites and History tabs work, and how to use the navigation filter to find modules or jump straight to a table."
+        },
+        {
+          "id": "w01-d2",
+          "title": "Lists in the classic environment",
+          "url": "https://www.servicenow.com/docs/r/platform-user-interface/c_UseLists.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Explains the parts of a list (title bar, filters and breadcrumbs, columns, footer) and how to search, sort, filter, group and edit records from a list."
+        },
+        {
+          "id": "w01-d3",
+          "title": "Exploring Incident Management",
+          "url": "https://www.servicenow.com/docs/r/it-service-management/incident-management/incident-management-process.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Follows an incident from logging, categorization and prioritization through assignment, escalation, resolution and closure, and explains the incident state lifecycle."
+        },
+        {
+          "id": "w01-r1",
+          "title": "ServiceNow Developer: learning plans and a free developer instance",
+          "url": "https://developer.servicenow.com/dev.do#!/learn",
+          "source": "ServiceNow Developer",
+          "kind": "course",
+          "description": "Request your free Personal Developer Instance and follow ServiceNow's own guided learning plans."
+        },
+        {
+          "id": "w01-r5",
+          "title": "ServiceNow Community forums",
+          "url": "https://www.servicenow.com/community/",
+          "source": "ServiceNow Community",
+          "kind": "forum",
+          "description": "Search answered questions or ask your own; ServiceNow staff and community MVPs reply."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w01-incident",
+          "title": "Route and resolve incidents",
+          "area": "admin",
+          "brief": "The service desk wants network incidents to reach the right team immediately and wants every resolution properly documented. Configure incident routing, priority and resolution rules on your developer instance.",
+          "tasks": [
+            "Route incidents with category Network to the Network Support group",
+            "Confirm priority is calculated from impact and urgency",
+            "Notify the assignment group's manager when a P1 incident is created",
+            "Require a resolution code and resolution notes before an incident can be resolved"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "incident",
+            "mode": "full"
+          },
+          "estimatedHours": 3
+        }
+      ],
+      "assessmentId": "assess-01"
+    },
+    {
+      "id": "week-02",
+      "number": 2,
+      "title": "Core configuration",
+      "summary": "Platform administration: users, groups, roles, tables and the data dictionary.",
+      "objectives": [
+        "Create users and groups and grant roles through groups",
+        "Create a custom table and extend an existing one",
+        "Read and change dictionary entries and form layouts"
+      ],
+      "lessons": [
+        {
+          "id": "w02-l1",
+          "title": "Users, groups and roles",
+          "kind": "video",
+          "url": "",
+          "minutes": 25
+        },
+        {
+          "id": "w02-l2",
+          "title": "Tables, fields and the data dictionary",
+          "kind": "video",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w02-l3",
+          "title": "Table extension and the task hierarchy",
+          "kind": "reading",
+          "url": "",
+          "minutes": 20
+        },
+        {
+          "id": "w02-l4",
+          "title": "Example: building an equipment-loan table",
+          "kind": "example",
+          "url": "",
+          "minutes": 20
+        }
+      ],
+      "resources": [
+        {
+          "id": "w02-v1",
+          "title": "Introduction to Users, Groups, and Roles | ServiceNow Tutorials",
+          "url": "https://www.youtube.com/watch?v=JGOveGD6bUk",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Everforth GlideFast"
+        },
+        {
+          "id": "w02-v2",
+          "title": "ServiceNow Development Training - Users, Group and Role | ServiceNow Training Online",
+          "url": "https://www.youtube.com/watch?v=oL1uem6-3m4",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Basico ServiceNow Learning"
+        },
+        {
+          "id": "w02-v3",
+          "title": "Create a Table | ServiceNow System Administration Fundamentals",
+          "url": "https://www.youtube.com/watch?v=VyTkJSxXgX8",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Cyber Mike"
+        },
+        {
+          "id": "w02-v4",
+          "title": "ServiceNow Custom Table Creation & Form Configuration | Extend Task vs Standalone Table -1",
+          "url": "https://www.youtube.com/watch?v=uopu9Jr4MvI",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Palni Inc"
+        },
+        {
+          "id": "w02-d1",
+          "title": "Exploring user administration",
+          "url": "https://www.servicenow.com/docs/r/platform-administration/user-administration/exploring-user-administration.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Explains how users, groups and roles work together to control access, including the best practice of assigning roles to groups rather than to individual users."
+        },
+        {
+          "id": "w02-d2",
+          "title": "Data dictionary tables",
+          "url": "https://www.servicenow.com/docs/r/UrSRFFKWBbfQBgoRlt~ltw/df1i9ScWQDJQdBX9nlUwqA",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Introduces the tables that describe the database: Tables (sys_db_object), Dictionary Entries (sys_dictionary) for field definitions, and Field Labels (sys_documentation)."
+        },
+        {
+          "id": "w02-d3",
+          "title": "Table extension and classes",
+          "url": "https://www.servicenow.com/docs/r/UrSRFFKWBbfQBgoRlt~ltw/0QyNypxW4jeUbkhOCyS8Ag",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Explains how child tables inherit fields from parent tables (for example, Incident extends Task), what base, parent and child classes are, and how the extension models differ."
+        },
+        {
+          "id": "w02-r4",
+          "title": "r/servicenow: practitioner discussions",
+          "url": "https://www.reddit.com/r/servicenow/",
+          "source": "Reddit",
+          "kind": "forum",
+          "description": "Practitioners discussing real projects, careers, releases and certifications."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w02-config",
+          "title": "Users, groups, roles and a custom table",
+          "area": "admin",
+          "brief": "Set up an equipment-loan register for a facilities team: the team, its roles, and a table to hold loans. A trainer reviews this lab on your instance.",
+          "tasks": [
+            "Create a Facilities group with two members and a group manager",
+            "Grant a custom role to the group, not to individual users",
+            "Create a custom table for equipment loans with at least five fields",
+            "Arrange the form and list layouts so the team can work from them"
+          ],
+          "validation": {
+            "type": "trainer"
+          },
+          "estimatedHours": 3
+        }
+      ],
+      "assessmentId": "assess-02"
+    },
+    {
+      "id": "week-03",
+      "number": 3,
+      "title": "Scripting & flows",
+      "summary": "Server and client scripting basics, the Service Catalog and Flow Designer.",
+      "objectives": [
+        "Write business rules and client scripts for common requirements",
+        "Build a catalog item with variables, UI behaviour and approvals",
+        "Automate fulfilment with Flow Designer"
+      ],
+      "lessons": [
+        {
+          "id": "w03-l1",
+          "title": "GlideRecord and business rules",
+          "kind": "video",
+          "url": "",
+          "minutes": 35
+        },
+        {
+          "id": "w03-l2",
+          "title": "Client scripts and UI policies",
+          "kind": "video",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w03-l3",
+          "title": "Service Catalog: items, variables and the request lifecycle",
+          "kind": "reading",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w03-l4",
+          "title": "Example: approvals and fulfilment in Flow Designer",
+          "kind": "example",
+          "url": "",
+          "minutes": 25
+        }
+      ],
+      "resources": [
+        {
+          "id": "w03-v1",
+          "title": "Introduction to Flow Designer | ServiceNow Tutorial",
+          "url": "https://www.youtube.com/watch?v=3qohu-Lbusw",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Everforth GlideFast"
+        },
+        {
+          "id": "w03-v2",
+          "title": "How to Create a Flow in ServiceNow Using Flow Designer | ServiceNow Fundamentals 2026",
+          "url": "https://www.youtube.com/watch?v=AT0Uu89AbCY",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Cyber Mike"
+        },
+        {
+          "id": "w03-v3",
+          "title": "Use #ServiceNow Catalog Item & Record Producer Variables like a BOSS! (ServiceNow Toolbox)",
+          "url": "https://www.youtube.com/watch?v=nk9A6tBQvSA",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Robert, The Duke, Fedoruk"
+        },
+        {
+          "id": "w03-v4",
+          "title": "How to Build Better Catalog Items in ServiceNow (Part 2)",
+          "url": "https://www.youtube.com/watch?v=fcwBYyRqA00",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "The Glide Script"
+        },
+        {
+          "id": "w03-d1",
+          "title": "Classic business rules",
+          "url": "https://www.servicenow.com/docs/r/api-reference/business-rules-classic/c_BusinessRules.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Covers when server-side business rules run (before, after, async and display) and how to avoid pitfalls such as recursive current.update() calls."
+        },
+        {
+          "id": "w03-d2",
+          "title": "Client scripts",
+          "url": "https://www.servicenow.com/docs/r/api-reference/scripts/client-scripts.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "How browser-side client scripts work, including the onLoad, onChange, onSubmit and onCellEdit types and where they apply."
+        },
+        {
+          "id": "w03-d3",
+          "title": "Create a flow with a Service Catalog trigger",
+          "url": "https://www.servicenow.com/docs/r/0MvJg~UYByX0VxWLomI71w/tfVdGoqsD7kgwcGjAFwJ5A",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Walks through building a Flow Designer flow that fulfils a catalog item request: actions, stages, testing, activating and linking the flow."
+        },
+        {
+          "id": "w03-r3",
+          "title": "ServiceNow API reference (GlideRecord, g_form)",
+          "url": "https://developer.servicenow.com/dev.do#!/reference",
+          "source": "ServiceNow Developer",
+          "kind": "article",
+          "description": "The official API reference for server and client scripting: GlideRecord, GlideAjax, g_form and more."
+        },
+        {
+          "id": "w03-r4",
+          "title": "Stack Overflow: questions tagged servicenow",
+          "url": "https://stackoverflow.com/questions/tagged/servicenow",
+          "source": "Stack Overflow",
+          "kind": "forum",
+          "description": "Scripting questions and answers tagged servicenow."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w03-catalog",
+          "title": "Laptop request catalog item",
+          "area": "scripting",
+          "brief": "Employees need to request a laptop through the catalog. Build the item, its variables and UI behaviour, a manager approval above a price threshold, and the fulfilment lifecycle through to closure.",
+          "tasks": [
+            "Create an active 'Laptop request' catalog item with model, RAM and business justification variables",
+            "Show an 'Other model' text field only when the model is Other",
+            "Require manager approval when the estimated price is above 1500",
+            "On approval, create a catalog task for the Hardware group; close the requested item when the task closes"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "catalog",
+            "mode": "full"
+          },
+          "estimatedHours": 5
+        },
+        {
+          "id": "lab-w03-scripting",
+          "title": "A reusable Script Include",
+          "area": "scripting",
+          "brief": "Several teams calculate order totals in copy-pasted scripts. Replace them with one reusable, well-tested Script Include with a clear contract.",
+          "tasks": [
+            "Create a PriceCalculator Script Include exposing calculate(items)",
+            "Reject invalid input (missing items, negative quantities) with a clear error",
+            "Expose a client-callable method usable through GlideAjax",
+            "Keep queries out of loops and avoid hard-coded sys_ids"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "scripting",
+            "mode": "full"
+          },
+          "estimatedHours": 4
+        }
+      ],
+      "assessmentId": "assess-03"
+    },
+    {
+      "id": "week-04",
+      "number": 4,
+      "title": "Reporting & SLAs",
+      "summary": "Reports, dashboards, service level agreements and notifications.",
+      "objectives": [
+        "Build reports and assemble a team dashboard",
+        "Define SLAs with start, pause and stop conditions",
+        "Configure event- and condition-based notifications"
+      ],
+      "lessons": [
+        {
+          "id": "w04-l1",
+          "title": "Reports and dashboards",
+          "kind": "video",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w04-l2",
+          "title": "SLA definitions and the SLA timeline",
+          "kind": "video",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w04-l3",
+          "title": "Notifications and email scripts",
+          "kind": "reading",
+          "url": "",
+          "minutes": 20
+        },
+        {
+          "id": "w04-l4",
+          "title": "Example: a breach-warning notification",
+          "kind": "example",
+          "url": "",
+          "minutes": 15
+        }
+      ],
+      "resources": [
+        {
+          "id": "w04-v1",
+          "title": "What is an SLA in ServiceNow (Step by Step) | ServiceNow ITSM",
+          "url": "https://www.youtube.com/watch?v=ktSn9TMMsSI",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "TechTalk with Bill"
+        },
+        {
+          "id": "w04-v2",
+          "title": "SLAs and Schedules in ServiceNow",
+          "url": "https://www.youtube.com/watch?v=sCS-I4pXews",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Jakob Anker Nielsen"
+        },
+        {
+          "id": "w04-v3",
+          "title": "How to Create Report and Add it in Dashboard | ServiceNow Tutorials",
+          "url": "https://www.youtube.com/watch?v=G0fwAtKp3Bk",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Everforth GlideFast"
+        },
+        {
+          "id": "w04-v4",
+          "title": "ServiceNow System Administrator Training | How to Create Dashboards in ServiceNow (2025)",
+          "url": "https://www.youtube.com/watch?v=MfOhvFUlBdc",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "TechTalk with Bill"
+        },
+        {
+          "id": "w04-d1",
+          "title": "SLA conditions",
+          "url": "https://www.servicenow.com/docs/r/it-service-management/service-level-management/c_SLAConditions.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "The start, pause, resume, stop, cancel and reset conditions on an SLA definition, the order they are evaluated in, and how to avoid conflicts."
+        },
+        {
+          "id": "w04-d2",
+          "title": "Create a Core UI report",
+          "url": "https://www.servicenow.com/docs/r/now-intelligence/reporting/t_CreateYourOwnReport.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Build and edit a report in Report Designer, then share, schedule or export it and add it to a dashboard."
+        },
+        {
+          "id": "w04-d3",
+          "title": "Create an email notification",
+          "url": "https://www.servicenow.com/docs/r/platform-administration/t_CreateANotification.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "The Notification form step by step: when the email is sent, who receives it, the subject and body, and previewing the result."
+        },
+        {
+          "id": "w04-r3",
+          "title": "ServiceNow Community forums",
+          "url": "https://www.servicenow.com/community/",
+          "source": "ServiceNow Community",
+          "kind": "forum",
+          "description": "Search answered questions or ask your own; ServiceNow staff and community MVPs reply."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w04-sla",
+          "title": "SLA and a team dashboard",
+          "area": "admin",
+          "brief": "The Network Support team needs to see its workload and its SLA risk at a glance. Define a resolution SLA and build the team's dashboard. A trainer reviews this lab on your instance.",
+          "tasks": [
+            "Define a P1 resolution SLA that pauses while the incident is awaiting the caller",
+            "Send a warning notification at 75% of the SLA",
+            "Build three reports: open by priority, breached this week, and resolution trend",
+            "Combine them into a Network Support dashboard"
+          ],
+          "validation": {
+            "type": "trainer"
+          },
+          "estimatedHours": 3
+        }
+      ],
+      "assessmentId": "assess-04"
+    },
+    {
+      "id": "week-05",
+      "number": 5,
+      "title": "Advanced scripting",
+      "summary": "Studio, scoped applications, Script Includes as services, and integrations.",
+      "objectives": [
+        "Build in a scoped application and explain scope protection",
+        "Design reusable server-side services with clear contracts",
+        "Call and expose REST APIs; load data through import sets"
+      ],
+      "lessons": [
+        {
+          "id": "w05-l1",
+          "title": "Scoped applications and Studio",
+          "kind": "video",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w05-l2",
+          "title": "Designing Script Includes as services",
+          "kind": "video",
+          "url": "",
+          "minutes": 35
+        },
+        {
+          "id": "w05-l3",
+          "title": "Integrations: REST messages, scripted REST APIs and import sets",
+          "kind": "reading",
+          "url": "",
+          "minutes": 35
+        },
+        {
+          "id": "w05-l4",
+          "title": "Example: a policy service with two consumers",
+          "kind": "example",
+          "url": "",
+          "minutes": 20
+        }
+      ],
+      "resources": [
+        {
+          "id": "w05-v1",
+          "title": "ServiceNow Studio | Overview",
+          "url": "https://www.youtube.com/watch?v=RYPFXhFhVmQ",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNow Documentation"
+        },
+        {
+          "id": "w05-v2",
+          "title": "How To Create a Scoped App in ServiceNow",
+          "url": "https://www.youtube.com/watch?v=feVa7TrWDbI",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Lui Iacobellis"
+        },
+        {
+          "id": "w05-v3",
+          "title": "Scripted Rest APIs | ServiceNow Tutorial",
+          "url": "https://www.youtube.com/watch?v=_GeQXYBpAEU",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Everforth GlideFast"
+        },
+        {
+          "id": "w05-v4",
+          "title": "Web Services Part 2 | How to Consume Third-Party REST Web Services",
+          "url": "https://www.youtube.com/watch?v=sZ8ZCgxTQFQ",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNow Documentation"
+        },
+        {
+          "id": "w05-d1",
+          "title": "Script includes",
+          "url": "https://www.servicenow.com/docs/r/api-reference/scripts/c_ScriptIncludes.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Create reusable server-side script includes, make them client-callable for GlideAjax safely, and control which application scopes can call them."
+        },
+        {
+          "id": "w05-d2",
+          "title": "Outbound REST web service",
+          "url": "https://www.servicenow.com/docs/r/api-reference/web-services/c_OutboundRESTWebService.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Set up REST message records, authentication and request variables, and send outbound calls from script with RESTMessageV2."
+        },
+        {
+          "id": "w05-d3",
+          "title": "Import sets key concepts",
+          "url": "https://www.servicenow.com/docs/r/integrate-applications/system-import-sets/c_ImportSetsKeyConcepts.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Import set staging tables, supported data sources and formats, and how transform maps map staging fields onto target fields."
+        },
+        {
+          "id": "w05-r3",
+          "title": "ServiceNow API reference",
+          "url": "https://developer.servicenow.com/dev.do#!/reference",
+          "source": "ServiceNow Developer",
+          "kind": "article",
+          "description": "The official API reference for server and client scripting: GlideRecord, GlideAjax, g_form and more."
+        },
+        {
+          "id": "w05-r4",
+          "title": "Stack Overflow: questions tagged servicenow",
+          "url": "https://stackoverflow.com/questions/tagged/servicenow",
+          "source": "Stack Overflow",
+          "kind": "forum",
+          "description": "Scripting questions and answers tagged servicenow."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w05-policy",
+          "title": "Request policy service",
+          "area": "scripting",
+          "brief": "Approval and pricing rules for requests are duplicated across business rules and flows. Build one reusable request policy service and make both consumers use it.",
+          "tasks": [
+            "Create a RequestPolicy service that returns the approval level for an amount",
+            "Apply pricing and discount rules in a documented order",
+            "Make one business rule and one flow both call the service, with no duplicated logic",
+            "Drive thresholds from system properties rather than constants"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "policy",
+            "mode": "full"
+          },
+          "estimatedHours": 5
+        }
+      ],
+      "assessmentId": "assess-05"
+    },
+    {
+      "id": "week-06",
+      "number": 6,
+      "title": "Secure, test & deploy",
+      "summary": "Access control, debugging, the Automated Test Framework and moving work with update sets.",
+      "objectives": [
+        "Design table and field ACLs and test them as other users",
+        "Write ATF tests for your own configuration",
+        "Move an update set from development to test safely"
+      ],
+      "lessons": [
+        {
+          "id": "w06-l1",
+          "title": "Access control lists in depth",
+          "kind": "video",
+          "url": "",
+          "minutes": 35
+        },
+        {
+          "id": "w06-l2",
+          "title": "Debugging: script debugger, logs and session debug",
+          "kind": "video",
+          "url": "",
+          "minutes": 25
+        },
+        {
+          "id": "w06-l3",
+          "title": "Automated Test Framework",
+          "kind": "reading",
+          "url": "",
+          "minutes": 25
+        },
+        {
+          "id": "w06-l4",
+          "title": "Example: update set from dev to test",
+          "kind": "example",
+          "url": "",
+          "minutes": 20
+        }
+      ],
+      "resources": [
+        {
+          "id": "w06-v1",
+          "title": "How ServiceNow ACLs Work: Learn to Control Access with Roles, Conditions and Script ✔️",
+          "url": "https://www.youtube.com/watch?v=2vNYj_2w4Es",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "DSS - Digital and Software Solutions ltd."
+        },
+        {
+          "id": "w06-v2",
+          "title": "ServiceNow ACL Explained | Access Control Rules Made Simple",
+          "url": "https://www.youtube.com/watch?v=AiObeq7lZo0",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Wind Does ServiceNow"
+        },
+        {
+          "id": "w06-v3",
+          "title": "Introduction to Automated Testing Framework (ATF) | ServiceNow Tutorials",
+          "url": "https://www.youtube.com/watch?v=48QbB47jIks",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Everforth GlideFast"
+        },
+        {
+          "id": "w06-v4",
+          "title": "How to Create & Use Update Sets in ServiceNow | ServiceNow Fundamentals 2026",
+          "url": "https://www.youtube.com/watch?v=Z5xHncPpUYE",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Cyber Mike"
+        },
+        {
+          "id": "w06-d1",
+          "title": "Explore access control lists",
+          "url": "https://www.servicenow.com/docs/r/platform-security/access-control/exploring-access-control-list.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "How ACL rules are matched and evaluated: roles, conditions and scripts, why table and field rules must both pass, and deny-by-default."
+        },
+        {
+          "id": "w06-d2",
+          "title": "Build and run your first automated test",
+          "url": "https://www.servicenow.com/docs/r/zUlSbxoxKPAWFDGUdAoSCw/DnXIgfKe8yH8Jp4RfDDhSA",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "A hands-on ATF tutorial: enable test execution, create a test, add form steps, run it in a test runner and review the results."
+        },
+        {
+          "id": "w06-d3",
+          "title": "Preview a remote update set",
+          "url": "https://www.servicenow.com/docs/r/application-development/system-update-sets/t_PreviewARemoteUpdateSet.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Preview a retrieved update set, resolve collisions and missing objects by committing or skipping, then commit it to the target instance."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w06-rbac",
+          "title": "Lock it down: role-based access",
+          "area": "admin",
+          "brief": "An asset register holds cost data that only asset managers may change, and each department may only see its own records. Implement and prove the access model.",
+          "tasks": [
+            "Limit read access to the register to users holding the viewer role",
+            "Make the cost field read-only for everyone except asset managers",
+            "Use secure queries wherever server scripts return records to users",
+            "Ensure users see only their own department's records"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "rbac",
+            "mode": "full"
+          },
+          "estimatedHours": 4
+        }
+      ],
+      "assessmentId": "assess-06"
+    },
+    {
+      "id": "week-07",
+      "number": 7,
+      "title": "Portal & UI",
+      "summary": "Service Portal, widgets, client scripts, UI policies and UI actions.",
+      "objectives": [
+        "Build a Service Portal page and a simple widget",
+        "Choose correctly between UI policies and client scripts",
+        "Add UI actions that respect roles and conditions"
+      ],
+      "lessons": [
+        {
+          "id": "w07-l1",
+          "title": "Service Portal pages and widgets",
+          "kind": "video",
+          "url": "",
+          "minutes": 35
+        },
+        {
+          "id": "w07-l2",
+          "title": "UI policies, client scripts and UI actions",
+          "kind": "video",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w07-l3",
+          "title": "Widget client and server scripts",
+          "kind": "reading",
+          "url": "",
+          "minutes": 25
+        },
+        {
+          "id": "w07-l4",
+          "title": "Example: a 'My open requests' widget",
+          "kind": "example",
+          "url": "",
+          "minutes": 20
+        }
+      ],
+      "resources": [
+        {
+          "id": "w07-v1",
+          "title": "NOWCommunity Live Stream - Code Decoded - Service Portal widgets part 1",
+          "url": "https://www.youtube.com/watch?v=Jav32aDEz1I",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNow Community"
+        },
+        {
+          "id": "w07-v2",
+          "title": "ServiceNow®️ service portal #6 – Widgets: HTML, Client Controller and Server Script interaction",
+          "url": "https://www.youtube.com/watch?v=OwKIE_bFaJI",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "iTSM Group"
+        },
+        {
+          "id": "w07-v3",
+          "title": "Client Script vs. UI Policy",
+          "url": "https://www.youtube.com/watch?v=D0IxzGwPBT0",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Basico ServiceNow Learning"
+        },
+        {
+          "id": "w07-v4",
+          "title": "UI Policy Vs Client Script | UI Policy vs Data Policy | UI Policy Related List Action | UI Policy",
+          "url": "https://www.youtube.com/watch?v=OH8raGHojbU",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNow With Runjay"
+        },
+        {
+          "id": "w07-d1",
+          "title": "Developing custom widgets",
+          "url": "https://www.servicenow.com/docs/r/platform-user-interface/service-portal/widget-dev-guide.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "How a Service Portal widget is built from its HTML template, client controller and server script, and how data passes between client and server."
+        },
+        {
+          "id": "w07-d2",
+          "title": "Using UI policies",
+          "url": "https://www.servicenow.com/docs/r/platform-administration/t_CreateAUIPolicy.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Create UI policies that make fields mandatory, read-only or hidden without code, and learn when a client script is still needed."
+        },
+        {
+          "id": "w07-d3",
+          "title": "Defining UI actions",
+          "url": "https://www.servicenow.com/docs/r/platform-administration/c_UIActions.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "What UI actions are (form and list buttons, context menu items and related links), where each type appears, and how to create them."
+        },
+        {
+          "id": "w07-r3",
+          "title": "ServiceNow Community forums",
+          "url": "https://www.servicenow.com/community/",
+          "source": "ServiceNow Community",
+          "kind": "forum",
+          "description": "Search answered questions or ask your own; ServiceNow staff and community MVPs reply."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w07-portal",
+          "title": "Portal widget and client-side behaviour",
+          "area": "scripting",
+          "brief": "Employees want to see their open requests on the portal home page. Build the widget and tidy the request form's client-side behaviour. A trainer reviews this lab on your instance.",
+          "tasks": [
+            "Build a 'My open requests' widget showing number, item and state",
+            "Place it on a portal page visible to all employees",
+            "Replace one onChange client script with an equivalent UI policy",
+            "Add a 'Cancel request' UI action available only to the requester"
+          ],
+          "validation": {
+            "type": "trainer"
+          },
+          "estimatedHours": 4
+        }
+      ],
+      "assessmentId": "assess-07"
+    },
+    {
+      "id": "week-08",
+      "number": 8,
+      "title": "CMDB & CSDM",
+      "summary": "The configuration item data model, relationships, CSDM and the MID Server.",
+      "objectives": [
+        "Explain the CI class hierarchy and relationships",
+        "Model a business service using CSDM",
+        "Describe the MID Server's role and identification rules"
+      ],
+      "lessons": [
+        {
+          "id": "w08-l1",
+          "title": "CMDB classes, CIs and relationships",
+          "kind": "video",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w08-l2",
+          "title": "The Common Service Data Model",
+          "kind": "video",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w08-l3",
+          "title": "MID Server and the Identification and Reconciliation Engine",
+          "kind": "reading",
+          "url": "",
+          "minutes": 25
+        },
+        {
+          "id": "w08-l4",
+          "title": "Example: modelling an email service",
+          "kind": "example",
+          "url": "",
+          "minutes": 20
+        }
+      ],
+      "resources": [
+        {
+          "id": "w08-v1",
+          "title": "ServiceNow CMDB Explained: What It Is, How It Works, Why It Matters",
+          "url": "https://www.youtube.com/watch?v=1G5vExjjmy0",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Knewget"
+        },
+        {
+          "id": "w08-v2",
+          "title": "Introduction to CI Class Manager | ServiceNow Demo",
+          "url": "https://www.youtube.com/watch?v=Yu9R9qZYs9g",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Everforth GlideFast"
+        },
+        {
+          "id": "w08-v3",
+          "title": "CSDM 101: Everything You Need to Know",
+          "url": "https://www.youtube.com/watch?v=hANONH1c1vQ",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNow Community"
+        },
+        {
+          "id": "w08-v4",
+          "title": "We simplified the CSDM 5 whitepaper (so you don't have to)",
+          "url": "https://www.youtube.com/watch?v=_RQf9o8zQzU",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Einar & Partners"
+        },
+        {
+          "id": "w08-d1",
+          "title": "CMDB schema model",
+          "url": "https://www.servicenow.com/docs/r/servicenow-platform/configuration-management-database-cmdb/c_ConfigurationManagementDatabase.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "The CMDB class hierarchy: the cmdb and cmdb_ci base tables, how classes extend each other, how cmdb_rel_ci stores relationships, and the Schema Map."
+        },
+        {
+          "id": "w08-d2",
+          "title": "Common Service Data Model (CSDM)",
+          "url": "https://www.servicenow.com/docs/r/servicenow-platform/common-service-data-model-csdm/csdm-landing-page.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "CSDM as the standard model for organising CIs and services in the CMDB, with guidance on service modelling and governance."
+        },
+        {
+          "id": "w08-d3",
+          "title": "Identification and Reconciliation (IRE)",
+          "url": "https://www.servicenow.com/docs/r/servicenow-platform/configuration-management-database-cmdb/c_CMDBIdentifyandReconcile.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "How identification rules prevent duplicate CIs and reconciliation rules decide which data sources may update CI attributes."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w08-cmdb",
+          "title": "Model a business service in the CMDB",
+          "area": "admin",
+          "brief": "Model the corporate email service end to end so that incidents and changes can show what they affect. A trainer reviews this lab on your instance.",
+          "tasks": [
+            "Create the business service, application service and supporting CIs",
+            "Relate them with the correct relationship types",
+            "Add the service to an incident and confirm the affected CIs",
+            "Document which CSDM domain each record belongs to"
+          ],
+          "validation": {
+            "type": "trainer"
+          },
+          "estimatedHours": 3
+        }
+      ],
+      "assessmentId": "assess-08"
+    },
+    {
+      "id": "week-09",
+      "number": 9,
+      "title": "ITOM fundamentals",
+      "summary": "Discovery, Service Mapping and Event Management.",
+      "objectives": [
+        "Describe the phases of horizontal Discovery",
+        "Explain how events become alerts and incidents",
+        "Distinguish Discovery from Service Mapping"
+      ],
+      "lessons": [
+        {
+          "id": "w09-l1",
+          "title": "Discovery: schedules, probes and patterns",
+          "kind": "video",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w09-l2",
+          "title": "Event Management: events, alerts and rules",
+          "kind": "video",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w09-l3",
+          "title": "Service Mapping overview",
+          "kind": "reading",
+          "url": "",
+          "minutes": 20
+        },
+        {
+          "id": "w09-l4",
+          "title": "Example: from a disk alert to an incident",
+          "kind": "example",
+          "url": "",
+          "minutes": 15
+        }
+      ],
+      "resources": [
+        {
+          "id": "w09-v1",
+          "title": "Discovery overview",
+          "url": "https://www.youtube.com/watch?v=YX12HsG5iLQ",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNow Documentation"
+        },
+        {
+          "id": "w09-v2",
+          "title": "MID Server - Learn Integrations on the Now Platform",
+          "url": "https://www.youtube.com/watch?v=REM3YJFX1F4",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNow Dev Program"
+        },
+        {
+          "id": "w09-v3",
+          "title": "ITOM Health | Getting started with Event Management",
+          "url": "https://www.youtube.com/watch?v=f8C_9fSJZnU",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNow Documentation"
+        },
+        {
+          "id": "w09-v4",
+          "title": "ServiceNow Event Management | Share the Wealth",
+          "url": "https://www.youtube.com/watch?v=EBrsolfidgg",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Everforth GlideFast"
+        },
+        {
+          "id": "w09-d1",
+          "title": "Horizontal discovery process flow",
+          "url": "https://www.servicenow.com/docs/r/it-operations-management/discovery/c_DiscoProcessFlows.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "The four Discovery phases (scanning, classification, identification, exploration), how schedules start discovery, and how the MID Server runs probes."
+        },
+        {
+          "id": "w09-d2",
+          "title": "Event Management overview",
+          "url": "https://www.servicenow.com/docs/r/it-operations-management/event-management/c_EM.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Collecting events from monitoring tools, turning them into alerts with rules, and grouping and correlating alerts so operators can act."
+        },
+        {
+          "id": "w09-d3",
+          "title": "Exploring Service Mapping",
+          "url": "https://www.servicenow.com/docs/r/it-operations-management/service-mapping/service-mapping-get-started.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "How Service Mapping builds top-down maps of application services with patterns, tag-based or traffic-based mapping, using Discovery and the MID Server."
+        },
+        {
+          "id": "w09-r3",
+          "title": "ServiceNow Community forums",
+          "url": "https://www.servicenow.com/community/",
+          "source": "ServiceNow Community",
+          "kind": "forum",
+          "description": "Search answered questions or ask your own; ServiceNow staff and community MVPs reply."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w09-itom",
+          "title": "Event rules walkthrough",
+          "area": "admin",
+          "brief": "Using sample events on your instance, configure how monitoring events become alerts and when an alert raises an incident. A trainer reviews this lab on your instance.",
+          "tasks": [
+            "Load the provided sample events",
+            "Create an event rule that maps the events to alerts with the right severity",
+            "Create an alert rule that opens an incident for critical alerts",
+            "Explain in the notes how Discovery would populate the affected CIs"
+          ],
+          "validation": {
+            "type": "trainer"
+          },
+          "estimatedHours": 3
+        }
+      ],
+      "assessmentId": "assess-09"
+    },
+    {
+      "id": "week-10",
+      "number": 10,
+      "title": "HRSD fundamentals",
+      "summary": "HR Service Delivery: HR services, cases, lifecycle events and Employee Center.",
+      "objectives": [
+        "Configure an HR service and its fulfilment",
+        "Explain how HR data is protected",
+        "Publish content and services in Employee Center"
+      ],
+      "lessons": [
+        {
+          "id": "w10-l1",
+          "title": "HR Service Delivery overview",
+          "kind": "video",
+          "url": "",
+          "minutes": 25
+        },
+        {
+          "id": "w10-l2",
+          "title": "HR services, cases and templates",
+          "kind": "video",
+          "url": "",
+          "minutes": 30
+        },
+        {
+          "id": "w10-l3",
+          "title": "Employee Center and lifecycle events",
+          "kind": "reading",
+          "url": "",
+          "minutes": 25
+        },
+        {
+          "id": "w10-l4",
+          "title": "Example: an onboarding lifecycle event",
+          "kind": "example",
+          "url": "",
+          "minutes": 20
+        }
+      ],
+      "resources": [
+        {
+          "id": "w10-v1",
+          "title": "1- HR Service Delivery Overview | ServiceNow HRSD | HRSD in ServiceNow | Features of HRSD | HRSM",
+          "url": "https://www.youtube.com/watch?v=mWVVF1HXmOc",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNowGyan"
+        },
+        {
+          "id": "w10-v2",
+          "title": "What is HR Service Delivery in ServiceNow?",
+          "url": "https://www.youtube.com/watch?v=9x53AUQV-pw",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "FlyForm"
+        },
+        {
+          "id": "w10-v3",
+          "title": "ServiceNow Employee Center Overview",
+          "url": "https://www.youtube.com/watch?v=AciHAqdCe8w",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNow Community"
+        },
+        {
+          "id": "w10-v4",
+          "title": "ServiceNow Employee Center Explained | Zurich Release | ServiceNow Fundamentals",
+          "url": "https://www.youtube.com/watch?v=kXkUNu0Rlaw",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "The Playback"
+        },
+        {
+          "id": "w10-d1",
+          "title": "HR services",
+          "url": "https://www.servicenow.com/docs/r/employee-service-management/hr-service-delivery/hr-service-administration.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "How HR services start case creation and define fulfilment, how Centers of Excellence organise services, and how templates pre-fill case forms."
+        },
+        {
+          "id": "w10-d2",
+          "title": "Understanding lifecycle events",
+          "url": "https://www.servicenow.com/docs/r/employee-service-management/employee-journey-management/understanding-enterprise-onboarding-and-transitions.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Lifecycle events as activity sets and activities that coordinate onboarding, offboarding and relocation across HR, IT, Facilities and other teams."
+        },
+        {
+          "id": "w10-d3",
+          "title": "Employee Center features and interface",
+          "url": "https://www.servicenow.com/docs/r/xanadu/employee-service-management/employee-experience-foundation/emp-center-user-interface.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "A tour of Employee Center: the home page, topic browsing through the unified taxonomy, the mega menu, recommendations and favourites."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w10-hrsd",
+          "title": "HR service and Employee Center topic",
+          "area": "admin",
+          "brief": "Add a 'Request an employment letter' HR service and make it findable in Employee Center. A trainer reviews this lab on your instance.",
+          "tasks": [
+            "Create the HR service with a record producer and fulfilment instructions",
+            "Route cases to the HR Operations assignment group",
+            "Publish the service under an Employee Center topic",
+            "Confirm a non-HR user cannot read other employees' cases"
+          ],
+          "validation": {
+            "type": "trainer"
+          },
+          "estimatedHours": 3
+        }
+      ],
+      "assessmentId": "assess-10"
+    },
+    {
+      "id": "week-11",
+      "number": 11,
+      "title": "Capstone sprint",
+      "summary": "A client-style sprint: a backlog of stories and defects, ceremonies, peer code review and an update set moved from dev to test.",
+      "objectives": [
+        "Deliver a client-style backlog within a sprint",
+        "Review a peer's code and act on review comments",
+        "Demonstrate and hand over the sprint's work"
+      ],
+      "lessons": [
+        {
+          "id": "w11-l1",
+          "title": "How the capstone sprint runs",
+          "kind": "video",
+          "url": "",
+          "minutes": 15
+        },
+        {
+          "id": "w11-l2",
+          "title": "Writing and estimating stories",
+          "kind": "reading",
+          "url": "",
+          "minutes": 20
+        },
+        {
+          "id": "w11-l3",
+          "title": "Code review checklist for ServiceNow",
+          "kind": "reading",
+          "url": "",
+          "minutes": 20
+        }
+      ],
+      "resources": [
+        {
+          "id": "w11-v1",
+          "title": "How Scrum Works - Agile Coach (2018)",
+          "url": "https://www.youtube.com/watch?v=js8qoCVuQko",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Atlassian"
+        },
+        {
+          "id": "w11-v2",
+          "title": "Intro to Scrum in Under 10 Minutes",
+          "url": "https://www.youtube.com/watch?v=XU0llRltyFM",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Axosoft"
+        },
+        {
+          "id": "w11-v3",
+          "title": "ServiceNow Agile Sprint Planning",
+          "url": "https://www.youtube.com/watch?v=xKQ0orToIgE",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Justin Meadows"
+        },
+        {
+          "id": "w11-v4",
+          "title": "ITBM Agile Development",
+          "url": "https://www.youtube.com/watch?v=f4ZFJs-aSpw",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "ServiceNow Community"
+        },
+        {
+          "id": "w11-d1",
+          "title": "The Scrum Guide",
+          "url": "https://scrumguides.org/scrum-guide.html",
+          "source": "Other",
+          "kind": "article",
+          "description": "The official definition of Scrum: roles, artifacts, the sprint events (planning, Daily Scrum, review, retrospective) and backlog refinement."
+        },
+        {
+          "id": "w11-d2",
+          "title": "Backlog refinement (Atlassian Agile Coach)",
+          "url": "https://www.atlassian.com/agile/scrum/backlog-refinement",
+          "source": "Other",
+          "kind": "article",
+          "description": "Practical guidance on running backlog refinement: who takes part, how to review, rank and edit items, and how it prepares sprint planning."
+        },
+        {
+          "id": "w11-d3",
+          "title": "Business rules and script includes best practices",
+          "url": "https://www.servicenow.com/docs/r/application-development/business-rules-and-script-includes.html",
+          "source": "ServiceNow Docs",
+          "kind": "article",
+          "description": "Server-side scripting practices to check in code review: small single-purpose rules, conditions on every rule, logic in script includes, no current.update()."
+        },
+        {
+          "id": "w11-r2",
+          "title": "ServiceNow Developer: learning plans",
+          "url": "https://developer.servicenow.com/dev.do#!/learn",
+          "source": "ServiceNow Developer",
+          "kind": "course",
+          "description": "Request your free Personal Developer Instance and follow ServiceNow's own guided learning plans."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w11-capstone",
+          "title": "Capstone sprint delivery",
+          "area": "capstone",
+          "brief": "Deliver the capstone backlog on your instance. The full validation run checks every assessed area together; your trainer scores delivery and communication separately.",
+          "tasks": [
+            "Complete the sprint backlog stories and fix the listed defects",
+            "Request and respond to a peer code review",
+            "Move your update set from dev to test and resolve preview problems",
+            "Demo the sprint and run the full validation"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "all",
+            "mode": "full"
+          },
+          "estimatedHours": 30
+        }
+      ],
+      "assessmentId": null
+    },
+    {
+      "id": "week-12",
+      "number": 12,
+      "title": "Certification assessment",
+      "summary": "Proctored practicals and the final assessment for Hyreo certification. The curriculum also prepares you for the ServiceNow CSA exam.",
+      "objectives": [
+        "Pass the final knowledge assessment",
+        "Pass the certification practical on your instance"
+      ],
+      "lessons": [
+        {
+          "id": "w12-l1",
+          "title": "How certification works",
+          "kind": "video",
+          "url": "",
+          "minutes": 10
+        },
+        {
+          "id": "w12-l2",
+          "title": "CSA exam preparation guide",
+          "kind": "reading",
+          "url": "",
+          "minutes": 30
+        }
+      ],
+      "resources": [
+        {
+          "id": "w12-v1",
+          "title": "ServiceNow CSA Certification - Where to Start (Beginner’s Guide)",
+          "url": "https://www.youtube.com/watch?v=MHa0V4cjPgI",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Knewget"
+        },
+        {
+          "id": "w12-v2",
+          "title": "Introduction to ServiceNow Certified System Administrator (CSA) Exam",
+          "url": "https://www.youtube.com/watch?v=_2dVwt1vKmc",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "Ali Saghaeian"
+        },
+        {
+          "id": "w12-v3",
+          "title": "ServiceNow CSA Certification: The Complete Free Course (Beginner to Certified)",
+          "url": "https://www.youtube.com/watch?v=pyqx_ecUdnU",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "TechTalk with Bill"
+        },
+        {
+          "id": "w12-v4",
+          "title": "ServiceNow Admin Full Course | Learn ServiceNow Administration in 7.5 Hours| System Administration",
+          "url": "https://www.youtube.com/watch?v=QxU-JrfA824",
+          "source": "YouTube",
+          "kind": "video",
+          "channel": "SAASWITHSERVICENOW"
+        },
+        {
+          "id": "w12-d1",
+          "title": "Certified System Administrator (CSA)",
+          "url": "https://learning.servicenow.com/lxp/en/pages/now-learning-get-certified?id=amap_detail&achievement_id=208e1d77dbc27f40de3cdb85ca961987",
+          "source": "ServiceNow University",
+          "kind": "course",
+          "description": "The official page for the CSA credential, listing the required learning path and the proctored exam that earns it."
+        },
+        {
+          "id": "w12-d2",
+          "title": "CSA exam blueprint",
+          "url": "https://learning.servicenow.com/lxp/en/credentials/certified-system-administrator-mainline-exam-blueprint?amp=&id=kb_article_view&sysparm_article=KB0011554",
+          "source": "ServiceNow University",
+          "kind": "article",
+          "description": "The official exam blueprint: the exam's domains and weightings, its format and the recommended preparation."
+        },
+        {
+          "id": "w12-d3",
+          "title": "Administration Fundamentals learning path",
+          "url": "https://learning.servicenow.com/lxp/en/pages/now-learning-get-certified?id=amap_detail&achievement_id=67e144c0c3bffd5043395230a0013172",
+          "source": "ServiceNow University",
+          "kind": "course",
+          "description": "ServiceNow University's Administration Fundamentals path, the core training the CSA exam is based on."
+        },
+        {
+          "id": "w12-r2",
+          "title": "r/servicenow: certification discussions",
+          "url": "https://www.reddit.com/r/servicenow/",
+          "source": "Reddit",
+          "kind": "forum",
+          "description": "Practitioners discussing real projects, careers, releases and certifications."
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-w12-practical",
+          "title": "Certification practical",
+          "area": "scripting",
+          "brief": "A timed practical on a fresh instance covering catalog, incident, scripting, policy and access control. Your work is validated in full.",
+          "tasks": [
+            "Read the practical brief issued at the start of your slot",
+            "Implement every requirement on your instance",
+            "Run the full validation before the slot ends"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "all",
+            "mode": "full"
+          },
+          "estimatedHours": 4
+        }
+      ],
+      "assessmentId": "assess-12"
+    }
+  ]
+}

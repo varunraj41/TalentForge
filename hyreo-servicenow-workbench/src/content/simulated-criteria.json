@@ -1,0 +1,325 @@
+{
+  "_note": "SIMULATION ONLY. These criteria let the simulated validation client produce realistic reports while the Workbench runs without a backend. A real run returns the Validation API's own criteria; nothing here is sent to or read from ServiceNow.",
+  "rubric_version": "sim-2026.12",
+  "assignments": {
+    "catalog": {
+      "brief": "Laptop catalog item: variables, UI behaviour, approval and the fulfilment lifecycle.",
+      "criteria": [
+        {
+          "id": "cat-item",
+          "requirement": "An active 'Laptop request' catalog item is available in the Service Catalog",
+          "dimension": "functional",
+          "points": 10,
+          "checks": [
+            { "id": "cat-item-1", "scenario": "Item lookup", "inputs": "name = Laptop request", "expected": "1 active item, visible in a catalog", "actualFail": "0 active items found", "method": "script" }
+          ]
+        },
+        {
+          "id": "cat-vars",
+          "requirement": "Model, RAM and business justification variables, with justification mandatory",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "cat-vars-1", "scenario": "Variable set", "inputs": "item = Laptop request", "expected": "model (select), ram (select), justification (multi-line, mandatory)", "actualFail": "justification is not mandatory", "method": "script" }
+          ]
+        },
+        {
+          "id": "cat-ui",
+          "requirement": "'Other model' appears only when the model is Other",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "cat-ui-1", "scenario": "Model = Standard", "inputs": "model = Standard", "expected": "other_model hidden", "actualFail": "other_model visible", "method": "atf" },
+            { "id": "cat-ui-2", "scenario": "Model = Other", "inputs": "model = Other", "expected": "other_model visible and mandatory", "actualFail": "other_model visible but optional", "method": "atf" }
+          ]
+        },
+        {
+          "id": "cat-approval",
+          "requirement": "Manager approval is requested when the estimated price is above 1500",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "cat-appr-1", "scenario": "Below threshold", "inputs": "price = 1200", "expected": "no approval; request approved automatically", "actualFail": "approval requested from manager", "method": "script" },
+            { "id": "cat-appr-2", "scenario": "Above threshold", "inputs": "price = 1800", "expected": "approval requested from the requester's manager", "actualFail": "no approval record created", "method": "script" }
+          ]
+        },
+        {
+          "id": "cat-fulfil",
+          "requirement": "Approval creates a Hardware catalog task; closing the task closes the requested item",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "cat-ful-1", "scenario": "Task created", "inputs": "approval = approved", "expected": "1 sc_task assigned to Hardware", "actualFail": "sc_task assigned to Service Desk", "method": "script" },
+            { "id": "cat-ful-2", "scenario": "Lifecycle closure", "inputs": "sc_task.state = Closed Complete", "expected": "RITM state = Closed Complete", "actualFail": "RITM state = Work in Progress", "method": "script" }
+          ]
+        },
+        {
+          "id": "cat-q-policy",
+          "requirement": "UI behaviour uses catalog UI policies where no script is needed",
+          "dimension": "quality",
+          "points": 50,
+          "checks": [
+            { "id": "cat-q-1", "scenario": "Client-side implementation", "inputs": "item = Laptop request", "expected": "visibility handled by a catalog UI policy", "actualFail": "visibility handled by an onChange catalog client script", "method": "script" }
+          ]
+        },
+        {
+          "id": "cat-q-sysid",
+          "requirement": "No hard-coded sys_ids in item scripts",
+          "dimension": "quality",
+          "points": 50,
+          "checks": [
+            { "id": "cat-q-2", "scenario": "Script scan", "inputs": "scripts on item and flow", "expected": "0 literal sys_ids", "actualFail": "2 literal sys_ids (assignment group, approver)", "method": "script" }
+          ]
+        }
+      ]
+    },
+    "incident": {
+      "brief": "Incident routing, priority, P1 notification and resolution rules.",
+      "criteria": [
+        {
+          "id": "inc-route",
+          "requirement": "Network incidents route to the Network Support group",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "inc-route-1", "scenario": "Category Network", "inputs": "category = network", "expected": "assignment_group = Network Support", "actualFail": "assignment_group is empty", "method": "script" }
+          ]
+        },
+        {
+          "id": "inc-priority",
+          "requirement": "Priority is calculated from impact and urgency",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "inc-pri-1", "scenario": "High / High", "inputs": "impact = 1\nurgency = 1", "expected": "priority = 1 - Critical", "actualFail": "priority = 3 - Moderate", "method": "script" },
+            { "id": "inc-pri-2", "scenario": "Low / Low", "inputs": "impact = 3\nurgency = 3", "expected": "priority = 5 - Planning", "actualFail": "priority = 4 - Low", "method": "script" }
+          ]
+        },
+        {
+          "id": "inc-p1",
+          "requirement": "P1 incidents notify the assignment group's manager",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "inc-p1-1", "scenario": "P1 created", "inputs": "priority = 1", "expected": "1 email queued to the group manager", "actualFail": "0 emails queued", "method": "atf" }
+          ]
+        },
+        {
+          "id": "inc-resolve",
+          "requirement": "Resolution requires a resolution code and resolution notes",
+          "dimension": "functional",
+          "points": 30,
+          "checks": [
+            { "id": "inc-res-1", "scenario": "Resolve without notes", "inputs": "state = Resolved\nclose_notes = ''", "expected": "update rejected", "actualFail": "update accepted", "method": "script" }
+          ]
+        },
+        {
+          "id": "inc-q-rules",
+          "requirement": "Routing uses assignment rules or data lookup, not hard-coded scripts",
+          "dimension": "quality",
+          "points": 60,
+          "checks": [
+            { "id": "inc-q-1", "scenario": "Routing implementation", "inputs": "table = incident", "expected": "assignment rule or data lookup", "actualFail": "before business rule with hard-coded group", "method": "script" }
+          ]
+        },
+        {
+          "id": "inc-q-dup",
+          "requirement": "No duplicate or conflicting business rules on incident",
+          "dimension": "quality",
+          "points": 40,
+          "checks": [
+            { "id": "inc-q-2", "scenario": "Rule scan", "inputs": "table = incident", "expected": "0 conflicting rules", "actualFail": "2 rules both set assignment_group", "method": "script" }
+          ]
+        }
+      ]
+    },
+    "scripting": {
+      "brief": "A reusable PriceCalculator Script Include: contract, validation, client access and code quality.",
+      "criteria": [
+        {
+          "id": "scr-contract",
+          "requirement": "PriceCalculator exposes calculate(items) and returns the order total",
+          "dimension": "functional",
+          "points": 30,
+          "checks": [
+            { "id": "scr-con-1", "scenario": "Two lines", "inputs": "[{\"price\": 100, \"qty\": 2}, {\"price\": 50, \"qty\": 1}]", "expected": "250", "actualFail": "200", "method": "script" }
+          ]
+        },
+        {
+          "id": "scr-validate",
+          "requirement": "Invalid input is rejected with a clear error",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "scr-val-1", "scenario": "Negative quantity", "inputs": "[{\"price\": 100, \"qty\": -1}]", "expected": "error: quantity must be positive", "actualFail": "-100", "method": "script" },
+            { "id": "scr-val-2", "scenario": "Missing items", "inputs": "null", "expected": "error: items are required", "actualFail": "TypeError: Cannot read property 'length' of null", "method": "script" }
+          ]
+        },
+        {
+          "id": "scr-ajax",
+          "requirement": "A client-callable method works through GlideAjax and returns JSON",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "scr-ajax-1", "scenario": "GlideAjax call", "inputs": "sysparm_name = getTotal", "expected": "{\"total\": 250}", "actualFail": "Script Include is not client callable", "method": "script" }
+          ]
+        },
+        {
+          "id": "scr-tests",
+          "requirement": "The PriceCalculator ATF suite passes",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "scr-atf-1", "scenario": "ATF suite", "inputs": "suite = PriceCalculator", "expected": "all tests pass", "actualFail": "1 of 4 tests failed", "method": "atf" }
+          ]
+        },
+        {
+          "id": "scr-q-loops",
+          "requirement": "No GlideRecord queries inside loops",
+          "dimension": "quality",
+          "points": 40,
+          "checks": [
+            { "id": "scr-q-1", "scenario": "Static scan", "inputs": "PriceCalculator", "expected": "0 queries in loops", "actualFail": "1 query inside a for loop", "method": "script" }
+          ]
+        },
+        {
+          "id": "scr-q-size",
+          "requirement": "Functions are documented and short",
+          "dimension": "quality",
+          "points": 30,
+          "checks": [
+            { "id": "scr-q-2", "scenario": "Static scan", "inputs": "PriceCalculator", "expected": "every function under 50 lines, with a comment", "actualFail": "calculate() is 84 lines", "method": "script" }
+          ]
+        },
+        {
+          "id": "scr-q-sysid",
+          "requirement": "No hard-coded sys_ids",
+          "dimension": "quality",
+          "points": 30,
+          "checks": [
+            { "id": "scr-q-3", "scenario": "Static scan", "inputs": "PriceCalculator", "expected": "0 literal sys_ids", "actualFail": "1 literal sys_id", "method": "script" }
+          ]
+        }
+      ]
+    },
+    "policy": {
+      "brief": "A reusable request policy service: approval bands, pricing, consumers and configuration.",
+      "criteria": [
+        {
+          "id": "pol-bands",
+          "requirement": "RequestPolicy returns the approval level for each amount band",
+          "dimension": "functional",
+          "points": 30,
+          "checks": [
+            { "id": "pol-band-1", "scenario": "Amount 500", "inputs": "amount = 500", "expected": "none", "actualFail": "manager", "method": "script" },
+            { "id": "pol-band-2", "scenario": "Amount 7500", "inputs": "amount = 7500", "expected": "director", "actualFail": "manager", "method": "script" }
+          ]
+        },
+        {
+          "id": "pol-pricing",
+          "requirement": "Pricing and discount rules apply in the documented order",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "pol-price-1", "scenario": "Volume then loyalty", "inputs": "qty = 10\nloyalty = gold", "expected": "total = 855.00", "actualFail": "total = 850.00", "method": "script" }
+          ]
+        },
+        {
+          "id": "pol-consumers",
+          "requirement": "A business rule and a flow both call the service, with no duplicated logic",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "pol-cons-1", "scenario": "Consumer scan", "inputs": "service = RequestPolicy", "expected": "2 consumers, 0 duplicated thresholds", "actualFail": "flow duplicates the 5000 threshold", "method": "script" }
+          ]
+        },
+        {
+          "id": "pol-config",
+          "requirement": "Thresholds come from system properties",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "pol-conf-1", "scenario": "Change property", "inputs": "x_policy.director_threshold = 6000\namount = 5500", "expected": "manager", "actualFail": "director", "method": "script" }
+          ]
+        },
+        {
+          "id": "pol-q-api",
+          "requirement": "The service has one documented public entry point",
+          "dimension": "quality",
+          "points": 50,
+          "checks": [
+            { "id": "pol-q-1", "scenario": "API surface", "inputs": "RequestPolicy", "expected": "evaluate() documented; helpers private", "actualFail": "5 public methods, 2 undocumented", "method": "script" }
+          ]
+        },
+        {
+          "id": "pol-q-errors",
+          "requirement": "Errors are logged with context, not swallowed",
+          "dimension": "quality",
+          "points": 50,
+          "checks": [
+            { "id": "pol-q-2", "scenario": "Static scan", "inputs": "RequestPolicy", "expected": "every catch logs and rethrows or returns an error", "actualFail": "1 empty catch block", "method": "script" }
+          ]
+        }
+      ]
+    },
+    "rbac": {
+      "brief": "Role-based record and field access, secure operations and department isolation.",
+      "criteria": [
+        {
+          "id": "rbac-read",
+          "requirement": "Only users with the viewer role can read the asset register",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "rbac-read-1", "scenario": "User without role", "inputs": "user = test.employee", "expected": "0 records readable", "actualFail": "42 records readable", "method": "atf" }
+          ]
+        },
+        {
+          "id": "rbac-field",
+          "requirement": "The cost field is read-only except for asset managers",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "rbac-field-1", "scenario": "Viewer edits cost", "inputs": "user = test.viewer\ncost = 999", "expected": "write denied", "actualFail": "write allowed", "method": "atf" }
+          ]
+        },
+        {
+          "id": "rbac-secure",
+          "requirement": "Server scripts that return records to users use secure queries",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "rbac-sec-1", "scenario": "Script scan", "inputs": "scripted REST + Script Includes", "expected": "GlideRecordSecure or canRead() checks", "actualFail": "GlideRecord returned to the caller without checks", "method": "script" }
+          ]
+        },
+        {
+          "id": "rbac-isolation",
+          "requirement": "Users see only their own department's records",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "rbac-iso-1", "scenario": "Finance viewer", "inputs": "user = test.finance.viewer", "expected": "only Finance records", "actualFail": "Finance and IT records", "method": "atf" }
+          ]
+        },
+        {
+          "id": "rbac-q-roles",
+          "requirement": "ACLs reference roles, not individual users",
+          "dimension": "quality",
+          "points": 50,
+          "checks": [
+            { "id": "rbac-q-1", "scenario": "ACL scan", "inputs": "table = asset register", "expected": "0 user-specific conditions", "actualFail": "1 ACL checks a user name", "method": "script" }
+          ]
+        },
+        {
+          "id": "rbac-q-minimal",
+          "requirement": "No broader access than the requirement needs",
+          "dimension": "quality",
+          "points": 50,
+          "checks": [
+            { "id": "rbac-q-2", "scenario": "ACL scan", "inputs": "table = asset register", "expected": "no wildcard write ACL", "actualFail": "*.write granted to viewer", "method": "script" }
+          ]
+        }
+      ]
+    }
+  }
+}

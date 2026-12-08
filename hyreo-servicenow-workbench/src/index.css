@@ -1,0 +1,435 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/outfit";
+
+/* ---------------------------------------------------------------------------
+   JetBrains Mono, latin subsets only.
+
+   --font-mono has named this family since the token layer was written, and
+   nothing ever loaded it: every `.num` fell through to `ui-monospace` and
+   rendered in whatever the OS keeps there. The token now tells the truth.
+
+   Declared by hand rather than imported from the package root, which ships
+   cyrillic, greek, vietnamese and a full italic set -- 86 KB for a product
+   whose mono carries run ids, scores and code values. These two
+   faces are 55 KB and cover everything the app renders. Both are build-time
+   assets served from the app's own origin; nothing is fetched at runtime.
+--------------------------------------------------------------------------- */
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-ext-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+/* The dark: variant must agree with the token selectors below: a stored
+   choice, shadcn's .dark convention, and the OS preference as fallback.
+   The fallback is a media query, so this needs the multi-rule form. */
+@custom-variant dark {
+  &:is([data-theme="dark"] *) { @slot; }
+  &:is(.dark *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:is(:root:not([data-theme="light"]) *) { @slot; }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Hyreo ServiceNow Workbench — design tokens.
+   Light is the default; dark is opt-in via [data-theme="dark"] on <html> so a
+   trainee's choice wins over the OS, and the OS preference applies only when
+   no choice has been stored.
+--------------------------------------------------------------------------- */
+@theme {
+  /* --font-sans and --font-heading come from the preset (Outfit Variable),
+     declared in the @theme inline block below. --font-mono stays ours:
+     .num and every score column depend on tabular figures. */
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace,
+    "SFMono-Regular", monospace;
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.148 0.004 228.8);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.148 0.004 228.8);
+  --muted: oklch(0.963 0.002 197.1);
+  --muted-foreground: oklch(0.56 0.021 213.5);
+  --border: oklch(0.925 0.005 214.3);
+  --input: oklch(0.925 0.005 214.3);
+  /* --primary, --primary-foreground and --ring belong to the accent layer at
+     the foot of this file, not to the preset. These are the blue accent's
+     light values, which is why an absent or unknown data-accent renders blue
+     with no fallback code. */
+  --primary: oklch(0.548 0.189 256.2);
+  --primary-foreground: oklch(0.987 0.002 197.1);
+  --ring: oklch(0.548 0.189 256.2);
+
+  --accent: oklch(0.963 0.002 197.1);
+
+  /* Product status tokens. Each is the text colour on its own -soft chip, so
+     every pair is tuned to clear WCAG AA (4.5:1) for normal text -- measured,
+     not eyeballed. --danger borrows the preset's --destructive hue family so
+     it reads as part of the system, but keeps its own lightness: the preset's
+     --destructive is too light to be legible on a soft background. Green 150,
+     amber 70 and red 27 stay three distinct hues at a glance. */
+  --success: oklch(0.52 0.13 150);      /* 4.55:1 on --success-soft */
+  --success-soft: oklch(0.95 0.04 150);
+  --warning: oklch(0.5 0.13 70);        /* 5.41:1 on --warning-soft */
+  --warning-soft: oklch(0.96 0.06 85);
+  --danger: oklch(0.505 0.22 27.3);     /* 5.37:1 on --danger-soft */
+  --danger-soft: oklch(0.955 0.035 27.3);
+
+  --radius: 0.45rem;
+
+  --popover: oklch(1 0 0);
+
+  --popover-foreground: oklch(0.148 0.004 228.8);
+
+  --secondary: oklch(0.963 0.002 197.1);
+
+  --secondary-foreground: oklch(0.218 0.008 223.9);
+
+  --accent-foreground: oklch(0.218 0.008 223.9);
+
+  --destructive: oklch(0.577 0.245 27.325);
+
+  --chart-1: oklch(0.872 0.007 219.6);
+
+  --chart-2: oklch(0.56 0.021 213.5);
+
+  --chart-3: oklch(0.45 0.017 213.2);
+
+  --chart-4: oklch(0.378 0.015 216);
+
+  --chart-5: oklch(0.275 0.011 216.9);
+
+  --sidebar: oklch(0.987 0.002 197.1);
+
+  --sidebar-foreground: oklch(0.148 0.004 228.8);
+
+  --sidebar-primary: oklch(0.218 0.008 223.9);
+
+  --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
+
+  --sidebar-accent: oklch(0.963 0.002 197.1);
+
+  --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
+
+  --sidebar-border: oklch(0.925 0.005 214.3);
+
+  --sidebar-ring: oklch(0.723 0.014 214.4);
+}
+
+:root[data-theme="dark"],
+.dark {
+  /* Preset (mist) dark palette. */
+  --background: oklch(0.148 0.004 228.8);
+  --foreground: oklch(0.987 0.002 197.1);
+  --card: oklch(0.218 0.008 223.9);
+  --card-foreground: oklch(0.987 0.002 197.1);
+  --popover: oklch(0.218 0.008 223.9);
+  --popover-foreground: oklch(0.987 0.002 197.1);
+  /* Blue accent, dark values. See the accent layer at the foot of this file. */
+  --primary: oklch(0.74 0.136 256.2);
+  --primary-foreground: oklch(0.205 0.03 256.2);
+  --secondary: oklch(0.275 0.011 216.9);
+  --secondary-foreground: oklch(0.987 0.002 197.1);
+  --muted: oklch(0.275 0.011 216.9);
+  --muted-foreground: oklch(0.723 0.014 214.4);
+  --accent: oklch(0.275 0.011 216.9);
+  --accent-foreground: oklch(0.987 0.002 197.1);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.74 0.136 256.2);
+  --chart-1: oklch(0.872 0.007 219.6);
+  --chart-2: oklch(0.56 0.021 213.5);
+  --chart-3: oklch(0.45 0.017 213.2);
+  --chart-4: oklch(0.378 0.015 216);
+  --chart-5: oklch(0.275 0.011 216.9);
+  --sidebar: oklch(0.218 0.008 223.9);
+  --sidebar-foreground: oklch(0.987 0.002 197.1);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
+  --sidebar-accent: oklch(0.275 0.011 216.9);
+  --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.56 0.021 213.5);
+
+  /* Product status tokens, re-tuned to the preset's cool neutral dark and
+     measured against their own -soft chips for WCAG AA. */
+  --success: oklch(0.76 0.15 152);      /* 5.87:1 on --success-soft */
+  --success-soft: oklch(0.33 0.065 152);
+  --warning: oklch(0.83 0.15 80);       /* 6.40:1 on --warning-soft */
+  --warning-soft: oklch(0.36 0.075 80);
+  --danger: oklch(0.75 0.19 22.2);      /* 5.00:1 on --danger-soft */
+  --danger-soft: oklch(0.32 0.08 22.2);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    /* Preset (mist) dark palette. */
+    --background: oklch(0.148 0.004 228.8);
+    --foreground: oklch(0.987 0.002 197.1);
+    --card: oklch(0.218 0.008 223.9);
+    --card-foreground: oklch(0.987 0.002 197.1);
+    --popover: oklch(0.218 0.008 223.9);
+    --popover-foreground: oklch(0.987 0.002 197.1);
+    /* Blue accent, dark values. */
+    --primary: oklch(0.74 0.136 256.2);
+    --primary-foreground: oklch(0.205 0.03 256.2);
+    --secondary: oklch(0.275 0.011 216.9);
+    --secondary-foreground: oklch(0.987 0.002 197.1);
+    --muted: oklch(0.275 0.011 216.9);
+    --muted-foreground: oklch(0.723 0.014 214.4);
+    --accent: oklch(0.275 0.011 216.9);
+    --accent-foreground: oklch(0.987 0.002 197.1);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.74 0.136 256.2);
+    --chart-1: oklch(0.872 0.007 219.6);
+    --chart-2: oklch(0.56 0.021 213.5);
+    --chart-3: oklch(0.45 0.017 213.2);
+    --chart-4: oklch(0.378 0.015 216);
+    --chart-5: oklch(0.275 0.011 216.9);
+    --sidebar: oklch(0.218 0.008 223.9);
+    --sidebar-foreground: oklch(0.987 0.002 197.1);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
+    --sidebar-accent: oklch(0.275 0.011 216.9);
+    --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.56 0.021 213.5);
+
+    /* Product status tokens, re-tuned to the preset's cool neutral dark and
+       measured against their own -soft chips for WCAG AA. */
+    --success: oklch(0.76 0.15 152);      /* 5.87:1 on --success-soft */
+    --success-soft: oklch(0.33 0.065 152);
+    --warning: oklch(0.83 0.15 80);       /* 6.40:1 on --warning-soft */
+    --warning-soft: oklch(0.36 0.075 80);
+    --danger: oklch(0.75 0.19 22.2);      /* 5.00:1 on --danger-soft */
+    --danger-soft: oklch(0.32 0.08 22.2);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Accent layer.
+
+   A trainee picks one of four accents; it rides a `data-accent` attribute on
+   <html>, the way the theme rides `data-theme`. Despite the menu label, an
+   accent drives shadcn's --primary (plus --primary-foreground and --ring), NOT
+   shadcn's --accent, which stays the neutral hover surface the preset defines.
+   "Accent" is the trainee-facing word for the brand colour; --accent is the
+   token name shadcn already took.
+
+   Blue is the base, written straight into the three theme blocks above rather
+   than given a rule here, so an absent, empty or unrecognised data-accent
+   renders blue by construction with no fallback code.
+
+   Specificity matters more than order here, because the dark token block has
+   two arms of DIFFERENT weight: `:root[data-theme="dark"]` (0,2,0) and a bare
+   `.dark` (0,1,0). A light accent rule at `:root[data-accent="X"]` is 0,2,0 and
+   would beat that bare `.dark` outright. So every dark accent rule is written
+   `:root.dark[...]`, never `.dark[...]`: with the `:root` prefix both dark arms
+   reach 0,3,0 and win regardless of order. The light rules tie with the
+   `[data-theme="dark"]` arm at 0,2,0 and so must stay after it in source order,
+   which is why this whole layer sits below the theme blocks.
+
+   Every pairing below was measured: --primary-foreground on --primary is at
+   least 4.80:1 in all eight combinations (WCAG AA for normal text is 4.5:1),
+   and --ring is at least 4.00:1 against --border. Nothing else moves: the
+   neutral ramp, the status tokens, --accent, --secondary, --destructive,
+   --radius and the fonts are untouched by the choice of accent.
+--------------------------------------------------------------------------- */
+
+/* Swatch colours for the Accent control. These are display values only: a
+   swatch must look like its name at 16px, while the surface it selects must
+   carry text. Amber is the case that forces the split -- a recognisable amber
+   (#f3a504) cannot hold white text, so its light surface is #986500. */
+:root {
+  --swatch-blue: oklch(0.62 0.207 256.2);
+  --swatch-violet: oklch(0.62 0.231 295);
+  --swatch-emerald: oklch(0.68 0.154 160);
+  --swatch-amber: oklch(0.78 0.164 75);
+}
+
+/* violet ------------------------------------------------------------------ */
+:root[data-accent="violet"] {
+  --primary: oklch(0.575 0.263 295);
+  --primary-foreground: oklch(0.987 0.002 197.1);
+  --ring: oklch(0.575 0.263 295);
+}
+:root[data-theme="dark"][data-accent="violet"],
+:root.dark[data-accent="violet"] {
+  --primary: oklch(0.74 0.151 295);
+  --primary-foreground: oklch(0.205 0.03 295);
+  --ring: oklch(0.74 0.151 295);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="violet"] {
+    --primary: oklch(0.74 0.151 295);
+    --primary-foreground: oklch(0.205 0.03 295);
+    --ring: oklch(0.74 0.151 295);
+  }
+}
+
+/* emerald ----------------------------------------------------------------- */
+:root[data-accent="emerald"] {
+  --primary: oklch(0.529 0.12 160);
+  --primary-foreground: oklch(0.987 0.002 197.1);
+  --ring: oklch(0.529 0.12 160);
+}
+:root[data-theme="dark"][data-accent="emerald"],
+:root.dark[data-accent="emerald"] {
+  --primary: oklch(0.74 0.168 160);
+  --primary-foreground: oklch(0.205 0.03 160);
+  --ring: oklch(0.74 0.168 160);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="emerald"] {
+    --primary: oklch(0.74 0.168 160);
+    --primary-foreground: oklch(0.205 0.03 160);
+    --ring: oklch(0.74 0.168 160);
+  }
+}
+
+/* amber ------------------------------------------------------------------- */
+:root[data-accent="amber"] {
+  --primary: oklch(0.548 0.116 75);
+  --primary-foreground: oklch(0.987 0.002 197.1);
+  --ring: oklch(0.548 0.116 75);
+}
+:root[data-theme="dark"][data-accent="amber"],
+:root.dark[data-accent="amber"] {
+  --primary: oklch(0.74 0.156 75);
+  --primary-foreground: oklch(0.205 0.03 75);
+  --ring: oklch(0.74 0.156 75);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="amber"] {
+    --primary: oklch(0.74 0.156 75);
+    --primary-foreground: oklch(0.205 0.03 75);
+    --ring: oklch(0.74 0.156 75);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --radius-card: var(--radius);
+  --font-heading: var(--font-sans);
+  --font-sans: 'Outfit Variable', sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light dark;
+    @apply font-sans;
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    @apply bg-background text-foreground;
+  }
+  /* Every number in this product is scanned in columns, never read as prose. */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  /* The uppercase tracked eyebrow used above every card and section. */
+  .eyebrow {
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* Indeterminate progress for an active validation run: the API reports
+   activity, not an elapsed-time percentage, so the bar never claims one. */
+@keyframes wb-slide {
+  0% { left: -33%; }
+  100% { left: 100%; }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "Hyreo ServiceNow Workbench",
+  "tagline": "Hyreo Talent Cloud for ServiceNow",
+  "areas": [
+    {
+      "id": "scripting",
+      "label": "Scripting & development",
+      "weight": 30,
+      "evidence": "Automated lab validations: catalog, Script Include and policy labs, plus portal work."
+    },
+    {
+      "id": "knowledge",
+      "label": "Module knowledge",
+      "weight": 25,
+      "evidence": "Weekly assessments and the final assessment."
+    },
+    {
+      "id": "admin",
+      "label": "Platform administration",
+      "weight": 20,
+      "evidence": "Configuration labs: incident routing, roles and access, SLAs, CMDB, ITOM, HRSD."
+    },
+    {
+      "id": "capstone",
+      "label": "Capstone delivery",
+      "weight": 15,
+      "evidence": "The capstone sprint's validation run and the trainer's delivery score."
+    },
+    {
+      "id": "communication",
+      "label": "Communication & Agile practice",
+      "weight": 10,
+      "evidence": "Trainer score from communication workshops, stand-ups and sprint ceremonies."
+    }
+  ],
+  "labScoreWeights": { "functional": 75, "quality": 25 },
+  "certification": {
+    "passMark": 70,
+    "finalAssessmentId": "assess-12"
+  },
+  "behindWeeksAtRisk": 2
+}

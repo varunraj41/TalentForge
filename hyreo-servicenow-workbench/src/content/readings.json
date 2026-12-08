@@ -1,0 +1,2698 @@
+{
+  "readings": [
+    {
+      "lessonId": "w01-l3",
+      "intro": "ServiceNow's IT Service Management applications are built around ITIL, the most widely used framework for running IT services. You do not need to memorise ITIL, but you must speak its language: clients describe their requirements in ITIL terms, and the platform's tables, states and roles follow it.",
+      "sections": [
+        {
+          "id": "svs",
+          "heading": "The service value system in one minute",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "ITIL 4 describes how an organisation turns demand into value through a **service value system**. Inside it sit seven **guiding principles**, governance, the service value chain, continual improvement and **34 practices**: incident management, problem management and change enablement among them."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Guiding principle",
+                "What it means on a ServiceNow project"
+              ],
+              "rows": [
+                [
+                  "Focus on value",
+                  "Every story should trace back to an outcome the client cares about."
+                ],
+                [
+                  "Start where you are",
+                  "Use the base system before building something custom."
+                ],
+                [
+                  "Progress iteratively with feedback",
+                  "Deliver in sprints, demo often."
+                ],
+                [
+                  "Collaborate and promote visibility",
+                  "Work in the open: stories, update sets, notes."
+                ],
+                [
+                  "Think and work holistically",
+                  "A change to incident affects SLAs, reports and notifications."
+                ],
+                [
+                  "Keep it simple and practical",
+                  "Prefer configuration over code."
+                ],
+                [
+                  "Optimize and automate",
+                  "Automate only after the process is understood."
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "practices",
+          "heading": "The four practices you will meet every day",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Practice",
+                "Purpose",
+                "ServiceNow table"
+              ],
+              "rows": [
+                [
+                  "Incident management",
+                  "Restore normal service as quickly as possible",
+                  "`incident`"
+                ],
+                [
+                  "Problem management",
+                  "Find and remove the underlying causes of incidents",
+                  "`problem`"
+                ],
+                [
+                  "Change enablement",
+                  "Make changes safely, balancing risk and speed",
+                  "`change_request`"
+                ],
+                [
+                  "Service request management",
+                  "Handle standard, pre-defined user requests",
+                  "`sc_request`, `sc_req_item`"
+                ]
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "The original ITIL 4 Foundation text called change enablement **change control**. You will hear both names; ServiceNow's application is still called Change Management."
+            },
+            {
+              "type": "p",
+              "text": "An **incident** is an unplanned interruption, such as \"email is down\". A **problem** is the cause of one or more incidents, such as \"the mail server runs out of disk every Monday\". A **change** adds, modifies or removes something that could affect services, such as adding disk to that server. A **service request** is a normal request from a user, such as \"I need a laptop\", and is not a failure at all."
+            }
+          ]
+        },
+        {
+          "id": "task",
+          "heading": "How ITIL maps onto the platform",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Incident, problem, change and catalog tasks all extend the **Task** table, so they share fields such as **Number**, **State**, **Assignment group**, **Assigned to**, **Priority** and **Short description**. That shared parent is why assignment rules, SLAs and the activity stream work the same way across ITSM."
+            },
+            {
+              "type": "list",
+              "items": [
+                "Priority on an incident is calculated from **Impact** and **Urgency**, not chosen freely.",
+                "Changes have three types: **Standard** (pre-approved, low risk), **Normal** (assessed and approved) and **Emergency** (expedited to restore service).",
+                "A problem can record a **workaround** and become a **known error** once the cause is understood."
+              ]
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Incident",
+          "definition": "An unplanned interruption to a service, or a reduction in its quality."
+        },
+        {
+          "term": "Problem",
+          "definition": "The cause, or potential cause, of one or more incidents."
+        },
+        {
+          "term": "Change",
+          "definition": "Adding, modifying or removing anything that could affect services."
+        },
+        {
+          "term": "Known error",
+          "definition": "A problem that has been analysed but not yet resolved, often with a workaround."
+        },
+        {
+          "term": "Service request",
+          "definition": "A pre-defined, normal request from a user, such as access or hardware."
+        }
+      ],
+      "takeaways": [
+        "Incidents restore service; problems remove causes; changes are controlled modifications.",
+        "ITSM records share the Task table, so many behaviours are configured once.",
+        "Speak the client's ITIL language when you write stories and acceptance criteria."
+      ],
+      "selfCheck": [
+        {
+          "question": "A user cannot log in because their password expired. Incident or service request?",
+          "answer": "A password reset is usually handled as a service request (a standard, pre-defined fulfilment). If many users suddenly cannot log in because of an outage, that is an incident."
+        },
+        {
+          "question": "Why does a change to the Assignment group field behave the same on incidents and problems?",
+          "answer": "Because Assignment group is defined on the Task table, which both incident and problem extend."
+        }
+      ]
+    },
+    {
+      "lessonId": "w01-l4",
+      "intro": "Follow one incident from the moment a user reports it to the moment it is closed. Each step names the field or feature you will configure in this week's lab.",
+      "sections": [
+        {
+          "id": "log",
+          "heading": "1. Logging and categorising",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "A user reports through the Service Portal, by email or by phone. The service desk agent, or the portal, creates the record with **Caller**, **Category**, **Short description**, **Impact** and **Urgency**."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Field",
+                "Example",
+                "Why it matters"
+              ],
+              "rows": [
+                [
+                  "Caller",
+                  "Abel Tuter",
+                  "Who to keep informed"
+                ],
+                [
+                  "Category",
+                  "Network",
+                  "Drives routing and reporting"
+                ],
+                [
+                  "Impact / Urgency",
+                  "1 - High / 1 - High",
+                  "Calculates Priority 1 - Critical"
+                ],
+                [
+                  "Configuration item",
+                  "VPN gateway",
+                  "Shows what is affected"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "route",
+          "heading": "2. Routing and working",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Route",
+                  "text": "An assignment rule or data lookup sets **Assignment group** = Network Support because Category = Network."
+                },
+                {
+                  "title": "Start work",
+                  "text": "The agent sets **State** to In Progress. An SLA starts measuring the response."
+                },
+                {
+                  "title": "Communicate",
+                  "text": "**Additional comments** are visible to the caller; **Work notes** are internal. Use the right one."
+                },
+                {
+                  "title": "Pause",
+                  "text": "Waiting for the caller? Set **On Hold** with reason Awaiting Caller; the resolution SLA can pause."
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Never route with a hard-coded business rule when an assignment rule or data lookup will do. Configuration is easier to maintain and to upgrade."
+            }
+          ]
+        },
+        {
+          "id": "resolve",
+          "heading": "3. Resolving and closing",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "When service is restored, the agent sets **State** to Resolved and fills **Resolution code** and **Resolution notes**. The caller can confirm or reopen. If nothing happens, the incident closes automatically after a configurable number of days."
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "// A before-update business rule on incident, condition: State changes to Resolved.\n// It blocks resolution without notes. (Your lab can also use a UI policy or data policy.)\nif (current.close_notes.nil()) {\n  gs.addErrorMessage('Add resolution notes before resolving.');\n  current.setAbortAction(true);\n}",
+              "caption": "Enforcing resolution notes on the server"
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "Recurring incidents with the same cause are linked to a **Problem**. The fix itself is delivered through a **Change**."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Assignment rule",
+          "definition": "Configuration that sets the assignment group or user when conditions match."
+        },
+        {
+          "term": "Work notes",
+          "definition": "Internal journal entries visible only to fulfillers."
+        },
+        {
+          "term": "Additional comments",
+          "definition": "Journal entries visible to the caller."
+        },
+        {
+          "term": "Resolution code",
+          "definition": "A coded reason recorded when an incident is resolved."
+        }
+      ],
+      "takeaways": [
+        "Priority comes from Impact and Urgency.",
+        "Route with assignment rules or data lookups, not hard-coded scripts.",
+        "Resolved is not Closed: callers can still reopen a resolved incident."
+      ],
+      "selfCheck": [
+        {
+          "question": "Which journal field would you use to tell the caller you are waiting for a screenshot?",
+          "answer": "Additional comments. Work notes are not visible to the caller."
+        },
+        {
+          "question": "Why does setting On Hold matter for SLAs?",
+          "answer": "Resolution SLAs are usually defined to pause while the incident is On Hold awaiting the caller, so the team is not penalised for the wait."
+        }
+      ]
+    },
+    {
+      "lessonId": "w02-l3",
+      "intro": "Almost everything in ServiceNow is a record in a table, and many tables are built on top of others. Understanding table extension explains why fields, ACLs and business rules sometimes apply in places you did not expect.",
+      "sections": [
+        {
+          "id": "extend",
+          "heading": "What extending a table means",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "When table B **extends** table A, B inherits all of A's fields and adds its own. Records of B are also records of A: a list of A shows them too. The **Class** field (`sys_class_name`) records which table each record really belongs to."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Parent",
+                "Children in the base system"
+              ],
+              "rows": [
+                [
+                  "`task`",
+                  "`incident`, `problem`, `change_request`, `sc_request`, `sc_req_item`, `sc_task`"
+                ],
+                [
+                  "`cmdb_ci`",
+                  "`cmdb_ci_computer`, `cmdb_ci_server`, `cmdb_ci_service` and hundreds more"
+                ]
+              ]
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "// Querying the parent returns records of every child class.\nvar gr = new GlideRecord('task');\ngr.addActiveQuery();\ngr.addQuery('assignment_group.name', 'Network Support');\ngr.query();\nwhile (gr.next()) {\n  gs.info(gr.getValue('number') + ' is a ' + gr.getValue('sys_class_name'));\n}",
+              "caption": "One query, many classes"
+            }
+          ]
+        },
+        {
+          "id": "dictionary",
+          "heading": "The data dictionary",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Every field has a **dictionary entry** (`sys_dictionary`) that defines its type, maximum length, default value, reference target and attributes. A child table can change an inherited field's label, default or choices with a **dictionary override** without touching the parent."
+            },
+            {
+              "type": "list",
+              "items": [
+                "Global custom tables and fields start with `u_`; tables in a scoped application start with `x_<vendor>_<app>_`.",
+                "Reference fields store a sys_id and display the referenced record's display value.",
+                "Choice lists are stored in `sys_choice` and can differ per table."
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "warning",
+              "text": "Never delete or retype a field that holds data in production. Deprecate it, migrate the data, then remove it in a later release."
+            }
+          ]
+        },
+        {
+          "id": "inherit",
+          "heading": "What else is inherited",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Business rules, ACLs, UI policies and client scripts defined on a parent can also run for its children. A business rule on `task` with no condition runs for every incident, problem and change. Check the **Table** field of a script before blaming the child table."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Table extension",
+          "definition": "Building a child table on a parent table so it inherits the parent's fields."
+        },
+        {
+          "term": "sys_class_name",
+          "definition": "The field holding the actual table (class) of a record in a hierarchy."
+        },
+        {
+          "term": "Dictionary entry",
+          "definition": "The definition of a field: type, length, default, reference and attributes."
+        },
+        {
+          "term": "Dictionary override",
+          "definition": "A child-table change to an inherited field that leaves the parent untouched."
+        }
+      ],
+      "takeaways": [
+        "A child table inherits its parent's fields, and often its scripts and ACLs.",
+        "Query the parent to work across all child classes.",
+        "Use dictionary overrides rather than editing a parent field for one child."
+      ],
+      "selfCheck": [
+        {
+          "question": "A business rule on task runs when you update an incident. Why?",
+          "answer": "Incident extends task, so rules defined on task apply to incident records too."
+        },
+        {
+          "question": "How do you change an inherited field's default only for incidents?",
+          "answer": "Create a dictionary override on the incident table for that field."
+        }
+      ]
+    },
+    {
+      "lessonId": "w02-l4",
+      "intro": "Build a small application for a facilities team: an Equipment Loan table, a role that controls access to it, and a usable form and list. This is exactly the shape of this week's lab.",
+      "sections": [
+        {
+          "id": "table",
+          "heading": "Create the table",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Open the table form",
+                  "text": "Go to **System Definition > Tables** and select **New**."
+                },
+                {
+                  "title": "Name it",
+                  "text": "Label **Equipment Loan**. The name becomes `u_equipment_loan` in the global scope."
+                },
+                {
+                  "title": "Let the platform help",
+                  "text": "Keep **Create module** selected so the table appears in the navigator, and keep the auto-created **user role**."
+                },
+                {
+                  "title": "Auto-number",
+                  "text": "On the Controls tab set an auto-number prefix such as `LOAN` so records get numbers like LOAN0001001."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fields",
+          "heading": "Add the fields",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Column label",
+                "Type",
+                "Notes"
+              ],
+              "rows": [
+                [
+                  "Borrower",
+                  "Reference (sys_user)",
+                  "Mandatory"
+                ],
+                [
+                  "Item",
+                  "String (100)",
+                  "What is being loaned"
+                ],
+                [
+                  "Loan date",
+                  "Date",
+                  "Default: today"
+                ],
+                [
+                  "Due date",
+                  "Date",
+                  "Must be after Loan date"
+                ],
+                [
+                  "Returned",
+                  "True/False",
+                  "Default: false"
+                ]
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Add a UI policy so **Due date** is mandatory, and a before business rule (or data policy) that rejects a due date earlier than the loan date."
+            }
+          ]
+        },
+        {
+          "id": "access",
+          "heading": "Roles, groups and the form",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Create a **Facilities** group with a manager and two members.",
+                "Add the table's user role to the **group**, not to individual users; members inherit it.",
+                "Use **Configure > Form Layout** to arrange the fields, and **Configure > List Layout** for the list columns.",
+                "Impersonate a group member to check they can see the module and create a loan."
+              ],
+              "ordered": true
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "Granting roles through groups is the maintainable pattern: when someone joins or leaves the team, you change one group membership instead of hunting down roles."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Module",
+          "definition": "A navigator entry that opens a list, form or page."
+        },
+        {
+          "term": "Auto-number",
+          "definition": "A prefix and counter that gives every record a readable number."
+        },
+        {
+          "term": "Impersonation",
+          "definition": "Viewing the instance as another user to test what they can see and do."
+        }
+      ],
+      "takeaways": [
+        "Custom global tables start with u_; let the platform create the module and role.",
+        "Grant roles to groups, then manage people through group membership.",
+        "Always test access by impersonating a real user of the feature."
+      ],
+      "selfCheck": [
+        {
+          "question": "Why add the role to the Facilities group instead of to each user?",
+          "answer": "So access follows group membership: one change when people join or leave, and an easy audit."
+        },
+        {
+          "question": "Where do you change which columns appear in the list?",
+          "answer": "Configure > List Layout (or the list's personalise option for your own view)."
+        }
+      ]
+    },
+    {
+      "lessonId": "w03-l3",
+      "intro": "The Service Catalog is how users ask IT and other departments for things. As a consultant you will build catalog items constantly, so you need to know exactly which records an order creates and how fulfilment is driven.",
+      "sections": [
+        {
+          "id": "records",
+          "heading": "What ordering creates",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Record",
+                "Table",
+                "Number prefix",
+                "Purpose"
+              ],
+              "rows": [
+                [
+                  "Request",
+                  "`sc_request`",
+                  "REQ",
+                  "The order as a whole (the shopping cart)"
+                ],
+                [
+                  "Requested item",
+                  "`sc_req_item`",
+                  "RITM",
+                  "One item in the order, with its variables"
+                ],
+                [
+                  "Catalog task",
+                  "`sc_task`",
+                  "SCTASK",
+                  "Work a fulfiller team does for that item"
+                ]
+              ]
+            },
+            {
+              "type": "p",
+              "text": "One request can contain several requested items. Each requested item is fulfilled by its **process engine**, today usually a **Flow Designer flow**, which can ask for approvals, create catalog tasks and close the item."
+            }
+          ]
+        },
+        {
+          "id": "variables",
+          "heading": "Variables and their helpers",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "**Variables** are the questions on the item's form: select box, single line text, reference, checkbox, date and more.",
+                "**Variable sets** group variables reused across items (for example, Requested for and Location).",
+                "**Catalog UI policies** show, hide or make variables mandatory without code.",
+                "**Catalog client scripts** handle what UI policies cannot, such as calling the server with GlideAjax."
+              ]
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "// In a flow or script, read a variable from the requested item:\nvar model = current.variables.model.getDisplayValue();\nvar price = parseFloat(current.variables.estimated_price);",
+              "caption": "Reading variables from a requested item"
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Prefer catalog UI policies over catalog client scripts. They are easier to read, need no code, and are checked by this week's lab validation."
+            }
+          ]
+        },
+        {
+          "id": "producers",
+          "heading": "Items versus record producers",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "A **catalog item** creates a request, requested item and tasks. A **record producer** looks the same to the user but creates a record in another table: an incident, an HR case or a custom table record. Use a record producer when the outcome is not something to be fulfilled through the request process."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Requested item (RITM)",
+          "definition": "One catalog item within a request, holding the user's variable answers."
+        },
+        {
+          "term": "Variable set",
+          "definition": "A reusable group of variables shared by several catalog items."
+        },
+        {
+          "term": "Record producer",
+          "definition": "A catalog form that creates a record in a non-request table."
+        },
+        {
+          "term": "Process engine",
+          "definition": "What drives fulfilment of an item: a flow, a workflow or execution plan."
+        }
+      ],
+      "takeaways": [
+        "An order creates REQ, then RITM per item, then SCTASKs for the work.",
+        "Use variable sets and catalog UI policies before writing client scripts.",
+        "Record producers create other records, such as incidents or cases."
+      ],
+      "selfCheck": [
+        {
+          "question": "A user orders a laptop and a monitor in one go. How many requests and requested items?",
+          "answer": "One request (REQ) with two requested items (RITMs)."
+        },
+        {
+          "question": "You need a form that creates an incident. Catalog item or record producer?",
+          "answer": "A record producer targeting the incident table."
+        }
+      ]
+    },
+    {
+      "lessonId": "w03-l4",
+      "intro": "Build the fulfilment for the Laptop request item: manager approval above a price threshold, a task for the Hardware team, and closure of the requested item when the work is done.",
+      "sections": [
+        {
+          "id": "flow",
+          "heading": "The flow, step by step",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Trigger",
+                  "text": "Create a flow with the **Service Catalog** trigger, and attach it to the Laptop request item (item record, Process engine, Flow)."
+                },
+                {
+                  "title": "Read the variables",
+                  "text": "Add **Get Catalog Variables** and select the Laptop request item so later steps can use `estimated_price` and `model`."
+                },
+                {
+                  "title": "Decide on approval",
+                  "text": "Add an **If** block: estimated price > 1500."
+                },
+                {
+                  "title": "Ask for approval",
+                  "text": "Inside the If, add **Ask For Approval** on the requested item, approver = requested for's manager. Handle Rejected by closing the item."
+                },
+                {
+                  "title": "Create the task",
+                  "text": "Add **Create Catalog Task** with assignment group Hardware and a clear short description built from the variables. Tick *Wait* so the flow pauses until the task closes."
+                },
+                {
+                  "title": "Close the item",
+                  "text": "Add **Update Record** on the requested item: State = Closed Complete."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "test",
+          "heading": "Testing it",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Order with price 1200: no approval, a task appears for Hardware.",
+                "Order with price 1800: an approval appears for the manager; approve it and the task appears.",
+                "Close the catalog task: the requested item closes too.",
+                "Use the flow's **Executions** view to see each step's inputs and outputs when something goes wrong."
+              ],
+              "ordered": true
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Keep the threshold in a system property and read it in the flow (for example with a small Script Include or a flow variable) instead of typing 1500 into the If condition. Next week's policy lab builds exactly that."
+            },
+            {
+              "type": "callout",
+              "tone": "warning",
+              "text": "Do not use the Default update set for this work. Create your own update set first, so the flow can be moved to another instance."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Flow",
+          "definition": "An automated process built in Flow Designer from a trigger and actions."
+        },
+        {
+          "term": "Get Catalog Variables",
+          "definition": "The flow action that exposes a catalog item's variables to later steps."
+        },
+        {
+          "term": "Ask For Approval",
+          "definition": "The flow action that creates approvals and waits for the outcome."
+        },
+        {
+          "term": "Executions",
+          "definition": "Flow Designer's log of each run, with every step's data."
+        }
+      ],
+      "takeaways": [
+        "Catalog item fulfilment is a flow: trigger, approvals, tasks, closure.",
+        "Read variables with Get Catalog Variables, decide with If, wait on tasks.",
+        "Test both sides of every condition and read the execution log."
+      ],
+      "selfCheck": [
+        {
+          "question": "Why tick Wait on Create Catalog Task?",
+          "answer": "So the flow pauses until the task is closed and only then closes the requested item."
+        },
+        {
+          "question": "Where do you look when a flow did not create the task?",
+          "answer": "The flow's Executions (execution details), which show each step's inputs, outputs and errors."
+        }
+      ]
+    },
+    {
+      "lessonId": "w04-l3",
+      "intro": "Notifications tell people that something happened or that they need to act. Good notifications are specific, go to the right people, and do not flood inboxes.",
+      "sections": [
+        {
+          "id": "anatomy",
+          "heading": "Anatomy of a notification",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Tab",
+                "Question it answers",
+                "Example"
+              ],
+              "rows": [
+                [
+                  "When to send",
+                  "Which record change or event triggers it?",
+                  "Incident inserted with Priority = 1"
+                ],
+                [
+                  "Who will receive",
+                  "Users, groups, or users and groups in fields",
+                  "Assignment group manager"
+                ],
+                [
+                  "What it will contain",
+                  "Subject and body, or an email template",
+                  "P1: ${number} - ${short_description}"
+                ]
+              ]
+            },
+            {
+              "type": "p",
+              "text": "Field values are inserted with `${field_name}` and can dot-walk, for example `${assigned_to.name}`. Links to the record use `${URI_REF}`."
+            }
+          ]
+        },
+        {
+          "id": "events",
+          "heading": "Event-driven notifications",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Instead of reacting to a record change, a notification can fire on an **event**. Events are registered in the **Event Registry** and queued from scripts or flows. The two optional parameters let you pass recipients or values."
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "// Queue an event from a business rule; a notification 'sends on event' x_hyr.loan.overdue.\ngs.eventQueue('x_hyr.loan.overdue', current, current.getValue('u_borrower'), current.getValue('u_due_date'));",
+              "caption": "Queuing an event with two parameters"
+            }
+          ]
+        },
+        {
+          "id": "scripts",
+          "heading": "Email scripts",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "When a body needs logic, such as a table of related records, write an **email script** and call it from the body with `${mail_script:script_name}`. Inside, `template.print()` writes HTML into the email."
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "(function runMailScript(current, template, email, email_action, event) {\n  var tasks = new GlideRecord('sc_task');\n  tasks.addQuery('request_item', current.getUniqueValue());\n  tasks.query();\n  template.print('<p>Open tasks:</p><ul>');\n  while (tasks.next()) {\n    template.print('<li>' + tasks.getValue('number') + ': ' + tasks.getValue('short_description') + '</li>');\n  }\n  template.print('</ul>');\n})(current, template, email, email_action, event);",
+              "caption": "An email script listing a requested item's tasks"
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Check **System Logs > Emails** and the email's **Notification** and **Recipients** fields when an email did not arrive. Weights and the *Send to event creator* setting are common culprits."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Notification",
+          "definition": "A record defining when an email (or push/SMS) is sent, to whom, with what content."
+        },
+        {
+          "term": "Event",
+          "definition": "A named signal queued by a script or flow that notifications and script actions can react to."
+        },
+        {
+          "term": "Email script",
+          "definition": "Server script that writes dynamic content into a notification body."
+        },
+        {
+          "term": "Event Registry",
+          "definition": "The list of event names an instance recognises."
+        }
+      ],
+      "takeaways": [
+        "A notification answers: when, who, and what.",
+        "Use events when the trigger is not a simple record change.",
+        "Email scripts add logic to bodies; template.print() writes the HTML."
+      ],
+      "selfCheck": [
+        {
+          "question": "A notification should go to the assignment group's manager. Where do you set that?",
+          "answer": "Who will receive: add the field Assignment group.Manager (users/groups in fields)."
+        },
+        {
+          "question": "How does a body include a dynamic list of tasks?",
+          "answer": "Call an email script from the body with ${mail_script:name} and print the list with template.print()."
+        }
+      ]
+    },
+    {
+      "lessonId": "w04-l4",
+      "intro": "Warn the assignment group before a P1 resolution SLA breaches. This example combines an SLA definition, its flow and a notification.",
+      "sections": [
+        {
+          "id": "sla",
+          "heading": "The SLA definition",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Setting",
+                "Value"
+              ],
+              "rows": [
+                [
+                  "Table",
+                  "Incident"
+                ],
+                [
+                  "Duration",
+                  "4 hours, on a 24x7 schedule"
+                ],
+                [
+                  "Start condition",
+                  "Priority is 1 - Critical"
+                ],
+                [
+                  "Pause condition",
+                  "State is On Hold and On hold reason is Awaiting Caller"
+                ],
+                [
+                  "Stop condition",
+                  "State is Resolved"
+                ],
+                [
+                  "Flow",
+                  "A copy of the default SLA flow"
+                ]
+              ]
+            },
+            {
+              "type": "p",
+              "text": "The SLA definition decides **when** time is measured. Its flow decides **what happens** as time passes: reminders, warnings and escalations."
+            }
+          ]
+        },
+        {
+          "id": "warning",
+          "heading": "Adding the 75% warning",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Copy the flow",
+                  "text": "Never edit the base SLA flow. Copy it and give it a clear name, for example *P1 resolution SLA flow*."
+                },
+                {
+                  "title": "Wait until 75%",
+                  "text": "In the copy, use the SLA percentage timer to wait until 75% of the duration has elapsed."
+                },
+                {
+                  "title": "Notify",
+                  "text": "Send a notification (or fire an event your notification listens for) to the assignment group's manager."
+                },
+                {
+                  "title": "Point the SLA at it",
+                  "text": "Set the SLA definition's Flow field to your copy."
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "Pause time is excluded from elapsed time, so a P1 that spent an hour waiting for the caller warns later than one that did not."
+            }
+          ]
+        },
+        {
+          "id": "dashboard",
+          "heading": "Showing SLA risk on a dashboard",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Report on **Task SLA** (`task_sla`) where Stage is In progress and Has breached is false, grouped by Assignment group.",
+                "A second report on breached SLAs this week, using the Breach time field.",
+                "Add both to the team dashboard beside an Open incidents by priority report."
+              ]
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "SLA definition",
+          "definition": "The rules for when an SLA starts, pauses and stops, and how long it allows."
+        },
+        {
+          "term": "Task SLA",
+          "definition": "The record (task_sla) tracking one SLA running against one task."
+        },
+        {
+          "term": "Schedule",
+          "definition": "The working hours an SLA's duration is counted against."
+        }
+      ],
+      "takeaways": [
+        "Definitions control timing; the SLA flow controls reminders and escalations.",
+        "Copy base flows instead of editing them.",
+        "Paused time does not count towards a breach."
+      ],
+      "selfCheck": [
+        {
+          "question": "Which table do you report on to see SLAs at risk?",
+          "answer": "Task SLA (task_sla), filtered on stage and breach fields."
+        },
+        {
+          "question": "Why copy the default SLA flow instead of editing it?",
+          "answer": "So upgrades can update the base flow safely and your change is isolated and visible."
+        }
+      ]
+    },
+    {
+      "lessonId": "w05-l3",
+      "intro": "Real projects connect ServiceNow to other systems. This reading covers the three integration tools you will use most: outbound REST calls, inbound Scripted REST APIs and import sets.",
+      "sections": [
+        {
+          "id": "outbound",
+          "heading": "Calling another system: RESTMessageV2",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Use `sn_ws.RESTMessageV2` to call an external API from a script. For anything reused, define a **REST Message** record (endpoint, methods, authentication) and call it by name."
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "var r = new sn_ws.RESTMessageV2();\nr.setEndpoint('https://api.example.com/rates?currency=USD');\nr.setHttpMethod('get');\nr.setRequestHeader('Accept', 'application/json');\nvar response = r.execute();\nif (response.getStatusCode() == 200) {\n  var body = JSON.parse(response.getBody());\n  gs.info('Rate: ' + body.rate);\n} else {\n  gs.error('Rates call failed: ' + response.getStatusCode() + ' ' + response.getErrorMessage());\n}",
+              "caption": "An outbound GET with basic error handling"
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Keep credentials in the REST Message's authentication profile, never in the script. Calls that reach systems inside the client's network go through a MID Server."
+            }
+          ]
+        },
+        {
+          "id": "inbound",
+          "heading": "Being called: Scripted REST APIs",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "A **Scripted REST API** exposes your own endpoint under `/api/<namespace>/<api_id>`. Each resource has an HTTP method, a relative path and a script that receives the request and builds the response."
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "(function process(/*RESTAPIRequest*/ request, /*RESTAPIResponse*/ response) {\n  var loan = new GlideRecordSecure('u_equipment_loan');\n  if (!loan.get(request.pathParams.id)) {\n    response.setStatus(404);\n    response.setBody({ error: 'Loan not found' });\n    return;\n  }\n  response.setStatus(200);\n  response.setBody({ number: loan.getValue('number'), due: loan.getValue('u_due_date') });\n})(request, response);",
+              "caption": "A GET /loans/{id} resource"
+            }
+          ]
+        },
+        {
+          "id": "imports",
+          "heading": "Bringing data in: import sets",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Data source",
+                  "text": "Defines where data comes from: a file, JDBC, LDAP or REST."
+                },
+                {
+                  "title": "Import set table",
+                  "text": "A staging table that receives raw rows unchanged."
+                },
+                {
+                  "title": "Transform map",
+                  "text": "Maps staging fields to target fields, with optional scripts."
+                },
+                {
+                  "title": "Coalesce",
+                  "text": "Marks the field(s) that identify an existing record. Match means update; no match means insert."
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "warning",
+              "text": "Forgetting to coalesce is the classic import mistake: every load inserts duplicates instead of updating existing records."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "REST Message",
+          "definition": "A reusable outbound REST definition: endpoint, methods and authentication."
+        },
+        {
+          "term": "Scripted REST API",
+          "definition": "A custom inbound endpoint with scripted resources."
+        },
+        {
+          "term": "Transform map",
+          "definition": "Rules that move data from an import set table to a target table."
+        },
+        {
+          "term": "Coalesce",
+          "definition": "The matching field(s) that decide update versus insert during a transform."
+        }
+      ],
+      "takeaways": [
+        "Outbound calls use RESTMessageV2, ideally through a named REST Message.",
+        "Inbound endpoints are Scripted REST APIs; use secure queries and proper status codes.",
+        "Import sets stage data; transform maps with coalesce load it safely."
+      ],
+      "selfCheck": [
+        {
+          "question": "Every nightly load doubles the users table. What is wrong?",
+          "answer": "The transform map has no coalesce field (or the wrong one), so rows are inserted instead of matched and updated."
+        },
+        {
+          "question": "Where should an API key for an outbound call live?",
+          "answer": "In the REST Message's authentication settings or a credential record, not in the script."
+        }
+      ]
+    },
+    {
+      "lessonId": "w05-l4",
+      "intro": "Turn copy-pasted approval logic into one reusable Script Include, then make a business rule and a flow both use it. This is the pattern this week's policy lab validates.",
+      "sections": [
+        {
+          "id": "service",
+          "heading": "The service",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "var RequestPolicy = Class.create();\nRequestPolicy.prototype = {\n  initialize: function() {\n    this.managerLimit = parseInt(gs.getProperty('x_hyr_policy.manager_threshold', '1500'), 10);\n    this.directorLimit = parseInt(gs.getProperty('x_hyr_policy.director_threshold', '5000'), 10);\n  },\n\n  /** Returns 'none', 'manager' or 'director' for an amount. */\n  approvalLevel: function(amount) {\n    var value = parseFloat(amount);\n    if (isNaN(value) || value < 0) {\n      throw new Error('RequestPolicy: amount must be a non-negative number');\n    }\n    if (value > this.directorLimit) return 'director';\n    if (value > this.managerLimit) return 'manager';\n    return 'none';\n  },\n\n  type: 'RequestPolicy'\n};",
+              "caption": "Script Include: RequestPolicy"
+            },
+            {
+              "type": "list",
+              "items": [
+                "Thresholds come from **system properties**, so changing them needs no code.",
+                "Input is validated, and failures are explicit rather than silent.",
+                "One public method with a documented contract is easy to test and reuse."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "consumers",
+          "heading": "Two consumers, no duplicated logic",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "// Business rule (before insert/update) on the request table\n(function executeRule(current, previous) {\n  current.setValue('u_approval_level', new RequestPolicy().approvalLevel(current.getValue('u_amount')));\n})(current, previous);",
+              "caption": "Consumer 1: a business rule"
+            },
+            {
+              "type": "p",
+              "text": "**Consumer 2** is a custom Flow Designer action with a Script step that calls `new RequestPolicy().approvalLevel(inputs.amount)` and returns the level as an output. The flow then branches on that output instead of repeating the thresholds."
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "In a scoped application, other scopes call the class with its scope prefix, for example `new x_hyr_policy.RequestPolicy()`, and only if the Script Include is accessible from all application scopes."
+            }
+          ]
+        },
+        {
+          "id": "test",
+          "heading": "Proving it",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Write ATF tests with a server-side script step for amounts 500, 1500, 1501 and 7500.",
+                "Change the property and confirm the business rule and the flow both follow it.",
+                "Search the instance for the old threshold numbers; there should be none left in scripts."
+              ],
+              "ordered": true
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Script Include",
+          "definition": "A reusable server-side script, usually a class, called from other scripts."
+        },
+        {
+          "term": "System property",
+          "definition": "A named configuration value read with gs.getProperty()."
+        },
+        {
+          "term": "Consumer",
+          "definition": "Any script, flow or rule that calls a shared service."
+        }
+      ],
+      "takeaways": [
+        "Put business rules about money and approvals in one Script Include.",
+        "Read thresholds from system properties.",
+        "Make every consumer call the service; never copy its logic."
+      ],
+      "selfCheck": [
+        {
+          "question": "Why validate the amount inside approvalLevel()?",
+          "answer": "So every consumer gets the same clear error for bad input instead of silently getting a wrong level."
+        },
+        {
+          "question": "The director threshold changes to 6000. What do you edit?",
+          "answer": "Only the system property x_hyr_policy.director_threshold."
+        }
+      ]
+    },
+    {
+      "lessonId": "w06-l3",
+      "intro": "The Automated Test Framework (ATF) lets you write tests that click through forms and run server checks, so you can prove your configuration works today and still works after the next upgrade.",
+      "sections": [
+        {
+          "id": "parts",
+          "heading": "Tests, steps and suites",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Building block",
+                "What it is"
+              ],
+              "rows": [
+                [
+                  "Test",
+                  "An ordered list of steps that checks one behaviour"
+                ],
+                [
+                  "Test step",
+                  "One action or assertion: Impersonate, Open a New Form, Set Field Values, Submit a Form, Record Query, Field Values Validation, Run Server Side Script and more"
+                ],
+                [
+                  "Test suite",
+                  "A group of tests (and child suites) run together, on demand or on a schedule"
+                ],
+                [
+                  "Client test runner",
+                  "A browser tab that executes the UI (form) steps of a test"
+                ]
+              ]
+            },
+            {
+              "type": "p",
+              "text": "Steps that use the browser, such as setting values on a form, need a **client test runner** open. Server-only steps do not. A **Scheduled Client Test Runner** is a runner left open for scheduled suites, which is why this week's full catalog validation asks you to keep one open."
+            }
+          ]
+        },
+        {
+          "id": "example",
+          "heading": "A test for the laptop item's UI policy",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Impersonate",
+                  "text": "Impersonate a user who has no admin role."
+                },
+                {
+                  "title": "Open the item",
+                  "text": "Open a Catalog Item: Laptop request."
+                },
+                {
+                  "title": "Set the model",
+                  "text": "Set Variable Values: model = Other."
+                },
+                {
+                  "title": "Assert",
+                  "text": "Variable State Validation: other_model is visible and mandatory."
+                }
+              ]
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "// A 'Run Server Side Script' step (Jasmine syntax) testing the policy service\n(function(outputs, steps, params, stepResult, assertEqual) {\n  describe('RequestPolicy', function() {\n    it('needs a manager above 1500', function() {\n      expect(new RequestPolicy().approvalLevel(1600)).toBe('manager');\n    });\n    it('needs nobody at 500', function() {\n      expect(new RequestPolicy().approvalLevel(500)).toBe('none');\n    });\n  });\n})(outputs, steps, params, stepResult, assertEqual);",
+              "caption": "Unit-testing a Script Include from ATF"
+            }
+          ]
+        },
+        {
+          "id": "practice",
+          "heading": "Good practice",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Run ATF on development and test instances, not in production.",
+                "Records created by a test are rolled back when it finishes, so tests can create their own data.",
+                "Give every story at least one test; run the suite before you move an update set.",
+                "Name tests after the behaviour, for example *Laptop: Other model shows text field*."
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "warning",
+              "text": "A failing test is information, not an obstacle. Never 'fix' a failure by deleting the assertion."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "ATF",
+          "definition": "The Automated Test Framework: tests built from steps, run on the instance."
+        },
+        {
+          "term": "Test suite",
+          "definition": "A collection of tests run together, manually or on a schedule."
+        },
+        {
+          "term": "Client test runner",
+          "definition": "The browser page that executes a test's UI steps."
+        },
+        {
+          "term": "Rollback",
+          "definition": "ATF undoes the data changes a test made when it ends."
+        }
+      ],
+      "takeaways": [
+        "UI steps need a client test runner; server steps do not.",
+        "Test behaviours, not implementation details.",
+        "Run suites before moving work between instances, never in production."
+      ],
+      "selfCheck": [
+        {
+          "question": "A scheduled suite fails on every form step but passes server steps. Likely cause?",
+          "answer": "No (scheduled) client test runner was open to execute the browser steps."
+        },
+        {
+          "question": "Does a test that creates incidents leave them behind?",
+          "answer": "No. ATF rolls back records the test created when the test completes."
+        }
+      ]
+    },
+    {
+      "lessonId": "w06-l4",
+      "intro": "Move your week's work from your development instance to a test instance the way a real project does: through a completed update set that is retrieved, previewed and committed.",
+      "sections": [
+        {
+          "id": "capture",
+          "heading": "On the development instance",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Create",
+                  "text": "**System Update Sets > Local Update Sets > New**. Name it after the story, for example *STRY0010012 Laptop catalog item*."
+                },
+                {
+                  "title": "Make it current",
+                  "text": "Select **Make this my current update set** before you change anything."
+                },
+                {
+                  "title": "Build",
+                  "text": "Every configuration change you make is now captured as a customer update in that set."
+                },
+                {
+                  "title": "Complete",
+                  "text": "Review the list of updates, then set State = **Complete**. A completed set should not be edited again."
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "Update sets capture **configuration**: tables, fields, scripts, policies, flows, notifications. They do not capture ordinary **data** such as incidents, users or groups. Move data separately, for example by exporting XML."
+            }
+          ]
+        },
+        {
+          "id": "move",
+          "heading": "On the test instance",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Connect",
+                  "text": "**System Update Sets > Update Sources**: add the development instance as a remote source (once per pair of instances)."
+                },
+                {
+                  "title": "Retrieve",
+                  "text": "Open the source and select **Retrieve Completed Update Sets**."
+                },
+                {
+                  "title": "Preview",
+                  "text": "Open the retrieved set and **Preview Update Set**. The preview compares it with the target instance."
+                },
+                {
+                  "title": "Resolve",
+                  "text": "Fix every preview problem: *Accept remote update*, *Skip remote update*, or bring in a missing dependency first."
+                },
+                {
+                  "title": "Commit",
+                  "text": "**Commit Update Set**. The changes are applied to the test instance."
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "warning",
+              "text": "Never commit with unresolved preview problems you do not understand. A common one is a reference to a record (such as a group) that exists in dev but not in test."
+            }
+          ]
+        },
+        {
+          "id": "hygiene",
+          "heading": "Update set hygiene",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Never work in the **Default** update set.",
+                "Keep one story per update set, or use a parent (batch) set to move several together.",
+                "Run your ATF suite on the target after committing.",
+                "If you made a change in the wrong set, open the customer update and change its **Update set** field to the right one."
+              ]
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Update set",
+          "definition": "A named collection of configuration changes moved between instances."
+        },
+        {
+          "term": "Customer update",
+          "definition": "One captured change (sys_update_xml) inside an update set."
+        },
+        {
+          "term": "Preview",
+          "definition": "The comparison that finds conflicts before an update set is committed."
+        },
+        {
+          "term": "Update source",
+          "definition": "A remote instance that update sets are retrieved from."
+        }
+      ],
+      "takeaways": [
+        "Make the right update set current before you start, never Default.",
+        "Retrieve, preview, resolve, commit: in that order.",
+        "Update sets carry configuration, not data."
+      ],
+      "selfCheck": [
+        {
+          "question": "A committed flow references a group that is missing in test. How should you have caught that?",
+          "answer": "In the preview: a missing-reference problem. Create the group (data) in test first, then re-preview."
+        },
+        {
+          "question": "You built for an hour in the Default update set. What now?",
+          "answer": "Move those customer updates into your story's update set (change each one's Update set field) before completing it."
+        }
+      ]
+    },
+    {
+      "lessonId": "w07-l3",
+      "intro": "A Service Portal widget is a small AngularJS application with a server side. Knowing how data moves between the two halves is most of the skill.",
+      "sections": [
+        {
+          "id": "parts",
+          "heading": "The parts of a widget",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Part",
+                "Runs",
+                "Job"
+              ],
+              "rows": [
+                [
+                  "HTML template",
+                  "Browser",
+                  "AngularJS markup bound to the controller (`c`)"
+                ],
+                [
+                  "CSS",
+                  "Browser",
+                  "Styles scoped to the widget"
+                ],
+                [
+                  "Client controller",
+                  "Browser",
+                  "Handles clicks and state; calls the server"
+                ],
+                [
+                  "Server script",
+                  "Instance",
+                  "Queries records and fills the `data` object"
+                ],
+                [
+                  "Option schema",
+                  "Both",
+                  "Settings a page designer can change per widget instance"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow",
+          "heading": "How data moves",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "First load",
+                  "text": "The server script runs and fills `data`. The client receives it as `c.data`."
+                },
+                {
+                  "title": "User acts",
+                  "text": "The client sets values on `c.data` and calls `c.server.update()`."
+                },
+                {
+                  "title": "Server again",
+                  "text": "The server script runs again; what the client sent arrives as `input`."
+                },
+                {
+                  "title": "Re-render",
+                  "text": "The new `data` replaces `c.data` and the template updates."
+                }
+              ]
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "// Server script\n(function() {\n  data.count = 0;\n  if (input && input.action === 'refresh') {\n    // the client asked for fresh numbers\n  }\n  var ga = new GlideAggregate('sc_req_item');\n  ga.addQuery('requested_for', gs.getUserID());\n  ga.addActiveQuery();\n  ga.addAggregate('COUNT');\n  ga.query();\n  if (ga.next()) data.count = parseInt(ga.getAggregate('COUNT'), 10);\n})();",
+              "caption": "Server script: counting with GlideAggregate"
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "// Client controller\napi.controller = function() {\n  var c = this;\n  c.refresh = function() {\n    c.data.action = 'refresh';\n    c.server.update();\n  };\n};",
+              "caption": "Client controller: asking the server to run again"
+            }
+          ]
+        },
+        {
+          "id": "ui",
+          "heading": "UI policies, client scripts and UI actions",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "**UI policies** show, hide, require or lock fields with no code. Use them first.",
+                "**Client scripts** (onLoad, onChange, onSubmit) handle what UI policies cannot. Use `g_form`, never DOM manipulation.",
+                "**UI actions** add buttons, links and context-menu items. Control who sees them with the Condition field and roles."
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Use `GlideAggregate` for counts instead of looping over a `GlideRecord`. It asks the database to count, which is far faster."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Widget",
+          "definition": "A reusable Service Portal component with template, client and server parts."
+        },
+        {
+          "term": "c.server.update()",
+          "definition": "Client call that re-runs the server script, passing c.data as input."
+        },
+        {
+          "term": "GlideAggregate",
+          "definition": "Server API for counts, sums and grouping done in the database."
+        },
+        {
+          "term": "UI action",
+          "definition": "A configurable button, link or menu item on forms and lists."
+        }
+      ],
+      "takeaways": [
+        "The server fills data; the client reads c.data and sends input back.",
+        "Count with GlideAggregate, not with loops.",
+        "Prefer UI policies; use g_form in client scripts, never the DOM."
+      ],
+      "selfCheck": [
+        {
+          "question": "Where does a value the client set on c.data appear on the server?",
+          "answer": "In the input object when the client calls c.server.update()."
+        },
+        {
+          "question": "You need a field hidden when State is Closed. First choice?",
+          "answer": "A UI policy with that condition and a UI policy action setting the field not visible."
+        }
+      ]
+    },
+    {
+      "lessonId": "w07-l4",
+      "intro": "Build a 'My open requests' widget for the portal home page: the signed-in user's active requested items, newest first, each linking to its ticket page.",
+      "sections": [
+        {
+          "id": "server",
+          "heading": "Server script",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "(function() {\n  data.requests = [];\n  var ritm = new GlideRecordSecure('sc_req_item');\n  ritm.addQuery('requested_for', gs.getUserID());\n  ritm.addActiveQuery();\n  ritm.orderByDesc('sys_created_on');\n  ritm.setLimit(10);\n  ritm.query();\n  while (ritm.next()) {\n    data.requests.push({\n      sys_id: ritm.getUniqueValue(),\n      number: ritm.getValue('number'),\n      item: ritm.cat_item.getDisplayValue(),\n      state: ritm.getDisplayValue('state')\n    });\n  }\n})();",
+              "caption": "Only the user's own, active items, through a secure query"
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "`GlideRecordSecure` applies ACLs, so the widget can never show a record the user is not allowed to read."
+            }
+          ]
+        },
+        {
+          "id": "template",
+          "heading": "HTML template",
+          "blocks": [
+            {
+              "type": "code",
+              "language": "text",
+              "code": "<div class=\"panel panel-default\">\n  <div class=\"panel-heading\">My open requests</div>\n  <ul class=\"list-group\">\n    <li class=\"list-group-item\" ng-repeat=\"r in c.data.requests\">\n      <a href=\"?id=ticket&table=sc_req_item&sys_id={{r.sys_id}}\">{{r.number}}</a>\n      {{r.item}}\n      <span class=\"label label-default pull-right\">{{r.state}}</span>\n    </li>\n    <li class=\"list-group-item\" ng-if=\"!c.data.requests.length\">You have no open requests.</li>\n  </ul>\n</div>",
+              "caption": "AngularJS template"
+            }
+          ]
+        },
+        {
+          "id": "ship",
+          "heading": "Placing and testing it",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Open the portal home page in **Service Portal > Designer** and drag the widget into a container.",
+                "Impersonate an employee with and without open requests; check the empty state.",
+                "Impersonate another user and confirm you never see the first user's items."
+              ],
+              "ordered": true
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Limit and order server queries. A portal home page is loaded by every employee, many times a day."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "GlideRecordSecure",
+          "definition": "A GlideRecord that enforces ACLs on every read and write."
+        },
+        {
+          "term": "Service Portal Designer",
+          "definition": "The drag-and-drop editor for portal pages."
+        },
+        {
+          "term": "Empty state",
+          "definition": "What a list shows when there is nothing to list."
+        }
+      ],
+      "takeaways": [
+        "Return only what the page needs, already filtered and limited.",
+        "Use GlideRecordSecure when a widget returns records to users.",
+        "Always test the empty state and another user's view."
+      ],
+      "selfCheck": [
+        {
+          "question": "Why GlideRecordSecure here and not GlideRecord?",
+          "answer": "Because the results are shown to the end user; the secure version enforces their ACLs."
+        },
+        {
+          "question": "What does setLimit(10) protect against?",
+          "answer": "Loading and sending hundreds of records to every visitor of a busy page."
+        }
+      ]
+    },
+    {
+      "lessonId": "w08-l3",
+      "intro": "The CMDB is only useful if it is accurate and has no duplicates. Two pieces of the platform make that possible at scale: the MID Server, which reaches into the client's network, and the Identification and Reconciliation Engine (IRE), which decides what each incoming record really is.",
+      "sections": [
+        {
+          "id": "mid",
+          "heading": "The MID Server",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "The **Management, Instrumentation and Discovery (MID) Server** is a Java application installed on a server inside the client's network. It connects **outbound** to the instance over HTTPS, so no inbound firewall ports are opened. Work is exchanged through the **ECC Queue** (`ecc_queue`): the instance writes jobs, the MID Server picks them up, runs them and writes results back."
+            },
+            {
+              "type": "list",
+              "items": [
+                "Discovery, Service Mapping and many integrations use it to reach internal systems.",
+                "Credentials for target systems are stored on the instance and used by the MID Server.",
+                "Production setups run more than one MID Server for capacity and resilience."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ire",
+          "heading": "The Identification and Reconciliation Engine",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Part",
+                "Question it answers"
+              ],
+              "rows": [
+                [
+                  "Identification rules",
+                  "Is this incoming CI one we already have? (for example, match on serial number, then on name)"
+                ],
+                [
+                  "Reconciliation rules",
+                  "Which data source may update which attributes?"
+                ],
+                [
+                  "Data source precedence",
+                  "When two sources disagree, whose value wins?"
+                ]
+              ]
+            },
+            {
+              "type": "p",
+              "text": "Discovery, Service Graph connectors and imports should send CIs through the IRE (for example with the `IdentificationEngine` API) rather than inserting into CMDB tables directly. That is what prevents duplicates."
+            },
+            {
+              "type": "callout",
+              "tone": "warning",
+              "text": "Loading CIs straight into `cmdb_ci_*` tables with a plain transform bypasses identification and is the most common source of duplicate CIs."
+            }
+          ]
+        },
+        {
+          "id": "health",
+          "heading": "Keeping the CMDB healthy",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "**Completeness**: required and recommended attributes are filled.",
+                "**Correctness**: no duplicates, no orphans, no stale CIs.",
+                "**Compliance**: CIs match the audits you define.",
+                "The CMDB Health dashboard scores all three."
+              ]
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "MID Server",
+          "definition": "A Java application inside the client's network that does work for the instance."
+        },
+        {
+          "term": "ECC Queue",
+          "definition": "The table through which the instance and MID Servers exchange jobs and results."
+        },
+        {
+          "term": "IRE",
+          "definition": "The engine that identifies incoming CIs and reconciles attributes from many sources."
+        },
+        {
+          "term": "Identification rule",
+          "definition": "The attributes used to decide whether a CI already exists."
+        }
+      ],
+      "takeaways": [
+        "MID Servers connect outbound; nothing calls into the client's network.",
+        "Send CIs through the IRE, never straight into CMDB tables.",
+        "Measure CMDB health: completeness, correctness, compliance."
+      ],
+      "selfCheck": [
+        {
+          "question": "Why does a MID Server not need an inbound firewall rule?",
+          "answer": "It initiates the connection outbound to the instance and polls the ECC Queue for work."
+        },
+        {
+          "question": "Two tools report the same server with different names. What prevents a duplicate CI?",
+          "answer": "The IRE's identification rules, for example matching on serial number before name."
+        }
+      ]
+    },
+    {
+      "lessonId": "w08-l4",
+      "intro": "Model the corporate email service so that an incident on a mail server shows which business service is affected. The structure follows the Common Service Data Model (CSDM).",
+      "sections": [
+        {
+          "id": "layers",
+          "heading": "From what the business consumes to what runs it",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Layer",
+                "Record",
+                "Table",
+                "CSDM domain"
+              ],
+              "rows": [
+                [
+                  "Business service",
+                  "Email",
+                  "`cmdb_ci_service`",
+                  "Service Consumption"
+                ],
+                [
+                  "Business application",
+                  "Microsoft Exchange",
+                  "`cmdb_ci_business_app`",
+                  "Design & Planning"
+                ],
+                [
+                  "Application service",
+                  "Email - Production",
+                  "application service table",
+                  "Service Delivery"
+                ],
+                [
+                  "Infrastructure",
+                  "MAIL-SRV-01, MAIL-SRV-02, MAIL-DB-01",
+                  "`cmdb_ci_win_server`, database tables",
+                  "Foundation data and discovered CIs"
+                ]
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "Older CSDM documents call Service Consumption *Sell/Consume*, and Service Delivery *Manage Technical Services*. You will see both names on projects."
+            }
+          ]
+        },
+        {
+          "id": "relate",
+          "heading": "Relating the records",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Service to application service",
+                  "text": "Email *Depends on* Email - Production."
+                },
+                {
+                  "title": "Application service to infrastructure",
+                  "text": "Email - Production *Depends on* each mail server and the database server."
+                },
+                {
+                  "title": "Business application",
+                  "text": "Email - Production is an instance of the Microsoft Exchange business application."
+                },
+                {
+                  "title": "Check the map",
+                  "text": "Open the business service's dependency view and confirm the chain is complete."
+                }
+              ]
+            },
+            {
+              "type": "p",
+              "text": "Relationships are stored in `cmdb_rel_ci` as *parent - type - child*, for example *Email - Depends on::Used by - Email - Production*."
+            }
+          ]
+        },
+        {
+          "id": "use",
+          "heading": "Using the model",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Set **Service** = Email and **Configuration item** = MAIL-SRV-01 on an incident: the impact is visible immediately.",
+                "Change risk assessment can show every service a change to MAIL-DB-01 touches.",
+                "Event Management uses the same relationships to show service impact of alerts."
+              ]
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "CSDM",
+          "definition": "ServiceNow's prescriptive model for how services and CIs are structured in the CMDB."
+        },
+        {
+          "term": "Business service",
+          "definition": "A service the business consumes and recognises, such as Email."
+        },
+        {
+          "term": "Application service",
+          "definition": "A deployed instance of an application that delivers a service."
+        },
+        {
+          "term": "cmdb_rel_ci",
+          "definition": "The table storing relationships between CIs."
+        }
+      ],
+      "takeaways": [
+        "Model top-down: business service, application service, infrastructure.",
+        "Relationships carry the impact; store them in cmdb_rel_ci.",
+        "Use CSDM's names so other teams and tools understand your model."
+      ],
+      "selfCheck": [
+        {
+          "question": "Which record would a business user recognise: Email or MAIL-SRV-01?",
+          "answer": "Email, the business service. MAIL-SRV-01 is infrastructure."
+        },
+        {
+          "question": "Where would you look to see what Email depends on?",
+          "answer": "The business service's dependency view, built from cmdb_rel_ci relationships."
+        }
+      ]
+    },
+    {
+      "lessonId": "w09-l3",
+      "intro": "Discovery finds everything on the network. Service Mapping answers a different question: which of those things make up one particular business service, and how are they connected?",
+      "sections": [
+        {
+          "id": "compare",
+          "heading": "Discovery versus Service Mapping",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "",
+                "Horizontal Discovery",
+                "Service Mapping"
+              ],
+              "rows": [
+                [
+                  "Direction",
+                  "Bottom-up: scan IP ranges",
+                  "Top-down: start from a service's entry point"
+                ],
+                [
+                  "Finds",
+                  "Devices and applications, and their attributes",
+                  "The CIs and connections behind one service"
+                ],
+                [
+                  "Output",
+                  "CIs in the CMDB",
+                  "A service map (application service)"
+                ],
+                [
+                  "Typical question",
+                  "What servers do we have?",
+                  "What breaks if this server fails?"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "how",
+          "heading": "How a map is built",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Entry point",
+                  "text": "Give the application service an entry point, such as a URL or host and port."
+                },
+                {
+                  "title": "Patterns",
+                  "text": "Patterns follow the traffic: the web server, then the application server it calls, then the database."
+                },
+                {
+                  "title": "Map",
+                  "text": "Each discovered hop becomes a CI on the map with its connection."
+                },
+                {
+                  "title": "Keep current",
+                  "text": "Re-run on a schedule so the map follows changes."
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "Where traffic-based mapping is not possible, services can also be built from tags (tag-based mapping) or defined manually. All approaches produce the same kind of application service in the CMDB."
+            }
+          ]
+        },
+        {
+          "id": "why",
+          "heading": "Why it matters",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Event Management shows which services an alert affects.",
+                "Change Management shows the services a change could break.",
+                "Incident priorities can follow the importance of the affected service."
+              ]
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Service Mapping",
+          "definition": "Top-down discovery of the CIs and connections behind a business service."
+        },
+        {
+          "term": "Entry point",
+          "definition": "Where a service map starts: a URL, host and port, or similar."
+        },
+        {
+          "term": "Pattern",
+          "definition": "Discovery logic that identifies a CI and follows its connections."
+        }
+      ],
+      "takeaways": [
+        "Discovery is horizontal and broad; Service Mapping is vertical and per service.",
+        "Maps start from an entry point and follow traffic with patterns.",
+        "Maps feed impact analysis in events, changes and incidents."
+      ],
+      "selfCheck": [
+        {
+          "question": "A client asks 'which servers run our ordering website?'. Which tool answers that?",
+          "answer": "Service Mapping, starting from the website's URL as the entry point."
+        },
+        {
+          "question": "What does Discovery need to reach servers inside a private network?",
+          "answer": "A MID Server in that network."
+        }
+      ]
+    },
+    {
+      "lessonId": "w09-l4",
+      "intro": "Follow a disk-space event from a monitoring tool until it becomes an incident assigned to the right team, and see where each piece is configured.",
+      "sections": [
+        {
+          "id": "event",
+          "heading": "1. The event arrives",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Event field",
+                "Example"
+              ],
+              "rows": [
+                [
+                  "Source",
+                  "Monitoring tool name"
+                ],
+                [
+                  "Node",
+                  "MAIL-SRV-01"
+                ],
+                [
+                  "Type / Resource",
+                  "Disk / C:"
+                ],
+                [
+                  "Metric name",
+                  "% free space"
+                ],
+                [
+                  "Severity",
+                  "2 - Major"
+                ],
+                [
+                  "Message key",
+                  "MAIL-SRV-01_disk_C"
+                ]
+              ]
+            },
+            {
+              "type": "p",
+              "text": "Events land in the `em_event` table. Events with the same **message key** update the same alert instead of creating new ones, which removes duplicates."
+            }
+          ]
+        },
+        {
+          "id": "alert",
+          "heading": "2. Event rules and the alert",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Filter and transform",
+                  "text": "An **event rule** can ignore noise, set the severity, and fill missing fields from the message text."
+                },
+                {
+                  "title": "Bind to a CI",
+                  "text": "The node is matched to the CMDB, binding the alert to MAIL-SRV-01."
+                },
+                {
+                  "title": "Create the alert",
+                  "text": "An alert is created in `em_alert` with the bound CI and severity."
+                },
+                {
+                  "title": "Correlate",
+                  "text": "Related alerts on the same service can be grouped so operators see one problem, not twenty."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "incident",
+          "heading": "3. From alert to incident",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "An **alert management rule** decides what happens next for matching alerts: create an incident, open a task, or run a remediation. Here, critical and major disk alerts on mail servers create an incident assigned to the Messaging team, with the CI and the affected Email service filled in."
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Do not create an incident for every alert. Rules that only escalate actionable, correlated alerts keep the service desk queue meaningful."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Event",
+          "definition": "A raw notification from a monitoring tool, stored in em_event."
+        },
+        {
+          "term": "Alert",
+          "definition": "The managed, de-duplicated record created from events, stored in em_alert."
+        },
+        {
+          "term": "Message key",
+          "definition": "The value that groups repeated events into the same alert."
+        },
+        {
+          "term": "Alert management rule",
+          "definition": "A rule that acts on alerts, for example by creating incidents."
+        }
+      ],
+      "takeaways": [
+        "Events are raw; alerts are de-duplicated and bound to CIs.",
+        "Message keys stop event storms becoming alert storms.",
+        "Only actionable alerts should become incidents."
+      ],
+      "selfCheck": [
+        {
+          "question": "The same disk warning arrives 50 times. How many alerts should exist?",
+          "answer": "One, because the events share a message key and update the same alert."
+        },
+        {
+          "question": "Where do you configure that critical mail-server alerts open incidents?",
+          "answer": "In an alert management rule."
+        }
+      ]
+    },
+    {
+      "lessonId": "w10-l3",
+      "intro": "Employee Center is where employees go for help from any department, and lifecycle events coordinate the many tasks around moments like joining or leaving the company.",
+      "sections": [
+        {
+          "id": "ec",
+          "heading": "Employee Center",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "A single portal for HR, IT, facilities and other departments, built on Service Portal.",
+                "Content is organised by a **taxonomy** of topics, so employees browse by need, not by department.",
+                "Topics bring together catalog items, record producers, knowledge articles and content items.",
+                "Employees see their requests, cases and **to-dos** in one place."
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "When you add an HR service, connect it to the right topic. A service nobody can find in Employee Center does not exist for employees."
+            }
+          ]
+        },
+        {
+          "id": "hr",
+          "heading": "HR services and cases",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "An **HR service** defines something employees can ask for, such as an employment letter, and how it is fulfilled: the case form, templates, checklists and which team works it. Cases live in HR scoped tables such as `sn_hr_core_case`. Access is restricted with HR-specific roles because the data is sensitive."
+            },
+            {
+              "type": "callout",
+              "tone": "warning",
+              "text": "Never give HR case access to general IT roles. Test with an IT agent's account that they cannot read HR cases."
+            }
+          ]
+        },
+        {
+          "id": "lifecycle",
+          "heading": "Lifecycle events",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "A **lifecycle event**, such as onboarding, is a parent HR case that runs **activity sets**. Each activity set has a trigger (start immediately, after another set, or relative to a date such as the start date) and contains **activities**: HR tasks, fulfiller tasks for IT or facilities, approvals, catalog orders and notifications."
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "Newer releases extend this into *journeys*. The idea is the same: many departments, one coordinated experience for the employee."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Employee Center",
+          "definition": "The unified employee portal for services and knowledge from all departments."
+        },
+        {
+          "term": "Taxonomy",
+          "definition": "The topic structure that organises Employee Center content."
+        },
+        {
+          "term": "HR service",
+          "definition": "A definition of an HR request and how it is fulfilled."
+        },
+        {
+          "term": "Activity set",
+          "definition": "A group of lifecycle-event activities with a shared trigger."
+        }
+      ],
+      "takeaways": [
+        "Employee Center organises help by topic, across departments.",
+        "HR data is protected by HR roles and scoped tables.",
+        "Lifecycle events coordinate activity sets across teams."
+      ],
+      "selfCheck": [
+        {
+          "question": "An IT agent can open HR cases in list view. What is wrong?",
+          "answer": "HR access is misconfigured: HR case tables must be restricted to HR roles."
+        },
+        {
+          "question": "What decides when an onboarding activity set starts?",
+          "answer": "Its trigger, for example immediately, after another set completes, or a number of days before the start date."
+        }
+      ]
+    },
+    {
+      "lessonId": "w10-l4",
+      "intro": "Design an onboarding lifecycle event for a new engineer, so that IT, facilities and the manager all act at the right time and the new hire has everything on day one.",
+      "sections": [
+        {
+          "id": "sets",
+          "heading": "Activity sets",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Activity set",
+                "Trigger",
+                "Activities"
+              ],
+              "rows": [
+                [
+                  "Before day one",
+                  "When the case opens",
+                  "Order laptop (catalog item), desk allocation (facilities task), welcome email"
+                ],
+                [
+                  "Accounts",
+                  "After Before day one completes",
+                  "Create email and VPN access (IT fulfiller task)"
+                ],
+                [
+                  "Day one",
+                  "On the start date",
+                  "Manager meeting (manager task), policy acknowledgement (employee to-do)"
+                ],
+                [
+                  "First week",
+                  "Three days after the start date",
+                  "Buddy check-in, training enrolment"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "build",
+          "heading": "Building it",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "HR service",
+                  "text": "Create or reuse an Onboarding HR service of the lifecycle event type."
+                },
+                {
+                  "title": "Activity sets",
+                  "text": "Add the four sets with their triggers."
+                },
+                {
+                  "title": "Activities",
+                  "text": "Inside each set add the activities, choosing who does each one."
+                },
+                {
+                  "title": "Employee view",
+                  "text": "Check that the new hire's to-dos appear in Employee Center."
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Use catalog items for things IT already delivers, such as laptops. Reuse beats building a parallel HR-only process."
+            }
+          ]
+        },
+        {
+          "id": "test",
+          "heading": "Testing it",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Create an onboarding case with a start date one week ahead and watch the first set start.",
+                "Close the Before day one activities and confirm Accounts starts.",
+                "Impersonate the new hire, the manager and an IT agent; each should see only their own work."
+              ],
+              "ordered": true
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Lifecycle event",
+          "definition": "A coordinated set of activities across departments for one employee moment."
+        },
+        {
+          "term": "To-do",
+          "definition": "A task the employee completes in Employee Center."
+        },
+        {
+          "term": "Fulfiller task",
+          "definition": "Work assigned to a non-HR team, such as IT or facilities."
+        }
+      ],
+      "takeaways": [
+        "Split the experience into activity sets with clear triggers.",
+        "Reuse existing catalog items for IT and facilities work.",
+        "Test from every participant's point of view."
+      ],
+      "selfCheck": [
+        {
+          "question": "IT must create accounts only after the laptop is ordered. How?",
+          "answer": "Put account creation in an activity set triggered when the earlier set completes."
+        },
+        {
+          "question": "Where does the new hire see their policy acknowledgement?",
+          "answer": "As a to-do in Employee Center."
+        }
+      ]
+    },
+    {
+      "lessonId": "w11-l2",
+      "intro": "Clear stories are how a client's need becomes working configuration. In the capstone sprint you will write, estimate and deliver stories exactly like this.",
+      "sections": [
+        {
+          "id": "format",
+          "heading": "A good story",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Write from the user's point of view: **As a** *role*, **I want** *capability*, **so that** *benefit*. Then add **acceptance criteria** that a tester can check without asking you."
+            },
+            {
+              "type": "code",
+              "language": "text",
+              "code": "As a service desk agent,\nI want network incidents assigned to Network Support automatically,\nso that they are picked up without manual triage.\n\nAcceptance criteria\n- Given an incident with Category = Network,\n  when it is saved,\n  then Assignment group = Network Support.\n- Given an incident with any other category,\n  when it is saved,\n  then Assignment group is not changed by this rule.",
+              "caption": "A story with Given / When / Then criteria"
+            }
+          ]
+        },
+        {
+          "id": "invest",
+          "heading": "INVEST",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Letter",
+                "Means",
+                "Smell when it is missing"
+              ],
+              "rows": [
+                [
+                  "I",
+                  "Independent",
+                  "Two stories that can only ship together"
+                ],
+                [
+                  "N",
+                  "Negotiable",
+                  "A story that dictates the exact script to write"
+                ],
+                [
+                  "V",
+                  "Valuable",
+                  "A technical task with no user benefit"
+                ],
+                [
+                  "E",
+                  "Estimable",
+                  "Nobody can size it"
+                ],
+                [
+                  "S",
+                  "Small",
+                  "Does not fit in one sprint"
+                ],
+                [
+                  "T",
+                  "Testable",
+                  "No acceptance criteria"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "estimate",
+          "heading": "Estimating",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Estimate in **story points**: relative effort, not hours.",
+                "Use planning poker with a Fibonacci-like scale (1, 2, 3, 5, 8, 13) so big items look uncertain.",
+                "Anything above the team's agreed limit is split before the sprint.",
+                "In ServiceNow Agile Development, stories, sprints and points live on the story and sprint records and the scrum board."
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "A story is done only when it meets the team's **Definition of Done**: built, peer-reviewed, tested with ATF, in a completed update set, and demonstrated."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "User story",
+          "definition": "A small, valuable requirement written from the user's point of view."
+        },
+        {
+          "term": "Acceptance criteria",
+          "definition": "Testable conditions a story must meet to be accepted."
+        },
+        {
+          "term": "Story points",
+          "definition": "A relative estimate of effort and uncertainty."
+        },
+        {
+          "term": "Definition of Done",
+          "definition": "The team's shared checklist for calling a story finished."
+        }
+      ],
+      "takeaways": [
+        "Write the who, what and why; then testable acceptance criteria.",
+        "Check stories against INVEST before the sprint.",
+        "Estimate relatively; split anything too big."
+      ],
+      "selfCheck": [
+        {
+          "question": "'Create a business rule on incident' is written as a story. What is wrong?",
+          "answer": "It dictates the solution and states no user or benefit; rewrite it around the user's need and acceptance criteria."
+        },
+        {
+          "question": "Why use 13 rather than 12 as an estimate?",
+          "answer": "A coarse, Fibonacci-like scale reflects growing uncertainty and stops false precision."
+        }
+      ]
+    },
+    {
+      "lessonId": "w11-l3",
+      "intro": "Peer review catches defects, shares knowledge and keeps an instance maintainable. Use this checklist when you review a colleague's update set in the capstone sprint, and when they review yours.",
+      "sections": [
+        {
+          "id": "server",
+          "heading": "Server side",
+          "blocks": [
+            {
+              "type": "table",
+              "headers": [
+                "Check",
+                "Why"
+              ],
+              "rows": [
+                [
+                  "No GlideRecord query inside a loop",
+                  "Each loop pass hits the database; use one query or GlideAggregate"
+                ],
+                [
+                  "Counts use GlideAggregate",
+                  "The database counts far faster than a loop"
+                ],
+                [
+                  "No hard-coded sys_ids",
+                  "They differ between instances; use properties or lookups"
+                ],
+                [
+                  "No current.update() in before business rules",
+                  "The record is saved anyway; calling update() saves twice or recurses"
+                ],
+                [
+                  "Heavy work runs async",
+                  "Async rules keep the user's save fast"
+                ],
+                [
+                  "User-facing queries use GlideRecordSecure",
+                  "So ACLs are respected"
+                ]
+              ]
+            },
+            {
+              "type": "code",
+              "language": "javascript",
+              "code": "// Avoid: a query per loop pass\nwhile (incidents.next()) {\n  var user = new GlideRecord('sys_user');\n  user.get(incidents.getValue('caller_id'));\n}\n// Prefer: dot-walk, or one query with an IN list\nwhile (incidents.next()) {\n  var callerEmail = incidents.caller_id.email.toString();\n}",
+              "caption": "The most common review comment"
+            }
+          ]
+        },
+        {
+          "id": "client",
+          "heading": "Client side",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "A UI policy is used wherever no script is needed.",
+                "Client scripts use `g_form` and `g_user`, never DOM manipulation or jQuery on forms.",
+                "Server calls use asynchronous GlideAjax (`getXMLAnswer`), never synchronous `getXMLWait`.",
+                "Scripts check `isLoading` and empty values in onChange handlers."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "delivery",
+          "heading": "Delivery",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "The work is in the story's own update set, not Default.",
+                "Names, comments and descriptions explain intent.",
+                "ATF tests exist for the acceptance criteria and pass.",
+                "No debug logging left behind (`gs.log`, `gs.info` noise, `console.log`)."
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Review the change, not the person. Ask questions (*what happens when the caller is empty?*) rather than giving orders."
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "Peer review",
+          "definition": "A colleague checking a change before it is accepted."
+        },
+        {
+          "term": "Synchronous call",
+          "definition": "A call that blocks the browser until the server answers."
+        },
+        {
+          "term": "Dot-walking",
+          "definition": "Reading a referenced record's field through the reference, like caller_id.email."
+        }
+      ],
+      "takeaways": [
+        "Queries out of loops, counts with GlideAggregate, no hard-coded sys_ids.",
+        "Client code: UI policies first, g_form always, asynchronous GlideAjax.",
+        "Review for intent and tests, and keep the tone constructive."
+      ],
+      "selfCheck": [
+        {
+          "question": "Why is current.update() in a before business rule a problem?",
+          "answer": "The record is about to be saved anyway; update() triggers an extra save and can recurse through the same rules."
+        },
+        {
+          "question": "What should replace getXMLWait()?",
+          "answer": "Asynchronous GlideAjax, for example getXMLAnswer() with a callback."
+        }
+      ]
+    },
+    {
+      "lessonId": "w12-l2",
+      "intro": "Hyreo certification is earned in this academy. The curriculum also prepares you for the ServiceNow Certified System Administrator (CSA) exam, the first certification most ServiceNow careers start with.",
+      "sections": [
+        {
+          "id": "areas",
+          "heading": "What the CSA covers",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "The CSA exam blueprint groups the exam into areas like these. Map each area to the academy weeks where you practised it."
+            },
+            {
+              "type": "table",
+              "headers": [
+                "Exam area",
+                "Where you covered it"
+              ],
+              "rows": [
+                [
+                  "Platform overview and navigation",
+                  "Week 1"
+                ],
+                [
+                  "Instance configuration",
+                  "Weeks 2 and 4"
+                ],
+                [
+                  "Configuring applications for collaboration",
+                  "Weeks 3, 4 and 7"
+                ],
+                [
+                  "Self service and automation",
+                  "Weeks 3 and 10"
+                ],
+                [
+                  "Database management and platform security",
+                  "Weeks 2, 6 and 8"
+                ],
+                [
+                  "Data migration and integration",
+                  "Weeks 5 and 6"
+                ]
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "note",
+              "text": "Exam details such as the number of questions, time allowed and area weightings change. Always read the current CSA exam blueprint on ServiceNow University before booking."
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "heading": "A four-week study plan",
+          "blocks": [
+            {
+              "type": "steps",
+              "items": [
+                {
+                  "title": "Week A",
+                  "text": "Re-read your weeks 1 to 4 notes; redo the incident and catalog labs on a fresh developer instance."
+                },
+                {
+                  "title": "Week B",
+                  "text": "Weeks 5 to 8: tables, ACLs, update sets, import sets and the CMDB. Practise each on your instance."
+                },
+                {
+                  "title": "Week C",
+                  "text": "Take a timed practice test; list every topic you guessed on."
+                },
+                {
+                  "title": "Week D",
+                  "text": "Close the gaps from week C, then a second timed practice test."
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "tone": "tip",
+              "text": "Practise on your own developer instance. The exam asks how things behave, and you remember what you have actually configured."
+            },
+            {
+              "type": "callout",
+              "tone": "warning",
+              "text": "Avoid 'exam dump' sites. They are often wrong, they break the exam agreement, and they leave you unable to do the job the certificate claims you can do."
+            }
+          ]
+        },
+        {
+          "id": "day",
+          "heading": "On the day",
+          "blocks": [
+            {
+              "type": "list",
+              "items": [
+                "Read every option; many questions have two nearly right answers.",
+                "Flag and move on rather than spending long on one question.",
+                "Watch for absolute words such as *always* and *never*."
+              ]
+            }
+          ]
+        }
+      ],
+      "keyTerms": [
+        {
+          "term": "CSA",
+          "definition": "ServiceNow Certified System Administrator, the entry-level platform certification."
+        },
+        {
+          "term": "Exam blueprint",
+          "definition": "The official list of exam areas and their weighting."
+        },
+        {
+          "term": "ServiceNow University",
+          "definition": "ServiceNow's learning platform, where courses and exams are booked."
+        }
+      ],
+      "takeaways": [
+        "Map each exam area to the weeks and labs you have already done.",
+        "Study by doing on your own instance, then test yourself under time pressure.",
+        "Use official material; avoid exam dumps."
+      ],
+      "selfCheck": [
+        {
+          "question": "Which week covered most of 'Data migration and integration'?",
+          "answer": "Week 5 (REST, import sets and transform maps), with update sets in week 6."
+        },
+        {
+          "question": "Where do you confirm the current exam format?",
+          "answer": "The CSA exam blueprint on ServiceNow University."
+        }
+      ]
+    }
+  ]
+}

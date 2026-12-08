@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/workbench.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hyreo ServiceNow Workbench</title>
+    <!--
+      Appearance, applied before the first paint.
+
+      This cannot be a module and it cannot live in src/main.tsx: a module
+      script is deferred, and `body { background-color: var(--background) }`
+      means the browser would already have painted a light page under a stored
+      dark theme. So it is a classic inline script, and it deliberately
+      duplicates the key names and legal values from src/lib/appearance.ts --
+      see the note there. Nothing is fetched. If the two copies ever drift the
+      worst case is that the attribute lands a frame later, from the hook.
+    -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("snwb.theme")
+          // "system" (and anything unrecognised) leaves the attribute off, so
+          // the prefers-color-scheme block in the stylesheet decides.
+          if (t === "light" || t === "dark")
+            document.documentElement.setAttribute("data-theme", t)
+          var a = localStorage.getItem("snwb.accent")
+          if (a === "blue" || a === "violet" || a === "emerald" || a === "amber")
+            document.documentElement.setAttribute("data-accent", a)
+        } catch (e) {
+          /* Private window or blocked site data: keep the defaults. */
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

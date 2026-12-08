@@ -48,3 +48,28 @@ Thumbs.db
 *.mov
 *.wmv
 
+
+# Node / Vite (from the Workbench app)
+logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+dist-ssr
+*.local
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Claude Code per-machine settings
+.claude/settings.local.json
+
+# Local working notes, not part of the app
+ServiceNow-Workbench-Expected-Outcome.md

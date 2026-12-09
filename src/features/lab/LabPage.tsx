@@ -1,6 +1,6 @@
 import * as React from "react"
-import { Navigate, useParams } from "react-router-dom"
-import { AlertTriangle, Clock, Loader2, Play, Send } from "lucide-react"
+import { Link, Navigate, useParams } from "react-router-dom"
+import { AlertTriangle, ArrowRight, Clock, Loader2, Play, Radio, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -25,31 +25,35 @@ import {
 import { useToast } from "@/components/Toaster"
 import { cn } from "@/lib/utils"
 import { fmtAgo, fmtDateTime } from "@/lib/format"
-import { notify } from "@/lib/storage"
 import { findLab } from "@/domain/content"
 import type { Lab } from "@/domain/types"
-import type { LabRunRecord, TraineeProfile } from "@/domain/records"
+import type { TraineeProfile } from "@/domain/records"
 import type { LabOutcome } from "@/domain/scoring"
-import { buildRequestKey } from "@/domain/validation/requestKey"
 import { describeError, type ErrorMeaning } from "@/domain/validation/outcome"
-import { isTerminal, type RunReport } from "@/domain/validation/types"
+import { isTerminal } from "@/domain/validation/types"
 import type { SimOutcome } from "@/domain/validation/mock"
 import {
   addLabRun,
+  clientForInstance,
   getCurriculum,
+  getProgram,
   getReviews,
   getSimOutcome,
   labRuns,
   labTasksDone,
-  mockValidation,
+  liveConnection,
   nextAttempt,
+  reportFor,
+  requestKeyFor,
   setSimOutcome,
+  sourceForInstance,
   submitForReview,
   toggleLabTask,
-  validation,
 } from "@/lib/workbench"
+import { useRunReport } from "@/features/validation/useRunReport"
 import { useMe } from "@/features/trainee/useMe"
 import { InstanceCard } from "./InstanceCard"
+import { CoachPanel } from "@/features/coach/CoachPanel"
 import { RunReportView } from "./RunReportView"
 
 export function LabPage() {
@@ -109,7 +113,15 @@ export function LabPage() {
           <Panel>
             <PanelTitle>Lab result</PanelTitle>
             <div className="grid grid-cols-2 gap-2">
-              <Stat label="Score" value={outcome.score ?? "—"} hint={outcome.kind === "api" ? "75% functional, 25% quality" : "from your trainer"} />
+              <Stat
+                label="Score"
+                value={outcome.score ?? "—"}
+                hint={
+                  outcome.kind === "api"
+                    ? `${getProgram().labScoreWeights.functional}% functional, ${getProgram().labScoreWeights.quality}% quality`
+                    : "from your trainer"
+                }
+              />
               <Stat label={outcome.kind === "api" ? "Counted attempts" : "Reviews"} value={outcome.attempts} hint={outcome.kind === "api" ? `${outcome.runs} runs in total` : undefined} />
             </div>
             {outcome.feedback && (
@@ -119,7 +131,8 @@ export function LabPage() {
               </p>
             )}
           </Panel>
-          {lab.validation.type === "api" && <SimulationControls />}
+          <CoachPanel topic={lab.title} failing={outcome.failing.map((f) => f.requirement)} />
+          {lab.validation.type === "api" && sourceForInstance(sc.profile.instanceUrl) === "simulated" && <SimulationControls />}
         </div>
       </div>
     </Page>
@@ -150,46 +163,6 @@ function TaskList({ lab, traineeId }: { lab: Lab; traineeId: string }) {
 
 /* ----------------------------------------------------------- validation -- */
 
-/** Polls one run until it reaches a terminal state; resumes after a reload or a failed poll. */
-function useRun(rec: LabRunRecord | undefined): { report: RunReport | null; pollError: ErrorMeaning | null } {
-  // Keyed by run id, so switching runs never shows the previous run's report.
-  const [state, setState] = React.useState<{ runId: string; report: RunReport | null; pollError: ErrorMeaning | null } | null>(null)
-  const runId = rec?.runId
-  const instanceUrl = rec?.instanceUrl
-
-  React.useEffect(() => {
-    if (!runId || !instanceUrl) return
-    let cancelled = false
-    let timer = 0
-    let wasActive = false
-    const tick = async () => {
-      try {
-        const rep = await validation.getRun(instanceUrl, runId)
-        if (cancelled) return
-        setState({ runId, report: rep, pollError: null })
-        if (isTerminal(rep.state)) {
-          if (wasActive) notify() // a run just finished: refresh scorecards everywhere
-          return
-        }
-        wasActive = true
-        timer = window.setTimeout(tick, validation.pollMs)
-      } catch (e) {
-        if (cancelled) return
-        setState((prev) => ({ runId, report: prev?.runId === runId ? prev.report : null, pollError: describeError(e) }))
-        timer = window.setTimeout(tick, validation.pollMs * 2)
-      }
-    }
-    void tick()
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
-  }, [runId, instanceUrl])
-
-  const current = state && state.runId === runId ? state : null
-  return { report: current?.report ?? null, pollError: current?.pollError ?? null }
-}
-
 function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: TraineeProfile; outcome: LabOutcome; now: number }) {
   const toast = useToast()
   const records = labRuns(profile.id)
@@ -197,14 +170,16 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
     .sort((a, b) => b.createdAt - a.createdAt)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const selected = records.find((r) => r.runId === selectedId) ?? records[0]
-  const { report, pollError } = useRun(selected)
+  const { report, error: pollError, offline } = useRunReport(selected?.runId, selected?.source, selected?.instanceUrl)
   const [starting, setStarting] = React.useState(false)
   const [startError, setStartError] = React.useState<ErrorMeaning | null>(null)
   if (lab.validation.type !== "api") return null
   const { assignment, mode } = lab.validation
+  const source = sourceForInstance(profile.instanceUrl)
+  const live = liveConnection()
 
   const activeRun = records.find((r) => {
-    const rep = mockValidation.reportSync(r.runId)
+    const rep = reportFor(r.runId)
     return rep && !isTerminal(rep.state)
   })
   const blocked = !profile.instanceUrl ? "Register your developer instance first." : activeRun ? "A validation is already running for this lab." : null
@@ -214,9 +189,9 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
     setStarting(true)
     setStartError(null)
     const attempt = nextAttempt(profile.id, lab.id)
-    const requestKey = buildRequestKey(profile.id, lab.id, mode, attempt)
+    const requestKey = requestKeyFor(profile.id, lab.id, mode, attempt, source)
     try {
-      const accepted = await validation.startRun(profile.instanceUrl, profile.instanceUser, {
+      const accepted = await clientForInstance(profile.instanceUrl).startRun(profile.instanceUrl, profile.instanceUser, {
         assignment,
         mode,
         request_key: requestKey,
@@ -231,6 +206,7 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
         assignment,
         mode,
         createdAt: Date.now(),
+        source,
       })
       setSelectedId(accepted.run_id)
       // 202 means accepted, not completed.
@@ -260,6 +236,17 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
         Validation
       </PanelTitle>
 
+      <p className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+        {source === "live" ? (
+          <>
+            <Radio className="size-3.5 text-success" />
+            Live: runs go to <span className="font-medium text-foreground">{live?.instanceUrl.replace("https://", "")}</span>
+          </>
+        ) : (
+          <>Simulated: your instance is not connected to the live Validation API{live ? `, which is set up for ${live.instanceUrl.replace("https://", "")}` : ""}.</>
+        )}
+      </p>
+
       {blocked && outcome.status !== "passed" && <p className="mb-3 text-sm text-muted-foreground">{blocked}</p>}
       {startError && (
         <p className="mb-3 flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
@@ -274,8 +261,19 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
         </p>
       )}
 
+      {offline && (
+        <p className="mb-3 text-xs text-muted-foreground">This build has no live connection, so this is the saved report.</p>
+      )}
+
       {selected && report ? (
-        <RunReportView report={report} simulated={validation.simulated} />
+        <>
+          <RunReportView report={report} simulated={selected.source !== "live"} />
+          <Button asChild size="sm" variant="outline" className="mt-3">
+            <Link to={`/validation/runs/${selected.runId}`}>
+              Open the full report <ArrowRight className="size-3.5" />
+            </Link>
+          </Button>
+        </>
       ) : selected ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> Loading run…
@@ -289,7 +287,7 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
           <h3 className="mb-2 text-xs font-semibold text-muted-foreground uppercase">Run history</h3>
           <ul className="space-y-1">
             {records.map((r) => {
-              const rep = mockValidation.reportSync(r.runId)
+              const rep = reportFor(r.runId)
               return (
                 <li key={r.runId}>
                   <button
@@ -301,6 +299,11 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
                     )}
                   >
                     <span className="num w-16 text-xs text-muted-foreground">Run {r.attempt}</span>
+                    {r.source === "live" && (
+                      <Badge variant="outline" className="gap-1">
+                        <Radio className="size-3 text-success" /> Live
+                      </Badge>
+                    )}
                     <span className="flex-1 text-xs text-muted-foreground" title={fmtDateTime(r.createdAt)}>
                       {fmtAgo(r.createdAt, now)}
                     </span>
@@ -316,7 +319,10 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
             })}
           </ul>
           <p className="mt-2 text-[11px] text-muted-foreground">
-            Run history is kept by the Workbench; the instance itself lists only its 20 most recent runs.
+            Run history is kept by the Workbench; the instance itself lists only its 20 most recent runs.{" "}
+            <Link to="/validation" className="text-primary hover:underline">
+              All my validations
+            </Link>
           </p>
         </div>
       )}

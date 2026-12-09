@@ -1,0 +1,267 @@
+{
+  "_note": "The Real Story Engine's library: client-style requests worked on the trainee's own instance and reviewed by a trainer. Clients and people are fictional.",
+  "stories": [
+    {
+      "id": "story-pos-routing",
+      "title": "Store till outages go to the right team first time",
+      "client": "Contoso Retail",
+      "requester": "Maya Thompson, service desk lead",
+      "kind": "feature",
+      "area": "admin",
+      "week": 1,
+      "difficulty": "starter",
+      "narrative": "When a store's tills go down, the incident lands in the general queue and sits there for twenty minutes before someone moves it to Retail Systems. Every minute a till is down costs us sales. We want till incidents to reach Retail Systems straight away, at the right priority, and we want the store manager kept informed.",
+      "acceptance": [
+        "An incident with category Point of sale is assigned to the Retail Systems group on creation.",
+        "Impact High and Urgency High gives priority 1, using the platform's priority matrix rather than a hard-coded value.",
+        "The caller receives a customer-visible comment with the incident number when it is assigned.",
+        "Existing incidents in other categories are not affected."
+      ],
+      "hints": [
+        "Assignment rules or a before business rule both work: say which you chose and why.",
+        "Check the priority lookup before adding any script for priority."
+      ],
+      "estimatedHours": 2
+    },
+    {
+      "id": "story-category-clears-group",
+      "title": "Changing the category wipes the assignment group",
+      "client": "Fabrikam Logistics",
+      "requester": "Daniel Okafor, IT operations manager",
+      "kind": "defect",
+      "area": "scripting",
+      "week": 3,
+      "difficulty": "starter",
+      "narrative": "Since last week's change, our agents lose the assignment group whenever they correct an incident's category, even when they picked the group by hand. They have to set it again, and some forget, so incidents go unassigned. Please find out why and fix it without breaking the automatic routing for new incidents.",
+      "acceptance": [
+        "Changing the category on an existing incident keeps a manually chosen assignment group.",
+        "A new incident still gets its group from the category.",
+        "The cause is written up in one or two sentences in the work notes or update set description.",
+        "No client script runs on load to set the group."
+      ],
+      "hints": [
+        "Look at the onChange client scripts on category and at the isLoading check.",
+        "Use the browser console and the script debugger to see which script fires."
+      ],
+      "estimatedHours": 2
+    },
+    {
+      "id": "story-laptop-request",
+      "title": "Laptop requests with manager approval and a stock check",
+      "client": "Woodgrove Bank",
+      "requester": "Aisha Rahman, end-user computing",
+      "kind": "feature",
+      "area": "scripting",
+      "week": 3,
+      "difficulty": "intermediate",
+      "narrative": "Staff email us for laptops and we chase managers for approval by hand. We want a laptop request in the catalog: the employee picks a model and says why they need it, their manager approves, and only then does our team get a task. If the chosen model is out of stock, the employee should see that before they submit.",
+      "acceptance": [
+        "A catalog item offers at least two laptop models and a mandatory justification.",
+        "The requester's manager is asked to approve; a rejection closes the request with the reason.",
+        "An approved request creates one fulfilment task for the End-user Computing group.",
+        "Choosing an out-of-stock model shows a message on the form and blocks submission."
+      ],
+      "hints": [
+        "Keep stock in a small table you create; read it from the form with GlideAjax.",
+        "Build the approval and task in Flow Designer rather than a workflow."
+      ],
+      "estimatedHours": 4
+    },
+    {
+      "id": "story-p1-breach-warning",
+      "title": "Warn the duty manager before a P1 breaches",
+      "client": "Tailspin Airlines",
+      "requester": "Carlos Mendes, duty operations manager",
+      "kind": "enhancement",
+      "area": "admin",
+      "week": 4,
+      "difficulty": "intermediate",
+      "narrative": "We find out about P1 breaches in the monthly report, which is far too late. When a P1 incident has used three quarters of its resolution time, the duty manager needs an email with what the incident is, who has it and how long is left, so they can step in.",
+      "acceptance": [
+        "A resolution SLA exists for P1 incidents with sensible start, pause and stop conditions.",
+        "At 75% of the SLA, the Duty Managers group receives an email.",
+        "The email shows the incident number, short description, assignment group and time remaining.",
+        "No email is sent for P2 to P4 incidents."
+      ],
+      "hints": [
+        "SLA workflows or flows can act at a percentage of the SLA.",
+        "An email script keeps the template tidy."
+      ],
+      "estimatedHours": 3
+    },
+    {
+      "id": "story-ops-dashboard",
+      "title": "One dashboard for the weekly operations review",
+      "client": "Northwind IT Services",
+      "requester": "Jordan Blake, head of service delivery",
+      "kind": "feature",
+      "area": "admin",
+      "week": 4,
+      "difficulty": "starter",
+      "narrative": "Every Monday three team leads paste screenshots into a slide deck for the operations review. We want one dashboard instead: open incidents by group, the trend over the last eight weeks, and how many SLAs breached last week. Each lead should be able to filter it to their own group.",
+      "acceptance": [
+        "A dashboard shows open incidents by assignment group, an eight-week trend and last week's breached SLAs.",
+        "One interactive filter narrows every widget to an assignment group.",
+        "The dashboard is shared with the three team leads' group and nobody else.",
+        "Each report has a clear title a non-technical reader understands."
+      ],
+      "hints": [
+        "Check the trend report's date grouping covers exactly eight weeks."
+      ],
+      "estimatedHours": 2
+    },
+    {
+      "id": "story-duplicate-ids",
+      "title": "Our approver list returns the same person several times",
+      "client": "Woodgrove Bank",
+      "requester": "Aisha Rahman, end-user computing",
+      "kind": "defect",
+      "area": "scripting",
+      "week": 5,
+      "difficulty": "intermediate",
+      "narrative": "A Script Include that builds the list of approvers for high-value requests started sending every approval to the same person. The list has the right length but every entry is identical. It is used by two flows, so please fix it in one place and make sure it cannot happen again.",
+      "acceptance": [
+        "The Script Include returns each approver once, with distinct sys_ids.",
+        "Both callers keep working without changes on their side.",
+        "An ATF test or a background script demonstrates the fix with at least three approvers.",
+        "The root cause is explained in the update set description."
+      ],
+      "hints": [
+        "What does pushing gr.sys_id into an array actually push?",
+        "getValue() returns a string; a GlideElement is a live reference."
+      ],
+      "estimatedHours": 2
+    },
+    {
+      "id": "story-shipment-status",
+      "title": "Show shipment status on delivery incidents",
+      "client": "Fabrikam Logistics",
+      "requester": "Daniel Okafor, IT operations manager",
+      "kind": "feature",
+      "area": "scripting",
+      "week": 5,
+      "difficulty": "advanced",
+      "narrative": "Customers call when a delivery is late, and our agents switch to the tracking system to look it up. We want the agent to type the tracking number on the incident and see the shipment's latest status without leaving ServiceNow. If the tracking service is down, the incident must still save.",
+      "acceptance": [
+        "A tracking number field on incident triggers a lookup through an outbound REST message.",
+        "The latest status and timestamp are written to the incident and logged in work notes.",
+        "A failed or slow call does not block saving; the agent sees a clear message instead.",
+        "Credentials and endpoint live in the REST message or system properties, not in scripts."
+      ],
+      "hints": [
+        "Use a public test API as a stand-in for the tracking service.",
+        "Run the call asynchronously so the form save is not held up."
+      ],
+      "estimatedHours": 5
+    },
+    {
+      "id": "story-store-manager-acl",
+      "title": "Store managers must not see agents' internal notes",
+      "client": "Contoso Retail",
+      "requester": "Maya Thompson, service desk lead",
+      "kind": "enhancement",
+      "area": "admin",
+      "week": 6,
+      "difficulty": "intermediate",
+      "narrative": "We gave store managers read access to their stores' incidents, and now they can read our agents' work notes, which sometimes mention staff by name. Managers should still see their own stores' incidents and the customer-visible comments, but nothing internal.",
+      "acceptance": [
+        "A store_manager role can read incidents for their own location only.",
+        "Work notes are not visible to store managers; comments are.",
+        "Agents with itil keep full access.",
+        "The behaviour is proven by impersonation or an ATF test for both roles."
+      ],
+      "hints": [
+        "Field ACLs on work_notes and a table ACL with a condition or script for location.",
+        "Remember ACLs are evaluated most specific first."
+      ],
+      "estimatedHours": 3
+    },
+    {
+      "id": "story-crew-portal-widget",
+      "title": "A 'My open requests' widget on the crew portal",
+      "client": "Tailspin Airlines",
+      "requester": "Grace Liu, digital workplace lead",
+      "kind": "feature",
+      "area": "scripting",
+      "week": 7,
+      "difficulty": "intermediate",
+      "narrative": "Cabin crew use the portal on their phones between flights. They want to see their open requests at a glance, with a coloured status, and tap one to open it. It has to look right on a phone and load quickly over airport Wi-Fi.",
+      "acceptance": [
+        "A widget lists the signed-in user's open requests, newest first, with number, short description and state.",
+        "States are shown as coloured chips, and tapping a row opens the request in the portal.",
+        "The widget shows at most ten rows and has a link to see all.",
+        "The layout works at phone width."
+      ],
+      "hints": [
+        "Do the query in the server script and pass only the fields you need.",
+        "Use setLimit in the query, not a slice in the client."
+      ],
+      "estimatedHours": 4
+    },
+    {
+      "id": "story-booking-service-csdm",
+      "title": "Model the online booking service",
+      "client": "Tailspin Airlines",
+      "requester": "Carlos Mendes, duty operations manager",
+      "kind": "feature",
+      "area": "admin",
+      "week": 8,
+      "difficulty": "intermediate",
+      "narrative": "When the booking site has a problem, nobody knows which servers and databases it depends on, so incidents bounce between teams. We want the online booking service modelled properly so that agents can see what it runs on and who supports each part.",
+      "acceptance": [
+        "A business service, a service offering and an application service exist for online booking, following CSDM.",
+        "The application service relates to at least one web server, one application server and one database CI.",
+        "Each CI has a support group.",
+        "The dependency view shows the full chain from business service to database."
+      ],
+      "hints": [
+        "Start from the business service and work down, not from the servers up."
+      ],
+      "estimatedHours": 3
+    },
+    {
+      "id": "story-alert-noise",
+      "title": "Disk-space alerts are flooding the service desk",
+      "client": "Fabrikam Logistics",
+      "requester": "Daniel Okafor, IT operations manager",
+      "kind": "enhancement",
+      "area": "admin",
+      "week": 9,
+      "difficulty": "advanced",
+      "narrative": "Our monitoring sends a disk-space event every five minutes per server, and each one becomes a new incident. The desk deleted four hundred incidents last week. We want one incident per server problem, and only for production servers; test servers should raise alerts but no incidents.",
+      "acceptance": [
+        "Repeated disk-space events for the same server update one alert instead of creating new ones.",
+        "Critical alerts on production CIs create one incident; non-production CIs create none.",
+        "The incident links to the alert and the affected CI.",
+        "The design is explained in two or three sentences in the update set description."
+      ],
+      "hints": [
+        "Look at the message key and how events are de-duplicated into alerts.",
+        "Use the CI's environment, not its name, to tell production from test."
+      ],
+      "estimatedHours": 4
+    },
+    {
+      "id": "story-new-joiner-onboarding",
+      "title": "New joiners get their laptop and accounts on day one",
+      "client": "Woodgrove Bank",
+      "requester": "Priyanka Das, HR operations lead",
+      "kind": "feature",
+      "area": "admin",
+      "week": 10,
+      "difficulty": "advanced",
+      "narrative": "New joiners often start without a laptop or system access because HR and IT work from separate spreadsheets. When HR opens an onboarding case, IT should automatically get tasks for the laptop and the accounts, with the start date on them, and the hiring manager should be able to see progress.",
+      "acceptance": [
+        "An onboarding HR service opens a case with the joiner's start date and manager.",
+        "The case creates IT fulfilment tasks for a laptop and for accounts, due before the start date.",
+        "The hiring manager can follow progress in Employee Center.",
+        "HR case details stay hidden from IT fulfillers; they see only their tasks."
+      ],
+      "hints": [
+        "A lifecycle event with activity sets keeps HR and IT steps in one place.",
+        "Check what an itil user can and cannot read on sn_hr_core_case."
+      ],
+      "estimatedHours": 5
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { ASSESSMENTS } from "@/domain/content"
+import { isCodeQuestion, type ChoiceQuestion, type CodeQuestion } from "@/domain/types"
+import { codePoints } from "@/domain/codeGrading"
 import {
   budgetSeconds,
   canStart,
@@ -7,6 +9,7 @@ import {
   expire,
   remainingSeconds,
   respond,
+  respondCode,
   reviewSitting,
   scoreSitting,
   settle,
@@ -14,7 +17,8 @@ import {
   type Sitting,
 } from "@/domain/assessment"
 
-const a = ASSESSMENTS.find((x) => x.id === "assess-03")!
+// A multiple-choice-only assessment; coding questions have their own block below.
+const a = ASSESSMENTS.find((x) => x.id === "assess-01")!
 const T0 = 10_000_000
 
 function answerAll(s: Sitting, pick: (qid: string) => string | null, step = 10_000): Sitting {
@@ -24,8 +28,13 @@ function answerAll(s: Sitting, pick: (qid: string) => string | null, step = 10_0
   })
   return cur
 }
-const correct = (qid: string) => a.questions.find((q) => q.id === qid)!.answer
-const wrong = (qid: string) => a.questions.find((q) => q.id === qid)!.options.find((o) => o.id !== correct(qid))!.id
+function choice(qid: string, from = a): ChoiceQuestion {
+  const q = from.questions.find((x) => x.id === qid)!
+  if (isCodeQuestion(q)) throw new Error(`${qid} is a coding question`)
+  return q
+}
+const correct = (qid: string) => choice(qid).answer
+const wrong = (qid: string) => choice(qid).options.find((o) => o.id !== correct(qid))!.id
 
 describe("a sitting", () => {
   it("derives one budget from the per-question allowance", () => {
@@ -37,7 +46,7 @@ describe("a sitting", () => {
     const s1 = startSitting(a, "t1", 1, T0, "s1")
     const s2 = startSitting(a, "t1", 1, T0 + 5, "s2")
     expect(s1.optionOrder).toEqual(s2.optionOrder)
-    for (const q of a.questions) expect([...s1.optionOrder[q.id]].sort()).toEqual(q.options.map((o) => o.id).sort())
+    for (const q of a.questions) expect([...s1.optionOrder[q.id]].sort()).toEqual(choice(q.id).options.map((o) => o.id).sort())
     const other = startSitting(a, "t1", 2, T0, "s3")
     expect(a.questions.some((q) => other.optionOrder[q.id].join() !== s1.optionOrder[q.id].join())).toBe(true)
   })
@@ -63,7 +72,7 @@ describe("a sitting", () => {
   })
 
   it("ends at zero: unanswered questions become skips and it is graded, not discarded", () => {
-    const s = respond(startSitting(a, "t1", 1, T0, "s"), a.questions[0].id, a.questions[0].answer, T0 + 1000)
+    const s = respond(startSitting(a, "t1", 1, T0, "s"), a.questions[0].id, correct(a.questions[0].id), T0 + 1000)
     expect(remainingSeconds(s, T0 + budgetSeconds(a) * 1000 + 5)).toBe(0)
     const settled = settle(s, T0 + budgetSeconds(a) * 1000 + 5)
     expect(settled.endedBy).toBe("expired")
@@ -110,5 +119,57 @@ describe("starting", () => {
   it("expire() is idempotent", () => {
     const s = expire(startSitting(a, "t1", 1, T0, "s"))
     expect(expire(s)).toBe(s)
+  })
+})
+
+describe("coding questions", () => {
+  const c = ASSESSMENTS.find((x) => x.id === "assess-03")!
+  const code = c.questions.find(isCodeQuestion) as CodeQuestion
+  const others = c.questions.filter((q) => q.id !== code.id)
+
+  /** Answer every question in order: choices right, the coding one with `passed` of its tests. */
+  function sitWith(passed: number): Sitting {
+    let s = startSitting(c, "t1", 1, T0, "c")
+    for (const qid of s.questionIds) {
+      s =
+        qid === code.id
+          ? respondCode(s, qid, { code: "function x() {}", passed, total: code.tests.length }, T0 + 1000)
+          : respond(s, qid, choice(qid, c).answer, T0 + 1000)
+    }
+    return s
+  }
+
+  it("gets its own time allowance in the budget and no option order", () => {
+    expect(budgetSeconds(c)).toBe(others.length * c.secondsPerQuestion + (code.seconds ?? c.secondsPerQuestion))
+    expect(startSitting(c, "t1", 1, T0, "s").optionOrder[code.id]).toBeUndefined()
+  })
+
+  it("earns points in proportion to the tests passed, and counts as correct only when all pass", () => {
+    const max = others.reduce((n, q) => n + q.points, 0) + code.points
+    const full = scoreSitting(sitWith(code.tests.length), c)
+    expect(full).toMatchObject({ earned: max, max, percent: 100, correct: c.questions.length, wrong: 0 })
+
+    const half = Math.floor(code.tests.length / 2)
+    const part = scoreSitting(sitWith(half), c)
+    expect(part.earned).toBeCloseTo(max - code.points + codePoints(half, code.tests.length, code.points), 5)
+    expect(part).toMatchObject({ correct: others.length, wrong: 1 })
+
+    const none = scoreSitting(sitWith(0), c)
+    expect(none.earned).toBe(max - code.points)
+  })
+
+  it("reviews a coding answer as correct, partial or wrong", () => {
+    const row = (passed: number) => reviewSitting(sitWith(passed), c).find((r) => r.question.id === code.id)!
+    expect(row(code.tests.length).outcome).toBe("correct")
+    expect(row(1).outcome).toBe("partial")
+    expect(row(0).outcome).toBe("wrong")
+    expect(row(1).code).toMatchObject({ passed: 1, total: code.tests.length })
+    expect(row(1).options).toEqual([])
+  })
+
+  it("refuses a choice answer for a coding question", () => {
+    let s = startSitting(c, "t1", 1, T0, "c")
+    while (s.questionIds[s.cursor] !== code.id) s = respond(s, s.questionIds[s.cursor], null, T0 + 1)
+    expect(() => respond(s, code.id, "a", T0 + 2)).toThrow()
   })
 })

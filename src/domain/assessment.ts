@@ -10,9 +10,14 @@
  *   - At zero the sitting ends; unanswered questions count as skipped.
  */
 import { createSeededRng, shuffleSeeded } from "@/lib/seededRng"
-import type { Assessment, Question } from "@/domain/types"
+import { isCodeQuestion, type Assessment, type CodeQuestion, type Question } from "@/domain/types"
+import { codePoints } from "@/domain/codeGrading"
 
-export type Response = { kind: "answered"; optionId: string } | { kind: "skipped" }
+export type Response =
+  | { kind: "answered"; optionId: string }
+  | { kind: "skipped" }
+  /** A coding answer: the code as submitted and how many of the tests it passed. */
+  | { kind: "code"; code: string; passed: number; total: number }
 
 export interface Sitting {
   id: string
@@ -27,17 +32,39 @@ export interface Sitting {
   cursor: number
   finishedAt: number | null
   endedBy: "submitted" | "expired" | null
-  /** Light integrity signals: times the page was hidden or lost focus during the sitting. */
-  integrity: { hidden: number; blur: number }
+  /**
+   * Integrity signals: times the page was hidden or lost focus, and, in a
+   * proctored sitting, times full screen was left or the camera went off.
+   * Counted, never scored, and nothing else is kept.
+   */
+  integrity: Integrity
 }
 
+export interface Integrity {
+  hidden: number
+  blur: number
+  fullscreenExits?: number
+  cameraOff?: number
+}
+
+export function integrityTotal(i: Integrity): number {
+  return i.hidden + i.blur + (i.fullscreenExits ?? 0) + (i.cameraOff ?? 0)
+}
+
+/** A question's time allowance: its own, or the assessment's default. */
+export function questionSeconds(a: Assessment, q: Question): number {
+  return q.seconds ?? a.secondsPerQuestion
+}
+
+/** The sitting's one clock, derived from the per-question allowances. */
 export function budgetSeconds(a: Assessment): number {
-  return a.questions.length * a.secondsPerQuestion
+  return a.questions.reduce((s, q) => s + questionSeconds(a, q), 0)
 }
 
 export function startSitting(a: Assessment, traineeId: string, attempt: number, now: number, id: string): Sitting {
   const optionOrder: Record<string, string[]> = {}
   for (const q of a.questions) {
+    if (isCodeQuestion(q)) continue
     const rng = createSeededRng(`${traineeId}:${a.id}:${attempt}:${q.id}`)
     optionOrder[q.id] = shuffleSeeded(
       q.options.map((o) => o.id),
@@ -93,18 +120,29 @@ export function settle(s: Sitting, now: number): Sitting {
  * Answering the last question submits the sitting.
  */
 export function respond(s: Sitting, questionId: string, optionId: string | null, now: number): Sitting {
+  if (optionId !== null && !s.optionOrder[questionId]?.includes(optionId) && !isFinished(settle(s, now))) {
+    throw new Error(`Option ${optionId} does not belong to question ${questionId}`)
+  }
+  return advance(s, questionId, optionId === null ? { kind: "skipped" } : { kind: "answered", optionId }, now)
+}
+
+/** Submit a coding answer with the test result it earned (graded by `runCode`). */
+export function respondCode(
+  s: Sitting,
+  questionId: string,
+  answer: { code: string; passed: number; total: number },
+  now: number,
+): Sitting {
+  return advance(s, questionId, { kind: "code", ...answer }, now)
+}
+
+function advance(s: Sitting, questionId: string, response: Response, now: number): Sitting {
   const settled = settle(s, now)
   if (isFinished(settled)) return settled
   if (settled.questionIds[settled.cursor] !== questionId) {
     throw new Error(`Question ${questionId} is not the current question`)
   }
-  if (optionId !== null && !settled.optionOrder[questionId]?.includes(optionId)) {
-    throw new Error(`Option ${optionId} does not belong to question ${questionId}`)
-  }
-  const responses: Record<string, Response> = {
-    ...settled.responses,
-    [questionId]: optionId === null ? { kind: "skipped" } : { kind: "answered", optionId },
-  }
+  const responses: Record<string, Response> = { ...settled.responses, [questionId]: response }
   const cursor = settled.cursor + 1
   const last = cursor >= settled.questionIds.length
   return {
@@ -144,7 +182,11 @@ export function scoreSitting(s: Sitting, a: Assessment): SittingScore {
     max += q.points
     const r = s.responses[id]
     if (!r || r.kind === "skipped") skipped++
-    else if (r.optionId === q.answer) {
+    else if (r.kind === "code") {
+      earned += isCodeQuestion(q) ? codePoints(r.passed, r.total, q.points) : 0
+      if (r.total > 0 && r.passed === r.total) correct++
+      else wrong++
+    } else if (!isCodeQuestion(q) && r.optionId === q.answer) {
       correct++
       earned += q.points
     } else wrong++
@@ -155,10 +197,12 @@ export function scoreSitting(s: Sitting, a: Assessment): SittingScore {
 
 export interface ReviewRow {
   question: Question
-  /** Options in the order this sitting showed them, lettered A–D. */
+  /** Options in the order this sitting showed them, lettered A–D. Empty for a coding question. */
   options: { id: string; text: string; letter: string }[]
   picked: string | null
-  outcome: "correct" | "wrong" | "skipped"
+  /** For a coding question: what was submitted and how it did. */
+  code?: { code: string; passed: number; total: number; question: CodeQuestion }
+  outcome: "correct" | "wrong" | "skipped" | "partial"
 }
 
 export function reviewSitting(s: Sitting, a: Assessment): ReviewRow[] {
@@ -166,6 +210,18 @@ export function reviewSitting(s: Sitting, a: Assessment): ReviewRow[] {
   for (const id of s.questionIds) {
     const q = a.questions.find((x) => x.id === id)
     if (!q) continue
+    const r = s.responses[id]
+    if (isCodeQuestion(q)) {
+      const code = r?.kind === "code" ? { code: r.code, passed: r.passed, total: r.total, question: q } : undefined
+      rows.push({
+        question: q,
+        options: [],
+        picked: null,
+        code,
+        outcome: !code ? "skipped" : code.passed === code.total ? "correct" : code.passed > 0 ? "partial" : "wrong",
+      })
+      continue
+    }
     const order = s.optionOrder[id] ?? q.options.map((o) => o.id)
     const options = order
       .map((oid, i) => {
@@ -173,7 +229,6 @@ export function reviewSitting(s: Sitting, a: Assessment): ReviewRow[] {
         return o ? { id: o.id, text: o.text, letter: String.fromCharCode(65 + i) } : null
       })
       .filter((o): o is { id: string; text: string; letter: string } => o !== null)
-    const r = s.responses[id]
     const picked = r && r.kind === "answered" ? r.optionId : null
     rows.push({
       question: q,

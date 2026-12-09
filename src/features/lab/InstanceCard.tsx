@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ExternalLink as ExternalIcon, Server } from "lucide-react"
+import { ExternalLink as ExternalIcon, Radio, Server } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog"
 import { Panel, PanelTitle } from "@/components/wb"
 import { useToast } from "@/components/Toaster"
-import { normalizeInstanceUrl, setInstance } from "@/lib/workbench"
+import { isConnectedInstance, liveConnection, normalizeInstanceUrl, setInstance } from "@/lib/workbench"
 import type { TraineeProfile } from "@/domain/records"
 
 /**
@@ -42,9 +42,19 @@ export function InstanceCard({ profile, compact = false }: { profile: TraineePro
           <span className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
             <Server className="size-4" />
           </span>
-          <div className="min-w-0 flex-1">
-            <div className="num text-sm font-medium break-all">{url.replace("https://", "")}</div>
-            <div className="text-xs text-muted-foreground">Validation runs as {profile.instanceUser}</div>
+          <div className="min-w-48 flex-1">
+            <div className="num truncate text-sm font-medium" title={url}>
+              {url.replace("https://", "")}
+            </div>
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              {isConnectedInstance(url) ? (
+                <>
+                  <Radio className="size-3 text-success" /> Live validation, as {liveConnection()?.username}
+                </>
+              ) : (
+                <>Simulated validation (not connected)</>
+              )}
+            </div>
           </div>
           <Button asChild size="sm" variant="outline">
             <a href={url} target="_blank" rel="noopener noreferrer">
@@ -90,6 +100,7 @@ function InstanceDialog({
   const [value, setValue] = React.useState(profile.instanceUrl ?? "")
   const [error, setError] = React.useState("")
 
+  const live = liveConnection()
   const save = (e: React.FormEvent) => {
     e.preventDefault()
     const url = normalizeInstanceUrl(value)
@@ -132,6 +143,20 @@ function InstanceDialog({
               </p>
             )}
           </div>
+          {live && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-success-soft px-3 py-2 text-xs text-success">
+              <Radio className="size-3.5" />
+              <span className="flex-1">
+                Live validation is connected for <span className="font-medium">{live.instanceUrl.replace("https://", "")}</span>.
+                Any other instance is simulated.
+              </span>
+              {!isConnectedInstance(value) && (
+                <Button type="button" size="sm" variant="outline" onClick={() => setValue(live.instanceUrl)}>
+                  Use it
+                </Button>
+              )}
+            </div>
+          )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel

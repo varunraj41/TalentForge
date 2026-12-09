@@ -30,6 +30,25 @@ export interface Program {
   }
   /** A trainee is "at risk" when this many past weeks are still incomplete. */
   behindWeeksAtRisk: number
+  /** Attendance below this percentage is flagged to trainers. Shown, not scored. An assumption. */
+  attendanceTarget: number
+  /** How candidates are screened and how cohorts are sized. */
+  intake: Intake
+}
+
+export type ScreeningId = "aptitude" | "javascript" | "communication"
+
+export interface Intake {
+  /** Degrees the academy recruits from (deck: B.E., B.Tech, MCA). */
+  degrees: string[]
+  /** The AI-led evaluation's three dimensions and how they weigh (weights sum to 100). */
+  screening: { id: ScreeningId; label: string; weight: number }[]
+  /** Weighted screening score a candidate needs to be recommended. The deck gives none; an assumption. */
+  screeningPassMark: number
+  /** Associates per cohort (deck: 10–15). */
+  cohortSize: { min: number; max: number }
+  /** Candidates recruited on top of a cohort's seats, as a percentage (deck: 15%). */
+  recruitmentBufferPercent: number
 }
 
 export type LessonKind = "video" | "reading" | "example"
@@ -92,6 +111,16 @@ export interface Lab {
   estimatedHours?: number
 }
 
+/** A short hands-on task for one day of the week, done on the trainee's own instance. */
+export interface Practical {
+  id: string
+  /** 1–5: the working day it belongs to. */
+  day: number
+  title: string
+  task: string
+  minutes: number
+}
+
 export interface Week {
   id: string
   number: number
@@ -99,6 +128,8 @@ export interface Week {
   summary: string
   objectives: string[]
   lessons: Lesson[]
+  /** The daily practicals: one short task per working day. */
+  practicals: Practical[]
   resources: Resource[]
   labs: Lab[]
   assessmentId: string | null
@@ -113,15 +144,60 @@ export interface QuestionOption {
   text: string
 }
 
-export interface Question {
+/** A multiple-choice question. Declarations without a `type` are this kind. */
+export interface ChoiceQuestion {
   id: string
+  type?: "choice"
   text: string
   options: QuestionOption[]
   /** The id of the one correct option. */
   answer: string
   points: number
+  /** Overrides the assessment's per-question allowance. */
+  seconds?: number
   /** Shown on the result review, after the sitting. */
   explanation?: string
+}
+
+/** One call of the trainee's function and the value it must return. */
+export interface CodeTest {
+  args: unknown[]
+  expected: unknown
+}
+
+/**
+ * A coding question: the trainee writes one JavaScript function, which runs
+ * against declared tests in the browser. Points are awarded in proportion to
+ * the tests passed.
+ */
+export interface CodeQuestion {
+  id: string
+  type: "code"
+  text: string
+  /** The function the trainee must define; the tests call it by this name. */
+  functionName: string
+  /** What the editor starts with. */
+  starter: string
+  tests: CodeTest[]
+  /** How many of the tests are shown as examples before submitting (the rest stay hidden). */
+  examples: number
+  points: number
+  seconds?: number
+  explanation?: string
+}
+
+export type Question = ChoiceQuestion | CodeQuestion
+
+export function isCodeQuestion(q: Question): q is CodeQuestion {
+  return q.type === "code"
+}
+
+/** Browser-level supervision for a sitting. Nothing is recorded or sent: the camera view is live only. */
+export interface Proctoring {
+  /** The trainee's camera must be on, with a live self-view, for the whole sitting. */
+  camera: boolean
+  /** The sitting runs full screen; leaving full screen is recorded. */
+  fullscreen: boolean
 }
 
 export interface Assessment {
@@ -129,9 +205,43 @@ export interface Assessment {
   weekId: string
   title: string
   passMark: number
+  /** The default allowance; a question may set its own `seconds`. */
   secondsPerQuestion: number
   maxAttempts: number
   questions: Question[]
+  proctoring?: Proctoring
+}
+
+/* -------------------------------------------------------------- stories -- */
+
+export type StoryKind = "feature" | "defect" | "enhancement"
+export type StoryDifficulty = "starter" | "intermediate" | "advanced"
+
+/**
+ * A client-style story (the "Real Story Engine"): a request written the way a
+ * customer would raise it, worked on the trainee's own instance and reviewed
+ * by a trainer. The library is declared in `src/content/stories.json`;
+ * trainers can add their own.
+ */
+export interface Story {
+  id: string
+  title: string
+  /** The (fictional) customer raising it. */
+  client: string
+  /** Who at the customer is asking, and their role. */
+  requester: string
+  kind: StoryKind
+  area: Lab["area"]
+  /** The earliest week whose material the story needs. */
+  week: number
+  difficulty: StoryDifficulty
+  /** The request, as the customer tells it. */
+  narrative: string
+  acceptance: string[]
+  hints: string[]
+  estimatedHours: number
+  /** Written by a trainer in the Workbench rather than declared in the library. */
+  custom?: boolean
 }
 
 /* ------------------------------------------------------------- readings -- */

@@ -21,11 +21,24 @@ export const KEYS = {
   labTasks: "snwb.labTasks",
   simOutcome: "snwb.sim.outcome",
   meta: "snwb.meta",
+  program: "snwb.program",
+  trainers: "snwb.trainers",
+  candidates: "snwb.candidates",
+  liveSessions: "snwb.liveSessions",
+  practicals: "snwb.practicals",
+  customStories: "snwb.customStories",
+  storyAssignments: "snwb.storyAssignments",
+  storySubmissions: "snwb.storySubmissions",
+  liveReports: "snwb.validation.reports",
+  liveSummaries: "snwb.validation.summaries",
+  installId: "snwb.validation.install",
 } as const
 
 /** Data keys cleared by "Reset demo data". Appearance keys (theme, accent, rail) survive. */
 export const DATA_KEY_PREFIXES = ["snwb.session", "snwb.cohorts", "snwb.trainees", "snwb.lessons", "snwb.labRuns",
-  "snwb.reviews", "snwb.sittings", "snwb.trainerInputs", "snwb.content", "snwb.labTasks", "snwb.sim.", "snwb.meta"]
+  "snwb.reviews", "snwb.sittings", "snwb.trainerInputs", "snwb.content", "snwb.labTasks", "snwb.sim.", "snwb.meta",
+  "snwb.program", "snwb.trainers", "snwb.candidates", "snwb.liveSessions", "snwb.practicals", "snwb.customStories",
+  "snwb.storyAssignments", "snwb.storySubmissions", "snwb.validation."]
 
 const memory = new Map<string, string>()
 

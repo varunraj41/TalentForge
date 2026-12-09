@@ -19,39 +19,127 @@ import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { EmptyNote, LabStatusBadge, Page, PageHeader, Panel, PanelTitle, Stat } from "@/components/wb"
 import { cn } from "@/lib/utils"
-import { fmtClock, fmtDate, fmtDateTime } from "@/lib/format"
+import { fmtClock, fmtDate, fmtDateTime, plural } from "@/lib/format"
 import { findAssessment, findReading, findWeek, lessonHasContent, lessonHref, readingMinutes, watchItems } from "@/domain/content"
 import { DocCover } from "@/components/reading"
 import { InlinePlayer } from "./InlinePlayer"
 import { MediaThumb } from "@/components/media"
 import { assessmentGate, type WeekProgress } from "@/domain/scoring"
 import { budgetSeconds, canStart, finishedSittings, scoreSitting } from "@/domain/assessment"
-import type { Lab, Resource, Week } from "@/domain/types"
-import { getCurriculum, getSittings, setLessonDone } from "@/lib/workbench"
+import { isCodeQuestion, type Assessment, type Lab, type Resource, type Week } from "@/domain/types"
+import { getCurriculum, getSittings, setLessonDone, setPracticalDone } from "@/lib/workbench"
 import type { Scorecard } from "@/lib/workbench"
 import { useMe } from "./useMe"
+import { NextStep, WeekSteps, type WeekStep } from "./WeekSteps"
 
-const TABS = [
-  { id: "learn", label: "Learn" },
-  { id: "explore", label: "Further learning" },
-  { id: "labs", label: "Labs" },
-  { id: "assessment", label: "Assessment" },
-] as const
-type TabId = (typeof TABS)[number]["id"]
+type TabId = "learn" | "explore" | "practice" | "labs" | "assessment"
+
+const pct = (done: number, total: number) => (total ? Math.round((done / total) * 100) : 0)
+
+/**
+ * The week's sections in the order a trainee works them, each with what it
+ * holds and how far they have got. Without progress (trainer preview) a step
+ * states only what it holds.
+ */
+function weekSteps(week: Week, wp: WeekProgress | undefined, assessment: Assessment | undefined): WeekStep<TabId>[] {
+  const lessons = week.lessons.length
+  const labs = week.labs.length
+  const steps: WeekStep<TabId>[] = [
+    wp
+      ? {
+          id: "learn",
+          label: "Learn",
+          status: wp.lessonsDone === lessons ? "All lessons done" : `${wp.lessonsDone} of ${plural(lessons, "lesson")} done`,
+          state: wp.lessonsDone === lessons ? "done" : "todo",
+          progress: pct(wp.lessonsDone, lessons),
+        }
+      : { id: "learn", label: "Learn", status: plural(lessons, "lesson"), state: "todo" },
+    {
+      id: "explore",
+      label: "Further learning",
+      status: week.resources.length ? `${plural(week.resources.length, "resource")} to go deeper` : "Nothing extra this week",
+      state: "optional",
+    },
+    wp
+      ? {
+          id: "practice",
+          label: "Daily practice",
+          status:
+            wp.practicalsDone === wp.practicalsTotal
+              ? "All practicals done"
+              : `${wp.practicalsDone} of ${plural(wp.practicalsTotal, "practical")} done`,
+          state: wp.practicalsDone === wp.practicalsTotal ? "done" : "todo",
+          progress: pct(wp.practicalsDone, wp.practicalsTotal),
+        }
+      : { id: "practice", label: "Daily practice", status: plural(week.practicals.length, "practical"), state: "todo" },
+    wp
+      ? {
+          id: "labs",
+          label: "Labs",
+          status: wp.labsDone === labs ? "All labs complete" : `${wp.labsDone} of ${plural(labs, "lab")} complete`,
+          state: wp.labsDone === labs ? "done" : "todo",
+          progress: pct(wp.labsDone, labs),
+        }
+      : { id: "labs", label: "Labs", status: plural(labs, "lab"), state: "todo" },
+  ]
+  if (assessment) steps.push(assessmentStep(assessment, wp))
+  return steps
+}
+
+function assessmentStep(a: Assessment, wp: WeekProgress | undefined): WeekStep<TabId> {
+  const base = { id: "assessment", label: "Assessment" } as const
+  const brief = `${plural(a.questions.length, "question")} · pass ${a.passMark}%${a.proctoring ? " · proctored" : ""}`
+  if (!wp) return { ...base, status: brief, state: "todo" }
+  const o = wp.assessment
+  if (o?.passed) return { ...base, status: `Passed · best ${o.best?.percent ?? 0}%`, state: "done" }
+  const gate = assessmentGate(wp)
+  if (!gate.open) return { ...base, status: "Locked · finish the lessons first", state: "locked" }
+  if (o && o.attempts > 0) {
+    return o.attemptsLeft > 0
+      ? { ...base, status: `Best ${o.best?.percent ?? 0}% · ${plural(o.attemptsLeft, "attempt")} left`, state: "todo" }
+      : { ...base, status: "Not passed · no attempts left", state: "locked" }
+  }
+  return { ...base, status: `Ready · ${brief}`, state: "todo" }
+}
+
+function practiceDetail(week: Week, wp: WeekProgress | undefined): string {
+  const total = week.practicals.length
+  if (!wp) return `${plural(total, "short task")}, one for each working day.`
+  const left = total - wp.practicalsDone
+  return left === 0 ? "All of this week's practicals are done." : `${plural(left, "short task")} left, one for each working day.`
+}
+
+function labsDetail(week: Week, wp: WeekProgress | undefined): string {
+  const total = week.labs.length
+  if (!wp) return `${plural(total, "hands-on lab")} on a ServiceNow developer instance.`
+  const left = total - wp.labsDone
+  return left === 0 ? "All labs complete. Review your runs any time." : `${plural(left, "lab")} left to complete on your developer instance.`
+}
 
 export function WeekPage() {
   const { weekId = "" } = useParams()
   const [params, setParams] = useSearchParams()
   const { session, sc } = useMe()
+  const stepsRef = React.useRef<HTMLDivElement>(null)
   const week = findWeek(getCurriculum(), weekId)
   if (!week) return <Navigate to="/curriculum" replace />
 
-  const isTrainer = session?.role === "trainer"
+  const isTrainer = session?.role === "trainer" || session?.role === "admin"
   const wp = sc?.weeks.find((w) => w.week.id === week.id)
-  const tab = (TABS.some((t) => t.id === params.get("tab")) ? params.get("tab") : "learn") as TabId
+  const assessment = week.assessmentId ? findAssessment(week.assessmentId) : undefined
+  const steps = weekSteps(week, wp, assessment)
+  const tab = (steps.some((t) => t.id === params.get("tab")) ? params.get("tab") : "learn") as TabId
   const playId = params.get("play")
   const setPlay = (id: string | null) => setParams(id ? { tab, play: id } : { tab }, { replace: true })
   const playing = playId ? watchItems(week).find((i) => i.id === playId) : undefined
+
+  // From the foot of a section: switch, then bring the path back into view so
+  // the new section starts at its top rather than wherever the old one ended.
+  const goTo = (id: TabId) => {
+    setParams({ tab: id }, { replace: true })
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    stepsRef.current?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" })
+  }
 
   if (wp && !wp.open) {
     return (
@@ -87,41 +175,53 @@ export function WeekPage() {
         </ul>
       </Panel>
 
-      <div role="tablist" aria-label="Week sections" className="flex gap-1 overflow-x-auto rounded-lg bg-card p-1 ring-1 ring-foreground/10">
-        {TABS.filter((t) => t.id !== "assessment" || week.assessmentId).map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setParams({ tab: t.id }, { replace: true })}
-            className={cn(
-              "rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
-              tab === t.id ? "bg-primary/12 font-medium text-primary" : "text-muted-foreground hover:bg-muted",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div ref={stepsRef} className="scroll-mt-4">
+        <WeekSteps steps={steps} current={tab} onSelect={(id) => setParams({ tab: id }, { replace: true })} showNext={!!wp && !isTrainer} />
       </div>
 
-      {(tab === "learn" || tab === "explore") && playing && (tab === "learn") === !!playing.lesson && (
-        <InlinePlayer
-          item={playing}
-          watchHref={`/weeks/${week.id}/watch/${playing.id}`}
-          done={playing.lesson ? (sc?.evidence.lessonsDone.has(playing.lesson.id) ?? false) : false}
-          onDone={
-            session && !isTrainer && playing.lesson
-              ? (d) => setLessonDone(session.userId, playing.lesson!.id, d)
-              : undefined
-          }
-          onClose={() => setPlay(null)}
-          isTrainer={isTrainer}
-        />
-      )}
-      {tab === "learn" && <LearnTab week={week} sc={sc} traineeId={session?.userId} isTrainer={isTrainer} playId={playId} onPlay={setPlay} />}
-      {tab === "explore" && <ResourcesTab week={week} playId={playId} onPlay={setPlay} />}
-      {tab === "labs" && <LabsTab labs={week.labs} sc={sc} isTrainer={isTrainer} />}
-      {tab === "assessment" && week.assessmentId && <AssessmentTab week={week} wp={wp} traineeId={session?.userId} isTrainer={isTrainer} />}
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`step-${tab}`} className="space-y-5">
+        {(tab === "learn" || tab === "explore") && playing && (tab === "learn") === !!playing.lesson && (
+          <InlinePlayer
+            item={playing}
+            watchHref={`/weeks/${week.id}/watch/${playing.id}`}
+            done={playing.lesson ? (sc?.evidence.lessonsDone.has(playing.lesson.id) ?? false) : false}
+            onDone={
+              session && !isTrainer && playing.lesson
+                ? (d) => setLessonDone(session.userId, playing.lesson!.id, d)
+                : undefined
+            }
+            onClose={() => setPlay(null)}
+            isTrainer={isTrainer}
+          />
+        )}
+        {tab === "learn" && <LearnTab week={week} sc={sc} traineeId={session?.userId} isTrainer={isTrainer} playId={playId} onPlay={setPlay} />}
+        {tab === "explore" && <ResourcesTab week={week} playId={playId} onPlay={setPlay} />}
+        {tab === "practice" && <PracticeTab week={week} sc={sc} traineeId={session?.userId} isTrainer={isTrainer} />}
+        {tab === "labs" && <LabsTab labs={week.labs} sc={sc} isTrainer={isTrainer} />}
+        {tab === "assessment" && week.assessmentId && <AssessmentTab week={week} wp={wp} traineeId={session?.userId} isTrainer={isTrainer} />}
+
+        {tab === "learn" && (
+          <NextStep
+            label="Daily practice"
+            detail={practiceDetail(week, wp)}
+            onGo={() => goTo("practice")}
+            secondary={week.resources.length ? { label: "Browse further learning", onGo: () => goTo("explore") } : undefined}
+          />
+        )}
+        {tab === "explore" && <NextStep label="Daily practice" detail={practiceDetail(week, wp)} onGo={() => goTo("practice")} />}
+        {tab === "practice" && <NextStep label="Labs" detail={labsDetail(week, wp)} onGo={() => goTo("labs")} />}
+        {tab === "labs" && assessment && (
+          <NextStep
+            label="Assessment"
+            detail={
+              wp && !assessmentGate(wp).open
+                ? assessmentGate(wp).reason
+                : `${assessment.questions.length} questions, timed. Pass mark ${assessment.passMark}%.`
+            }
+            onGo={() => goTo("assessment")}
+          />
+        )}
+      </div>
     </Page>
   )
 }
@@ -339,6 +439,40 @@ function PlayingOverlay({ on, children }: { on: boolean; children: React.ReactNo
   )
 }
 
+/* ------------------------------------------------------------- practice -- */
+
+const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+
+/** One short task per working day, done on the trainee's own instance and ticked off here. */
+function PracticeTab({ week, sc, traineeId, isTrainer }: { week: Week; sc: Scorecard | null; traineeId?: string; isTrainer: boolean }) {
+  if (!week.practicals.length) return <EmptyNote>No daily practicals this week.</EmptyNote>
+  return (
+    <ol className="grid gap-3 md:grid-cols-2">
+      {week.practicals.map((p) => {
+        const done = sc?.evidence.practicalsDone.has(p.id) ?? false
+        return (
+          <li key={p.id} className={cn("flex flex-col rounded-xl bg-card p-4 ring-1 ring-foreground/10", done && "bg-success-soft/40")}>
+            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span className="font-medium tracking-wide uppercase">
+                Day {p.day} · {DAY_NAMES[p.day - 1] ?? ""}
+              </span>
+              <span className="num">~{p.minutes} min</span>
+            </div>
+            <h3 className="mt-1.5 text-sm font-semibold">{p.title}</h3>
+            <p className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">{p.task}</p>
+            {traineeId && !isTrainer && (
+              <label className="mt-3 flex cursor-pointer items-center gap-2 self-start text-xs">
+                <Checkbox checked={done} onCheckedChange={(v) => setPracticalDone(traineeId, p.id, v === true)} />
+                {done ? "Done" : "Mark as done"}
+              </label>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
 /* ----------------------------------------------------------------- labs -- */
 
 function LabsTab({ labs, sc, isTrainer }: { labs: Lab[]; sc: Scorecard | null; isTrainer: boolean }) {
@@ -419,7 +553,11 @@ function AssessmentTab({
         <PanelTitle hint="Timed, one question at a time, no going back.">{a.title}</PanelTitle>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="Questions" value={a.questions.length} />
-          <Stat label="Time" value={fmtClock(budgetSeconds(a))} hint={`${a.secondsPerQuestion}s per question`} />
+          <Stat
+            label="Time"
+            value={fmtClock(budgetSeconds(a))}
+            hint={a.questions.some((q) => q.seconds) ? "includes coding time" : `${a.secondsPerQuestion}s per question`}
+          />
           <Stat label="Pass mark" value={`${a.passMark}%`} />
           <Stat label="Attempts" value={isTrainer ? a.maxAttempts : `${done.length}/${a.maxAttempts}`} />
         </div>
@@ -427,6 +565,12 @@ function AssessmentTab({
           <li>The clock runs for the whole sitting and does not pause, even if you leave the page.</li>
           <li>Each question is answered or skipped; you cannot return to it.</li>
           <li>Leaving the tab or window is noted on your result for your trainer.</li>
+          {a.questions.some(isCodeQuestion) && (
+            <li>Includes {plural(a.questions.filter(isCodeQuestion).length, "coding question")}: write one JavaScript function, marked on its tests.</li>
+          )}
+          {a.proctoring && (
+            <li>Proctored: {[a.proctoring.camera && "camera on with a live self-view (never recorded)", a.proctoring.fullscreen && "full screen"].filter(Boolean).join(" and ")}.</li>
+          )}
         </ul>
         {!isTrainer && (
           <div className="mt-4 flex flex-wrap items-center gap-3">

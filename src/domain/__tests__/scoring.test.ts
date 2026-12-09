@@ -11,13 +11,14 @@ import {
   type Evidence,
   type LabOutcome,
 } from "@/domain/scoring"
-import { respond, startSitting, type Sitting } from "@/domain/assessment"
+import { respond, respondCode, startSitting, type Sitting } from "@/domain/assessment"
+import { isCodeQuestion } from "@/domain/types"
 import { EMPTY_TRAINER_INPUTS, type Cohort, type LabRunRecord, type ReviewRecord } from "@/domain/records"
 import { MockValidationClient, type KeyValueStore } from "@/domain/validation/mock"
 
 const DAY = 86_400_000
 const START = Date.parse("2026-09-01T00:00:00")
-const cohort: Cohort = { id: "c", name: "C", startDate: "2026-09-01", client: "X", location: "Y", trainers: [] }
+const cohort: Cohort = { id: "c", name: "C", startDate: "2026-09-01", client: "X", location: "Y", trainers: [], seats: 12 }
 
 function memoryStore(): KeyValueStore {
   const m = new Map<string, unknown>()
@@ -27,7 +28,11 @@ function memoryStore(): KeyValueStore {
 function sat(assessmentId: string, traineeId: string, allCorrect: boolean): Sitting {
   const a = ASSESSMENTS.find((x) => x.id === assessmentId)!
   let s = startSitting(a, traineeId, 1, START, `s-${assessmentId}`)
-  for (const q of a.questions) s = respond(s, q.id, allCorrect ? q.answer : q.options.find((o) => o.id !== q.answer)!.id, START + 1000)
+  for (const q of a.questions) {
+    s = isCodeQuestion(q)
+      ? respondCode(s, q.id, { code: "", passed: allCorrect ? q.tests.length : 0, total: q.tests.length }, START + 1000)
+      : respond(s, q.id, allCorrect ? q.answer : q.options.find((o) => o.id !== q.answer)!.id, START + 1000)
+  }
   return s
 }
 
@@ -48,6 +53,7 @@ const outcome = (labId: string, score: number | null, status: LabOutcome["status
 
 const evidence = (labs: Record<string, LabOutcome>, sittings: Sitting[] = [], trainer = EMPTY_TRAINER_INPUTS): Evidence => ({
   lessonsDone: new Set(),
+  practicalsDone: new Set(),
   labs,
   sittings,
   trainer,

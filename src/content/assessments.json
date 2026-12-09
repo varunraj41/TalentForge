@@ -12,10 +12,22 @@
           "id": "q01-1",
           "text": "In ITIL 4, what is the primary goal of incident management?",
           "options": [
-            { "id": "a", "text": "Find the root cause of recurring failures" },
-            { "id": "b", "text": "Restore normal service operation as quickly as possible" },
-            { "id": "c", "text": "Approve changes before they reach production" },
-            { "id": "d", "text": "Keep the configuration management database accurate" }
+            {
+              "id": "a",
+              "text": "Find the root cause of recurring failures"
+            },
+            {
+              "id": "b",
+              "text": "Restore normal service operation as quickly as possible"
+            },
+            {
+              "id": "c",
+              "text": "Approve changes before they reach production"
+            },
+            {
+              "id": "d",
+              "text": "Keep the configuration management database accurate"
+            }
           ],
           "answer": "b",
           "points": 1,
@@ -25,10 +37,22 @@
           "id": "q01-2",
           "text": "Which table do the Incident, Problem and Change tables all extend?",
           "options": [
-            { "id": "a", "text": "sys_metadata" },
-            { "id": "b", "text": "cmdb_ci" },
-            { "id": "c", "text": "task" },
-            { "id": "d", "text": "sys_user" }
+            {
+              "id": "a",
+              "text": "sys_metadata"
+            },
+            {
+              "id": "b",
+              "text": "cmdb_ci"
+            },
+            {
+              "id": "c",
+              "text": "task"
+            },
+            {
+              "id": "d",
+              "text": "sys_user"
+            }
           ],
           "answer": "c",
           "points": 1,
@@ -38,10 +62,22 @@
           "id": "q01-3",
           "text": "In the base system, how is an incident's Priority determined?",
           "options": [
-            { "id": "a", "text": "Calculated from Impact and Urgency" },
-            { "id": "b", "text": "Chosen freely by the caller" },
-            { "id": "c", "text": "Set by the SLA attached to the incident" },
-            { "id": "d", "text": "Taken from the assignment group" }
+            {
+              "id": "a",
+              "text": "Calculated from Impact and Urgency"
+            },
+            {
+              "id": "b",
+              "text": "Chosen freely by the caller"
+            },
+            {
+              "id": "c",
+              "text": "Set by the SLA attached to the incident"
+            },
+            {
+              "id": "d",
+              "text": "Taken from the assignment group"
+            }
           ],
           "answer": "a",
           "points": 1,
@@ -51,10 +87,22 @@
           "id": "q01-4",
           "text": "What does a Problem record represent in ITIL?",
           "options": [
-            { "id": "a", "text": "A request for new hardware" },
-            { "id": "b", "text": "A planned change to a service" },
-            { "id": "c", "text": "An SLA that has breached" },
-            { "id": "d", "text": "The underlying cause of one or more incidents" }
+            {
+              "id": "a",
+              "text": "A request for new hardware"
+            },
+            {
+              "id": "b",
+              "text": "A planned change to a service"
+            },
+            {
+              "id": "c",
+              "text": "An SLA that has breached"
+            },
+            {
+              "id": "d",
+              "text": "The underlying cause of one or more incidents"
+            }
           ],
           "answer": "d",
           "points": 1
@@ -63,10 +111,22 @@
           "id": "q01-5",
           "text": "Which table stores incident records?",
           "options": [
-            { "id": "a", "text": "sc_req_item" },
-            { "id": "b", "text": "incident" },
-            { "id": "c", "text": "problem_task" },
-            { "id": "d", "text": "task_sla" }
+            {
+              "id": "a",
+              "text": "sc_req_item"
+            },
+            {
+              "id": "b",
+              "text": "incident"
+            },
+            {
+              "id": "c",
+              "text": "problem_task"
+            },
+            {
+              "id": "d",
+              "text": "task_sla"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -85,10 +145,22 @@
           "id": "q02-1",
           "text": "Which role gives full administrative access to an instance?",
           "options": [
-            { "id": "a", "text": "itil" },
-            { "id": "b", "text": "catalog_admin" },
-            { "id": "c", "text": "admin" },
-            { "id": "d", "text": "approver_user" }
+            {
+              "id": "a",
+              "text": "itil"
+            },
+            {
+              "id": "b",
+              "text": "catalog_admin"
+            },
+            {
+              "id": "c",
+              "text": "admin"
+            },
+            {
+              "id": "d",
+              "text": "approver_user"
+            }
           ],
           "answer": "c",
           "points": 1
@@ -97,10 +169,22 @@
           "id": "q02-2",
           "text": "A custom table created by an administrator in the global scope gets which name prefix?",
           "options": [
-            { "id": "a", "text": "u_" },
-            { "id": "b", "text": "x_" },
-            { "id": "c", "text": "sn_" },
-            { "id": "d", "text": "sys_" }
+            {
+              "id": "a",
+              "text": "u_"
+            },
+            {
+              "id": "b",
+              "text": "x_"
+            },
+            {
+              "id": "c",
+              "text": "sn_"
+            },
+            {
+              "id": "d",
+              "text": "sys_"
+            }
           ],
           "answer": "a",
           "points": 1,
@@ -110,10 +194,22 @@
           "id": "q02-3",
           "text": "What is the most maintainable way to give users a role?",
           "options": [
-            { "id": "a", "text": "Grant the role to each user individually" },
-            { "id": "b", "text": "Grant the role to a group and add users to the group" },
-            { "id": "c", "text": "Write an ACL per user" },
-            { "id": "d", "text": "Give everyone the admin role" }
+            {
+              "id": "a",
+              "text": "Grant the role to each user individually"
+            },
+            {
+              "id": "b",
+              "text": "Grant the role to a group and add users to the group"
+            },
+            {
+              "id": "c",
+              "text": "Write an ACL per user"
+            },
+            {
+              "id": "d",
+              "text": "Give everyone the admin role"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -122,10 +218,22 @@
           "id": "q02-4",
           "text": "What does a dictionary entry define?",
           "options": [
-            { "id": "a", "text": "A field's definition: its type, length and attributes" },
-            { "id": "b", "text": "A user's language preference" },
-            { "id": "c", "text": "The columns shown in a list" },
-            { "id": "d", "text": "A translation of a label" }
+            {
+              "id": "a",
+              "text": "A field's definition: its type, length and attributes"
+            },
+            {
+              "id": "b",
+              "text": "A user's language preference"
+            },
+            {
+              "id": "c",
+              "text": "The columns shown in a list"
+            },
+            {
+              "id": "d",
+              "text": "A translation of a label"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -134,10 +242,22 @@
           "id": "q02-5",
           "text": "When one table extends another, the child table:",
           "options": [
-            { "id": "a", "text": "Copies the parent's records" },
-            { "id": "b", "text": "Cannot have fields of its own" },
-            { "id": "c", "text": "Must live in a different scope" },
-            { "id": "d", "text": "Inherits the parent's fields" }
+            {
+              "id": "a",
+              "text": "Copies the parent's records"
+            },
+            {
+              "id": "b",
+              "text": "Cannot have fields of its own"
+            },
+            {
+              "id": "c",
+              "text": "Must live in a different scope"
+            },
+            {
+              "id": "d",
+              "text": "Inherits the parent's fields"
+            }
           ],
           "answer": "d",
           "points": 1
@@ -156,10 +276,22 @@
           "id": "q03-1",
           "text": "Which server-side API is used to query and update records?",
           "options": [
-            { "id": "a", "text": "g_form" },
-            { "id": "b", "text": "GlideRecord" },
-            { "id": "c", "text": "g_user" },
-            { "id": "d", "text": "GlideAjax" }
+            {
+              "id": "a",
+              "text": "g_form"
+            },
+            {
+              "id": "b",
+              "text": "GlideRecord"
+            },
+            {
+              "id": "c",
+              "text": "g_user"
+            },
+            {
+              "id": "d",
+              "text": "GlideAjax"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -168,10 +300,22 @@
           "id": "q03-2",
           "text": "Which client script type runs when a field's value changes on a form?",
           "options": [
-            { "id": "a", "text": "onLoad" },
-            { "id": "b", "text": "onSubmit" },
-            { "id": "c", "text": "onChange" },
-            { "id": "d", "text": "onCellEdit" }
+            {
+              "id": "a",
+              "text": "onLoad"
+            },
+            {
+              "id": "b",
+              "text": "onSubmit"
+            },
+            {
+              "id": "c",
+              "text": "onChange"
+            },
+            {
+              "id": "d",
+              "text": "onCellEdit"
+            }
           ],
           "answer": "c",
           "points": 1,
@@ -181,10 +325,22 @@
           "id": "q03-3",
           "text": "In a catalog item, what holds the questions a requester fills in?",
           "options": [
-            { "id": "a", "text": "Variables" },
-            { "id": "b", "text": "Dictionary entries" },
-            { "id": "c", "text": "UI actions" },
-            { "id": "d", "text": "Business rules" }
+            {
+              "id": "a",
+              "text": "Variables"
+            },
+            {
+              "id": "b",
+              "text": "Dictionary entries"
+            },
+            {
+              "id": "c",
+              "text": "UI actions"
+            },
+            {
+              "id": "d",
+              "text": "Business rules"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -193,10 +349,22 @@
           "id": "q03-4",
           "text": "What starts a Flow Designer flow?",
           "options": [
-            { "id": "a", "text": "A UI policy" },
-            { "id": "b", "text": "An ACL" },
-            { "id": "c", "text": "A client script" },
-            { "id": "d", "text": "A trigger, such as a record being created or updated, a schedule, or a catalog request" }
+            {
+              "id": "a",
+              "text": "A UI policy"
+            },
+            {
+              "id": "b",
+              "text": "An ACL"
+            },
+            {
+              "id": "c",
+              "text": "A client script"
+            },
+            {
+              "id": "d",
+              "text": "A trigger, such as a record being created or updated, a schedule, or a catalog request"
+            }
           ],
           "answer": "d",
           "points": 1
@@ -205,14 +373,88 @@
           "id": "q03-5",
           "text": "What is a 'before' business rule typically used for?",
           "options": [
-            { "id": "a", "text": "Sending notifications once the record is committed" },
-            { "id": "b", "text": "Changing values on the current record before it is saved, without calling current.update()" },
-            { "id": "c", "text": "Running long jobs in the background" },
-            { "id": "d", "text": "Hiding fields on the form" }
+            {
+              "id": "a",
+              "text": "Sending notifications once the record is committed"
+            },
+            {
+              "id": "b",
+              "text": "Changing values on the current record before it is saved, without calling current.update()"
+            },
+            {
+              "id": "c",
+              "text": "Running long jobs in the background"
+            },
+            {
+              "id": "d",
+              "text": "Hiding fields on the form"
+            }
           ],
           "answer": "b",
           "points": 1,
           "explanation": "Changes made in a before rule are saved with the record; calling current.update() there would save twice."
+        },
+        {
+          "id": "q-w03-code-priority",
+          "type": "code",
+          "text": "ServiceNow's default priority lookup sets an incident's priority from its impact and urgency, each 1 (High), 2 (Medium) or 3 (Low). High and High gives priority 1 (Critical); each step down in either one adds one, down to 5 (Planning). Write `priorityFor(impact, urgency)` that returns the priority as a number, or null when either value is not 1, 2 or 3.",
+          "functionName": "priorityFor",
+          "starter": "function priorityFor(impact, urgency) {\n  // impact and urgency are 1 (High), 2 (Medium) or 3 (Low)\n  return null\n}\n",
+          "tests": [
+            {
+              "args": [
+                1,
+                1
+              ],
+              "expected": 1
+            },
+            {
+              "args": [
+                2,
+                3
+              ],
+              "expected": 4
+            },
+            {
+              "args": [
+                3,
+                3
+              ],
+              "expected": 5
+            },
+            {
+              "args": [
+                1,
+                3
+              ],
+              "expected": 3
+            },
+            {
+              "args": [
+                3,
+                1
+              ],
+              "expected": 3
+            },
+            {
+              "args": [
+                4,
+                1
+              ],
+              "expected": null
+            },
+            {
+              "args": [
+                2,
+                0
+              ],
+              "expected": null
+            }
+          ],
+          "examples": 2,
+          "points": 2,
+          "seconds": 480,
+          "explanation": "The default matrix is impact + urgency − 1. Validate both inputs first so a bad value never produces a priority."
         }
       ]
     },
@@ -228,10 +470,22 @@
           "id": "q04-1",
           "text": "What controls when an SLA starts, pauses and stops?",
           "options": [
-            { "id": "a", "text": "Conditions on the task record defined in the SLA definition" },
-            { "id": "b", "text": "Report filters" },
-            { "id": "c", "text": "Notification rules" },
-            { "id": "d", "text": "The caller's time zone" }
+            {
+              "id": "a",
+              "text": "Conditions on the task record defined in the SLA definition"
+            },
+            {
+              "id": "b",
+              "text": "Report filters"
+            },
+            {
+              "id": "c",
+              "text": "Notification rules"
+            },
+            {
+              "id": "d",
+              "text": "The caller's time zone"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -240,10 +494,22 @@
           "id": "q04-2",
           "text": "What happens to an SLA's elapsed time while it is paused?",
           "options": [
-            { "id": "a", "text": "It resets to zero" },
-            { "id": "b", "text": "It keeps running" },
-            { "id": "c", "text": "It stops accumulating" },
-            { "id": "d", "text": "It is moved to a new SLA" }
+            {
+              "id": "a",
+              "text": "It resets to zero"
+            },
+            {
+              "id": "b",
+              "text": "It keeps running"
+            },
+            {
+              "id": "c",
+              "text": "It stops accumulating"
+            },
+            {
+              "id": "d",
+              "text": "It is moved to a new SLA"
+            }
           ],
           "answer": "c",
           "points": 1
@@ -252,10 +518,22 @@
           "id": "q04-3",
           "text": "What brings several reports together for a team to monitor in one place?",
           "options": [
-            { "id": "a", "text": "An update set" },
-            { "id": "b", "text": "A dashboard" },
-            { "id": "c", "text": "A UI policy" },
-            { "id": "d", "text": "A data source" }
+            {
+              "id": "a",
+              "text": "An update set"
+            },
+            {
+              "id": "b",
+              "text": "A dashboard"
+            },
+            {
+              "id": "c",
+              "text": "A UI policy"
+            },
+            {
+              "id": "d",
+              "text": "A data source"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -264,10 +542,22 @@
           "id": "q04-4",
           "text": "When can an email notification be sent?",
           "options": [
-            { "id": "a", "text": "Only on a schedule" },
-            { "id": "b", "text": "Only from a flow" },
-            { "id": "c", "text": "Only when an administrator sends it manually" },
-            { "id": "d", "text": "When a record is inserted or updated and matches conditions, or when an event is fired" }
+            {
+              "id": "a",
+              "text": "Only on a schedule"
+            },
+            {
+              "id": "b",
+              "text": "Only from a flow"
+            },
+            {
+              "id": "c",
+              "text": "Only when an administrator sends it manually"
+            },
+            {
+              "id": "d",
+              "text": "When a record is inserted or updated and matches conditions, or when an event is fired"
+            }
           ],
           "answer": "d",
           "points": 1
@@ -276,10 +566,22 @@
           "id": "q04-5",
           "text": "In a report, what does 'Group by' do?",
           "options": [
-            { "id": "a", "text": "Splits the results into categories by a field" },
-            { "id": "b", "text": "Removes duplicate records" },
-            { "id": "c", "text": "Joins two tables" },
-            { "id": "d", "text": "Sorts alphabetically" }
+            {
+              "id": "a",
+              "text": "Splits the results into categories by a field"
+            },
+            {
+              "id": "b",
+              "text": "Removes duplicate records"
+            },
+            {
+              "id": "c",
+              "text": "Joins two tables"
+            },
+            {
+              "id": "d",
+              "text": "Sorts alphabetically"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -298,10 +600,22 @@
           "id": "q05-1",
           "text": "What is the main benefit of building in a scoped application?",
           "options": [
-            { "id": "a", "text": "Scripts run faster" },
-            { "id": "b", "text": "ACLs no longer apply" },
-            { "id": "c", "text": "The application's files live in a protected namespace, isolated from other applications" },
-            { "id": "d", "text": "Update sets are not needed" }
+            {
+              "id": "a",
+              "text": "Scripts run faster"
+            },
+            {
+              "id": "b",
+              "text": "ACLs no longer apply"
+            },
+            {
+              "id": "c",
+              "text": "The application's files live in a protected namespace, isolated from other applications"
+            },
+            {
+              "id": "d",
+              "text": "Update sets are not needed"
+            }
           ],
           "answer": "c",
           "points": 1
@@ -310,10 +624,22 @@
           "id": "q05-2",
           "text": "What is a Script Include?",
           "options": [
-            { "id": "a", "text": "A reusable server-side script, often a class, called from other scripts" },
-            { "id": "b", "text": "A script that runs in the browser on form load" },
-            { "id": "c", "text": "A page in the Service Portal" },
-            { "id": "d", "text": "A scheduled job" }
+            {
+              "id": "a",
+              "text": "A reusable server-side script, often a class, called from other scripts"
+            },
+            {
+              "id": "b",
+              "text": "A script that runs in the browser on form load"
+            },
+            {
+              "id": "c",
+              "text": "A page in the Service Portal"
+            },
+            {
+              "id": "d",
+              "text": "A scheduled job"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -322,10 +648,22 @@
           "id": "q05-3",
           "text": "A client script needs data from the server without blocking the form. What should it use?",
           "options": [
-            { "id": "a", "text": "A synchronous GlideRecord query in the client script" },
-            { "id": "b", "text": "GlideAjax calling a client-callable Script Include" },
-            { "id": "c", "text": "current.update()" },
-            { "id": "d", "text": "g_form.submit()" }
+            {
+              "id": "a",
+              "text": "A synchronous GlideRecord query in the client script"
+            },
+            {
+              "id": "b",
+              "text": "GlideAjax calling a client-callable Script Include"
+            },
+            {
+              "id": "c",
+              "text": "current.update()"
+            },
+            {
+              "id": "d",
+              "text": "g_form.submit()"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -334,10 +672,22 @@
           "id": "q05-4",
           "text": "Which feature calls an external REST API from a script or flow?",
           "options": [
-            { "id": "a", "text": "A Scripted REST API" },
-            { "id": "b", "text": "A transform map" },
-            { "id": "c", "text": "An import set" },
-            { "id": "d", "text": "An outbound REST Message (sn_ws.RESTMessageV2)" }
+            {
+              "id": "a",
+              "text": "A Scripted REST API"
+            },
+            {
+              "id": "b",
+              "text": "A transform map"
+            },
+            {
+              "id": "c",
+              "text": "An import set"
+            },
+            {
+              "id": "d",
+              "text": "An outbound REST Message (sn_ws.RESTMessageV2)"
+            }
           ],
           "answer": "d",
           "points": 1,
@@ -347,13 +697,119 @@
           "id": "q05-5",
           "text": "Data loaded from a spreadsheet lands first in:",
           "options": [
-            { "id": "a", "text": "An import set table, from which a transform map writes to the target table" },
-            { "id": "b", "text": "The target table directly" },
-            { "id": "c", "text": "An update set" },
-            { "id": "d", "text": "The CMDB" }
+            {
+              "id": "a",
+              "text": "An import set table, from which a transform map writes to the target table"
+            },
+            {
+              "id": "b",
+              "text": "The target table directly"
+            },
+            {
+              "id": "c",
+              "text": "An update set"
+            },
+            {
+              "id": "d",
+              "text": "The CMDB"
+            }
           ],
           "answer": "a",
           "points": 1
+        },
+        {
+          "id": "q-w05-code-encoded-query",
+          "type": "code",
+          "text": "An encoded query joins conditions with ^, and each condition is a field, an operator and a value, such as `priority<=2`. Write `parseEncodedQuery(query)` that returns an array of `{ field, operator, value }` objects in the order they appear. Support the operators =, !=, <=, >=, < and >; the first operator in a condition ends the field name. Return an empty array for an empty string.",
+          "functionName": "parseEncodedQuery",
+          "starter": "function parseEncodedQuery(query) {\n  // e.g. \"active=true^priority<=2\"\n  return []\n}\n",
+          "tests": [
+            {
+              "args": [
+                "active=true^priority<=2"
+              ],
+              "expected": [
+                {
+                  "field": "active",
+                  "operator": "=",
+                  "value": "true"
+                },
+                {
+                  "field": "priority",
+                  "operator": "<=",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "args": [
+                ""
+              ],
+              "expected": []
+            },
+            {
+              "args": [
+                "state!=7"
+              ],
+              "expected": [
+                {
+                  "field": "state",
+                  "operator": "!=",
+                  "value": "7"
+                }
+              ]
+            },
+            {
+              "args": [
+                "impact>1^urgency<3^category=network"
+              ],
+              "expected": [
+                {
+                  "field": "impact",
+                  "operator": ">",
+                  "value": "1"
+                },
+                {
+                  "field": "urgency",
+                  "operator": "<",
+                  "value": "3"
+                },
+                {
+                  "field": "category",
+                  "operator": "=",
+                  "value": "network"
+                }
+              ]
+            },
+            {
+              "args": [
+                "short_description=a=b"
+              ],
+              "expected": [
+                {
+                  "field": "short_description",
+                  "operator": "=",
+                  "value": "a=b"
+                }
+              ]
+            },
+            {
+              "args": [
+                "sys_updated_on>=2026-01-01"
+              ],
+              "expected": [
+                {
+                  "field": "sys_updated_on",
+                  "operator": ">=",
+                  "value": "2026-01-01"
+                }
+              ]
+            }
+          ],
+          "examples": 2,
+          "points": 3,
+          "seconds": 720,
+          "explanation": "Split on ^, then match the two-character operators (!=, <=, >=) before the one-character ones, so that <= is not read as <."
         }
       ]
     },
@@ -369,10 +825,22 @@
           "id": "q06-1",
           "text": "To read a field on a record, what must a user pass?",
           "options": [
-            { "id": "a", "text": "Only the field-level ACL" },
-            { "id": "b", "text": "Only the table-level ACL" },
-            { "id": "c", "text": "Both the table-level and the field-level ACL" },
-            { "id": "d", "text": "No ACL, if the field is on the form" }
+            {
+              "id": "a",
+              "text": "Only the field-level ACL"
+            },
+            {
+              "id": "b",
+              "text": "Only the table-level ACL"
+            },
+            {
+              "id": "c",
+              "text": "Both the table-level and the field-level ACL"
+            },
+            {
+              "id": "d",
+              "text": "No ACL, if the field is on the form"
+            }
           ],
           "answer": "c",
           "points": 1
@@ -381,10 +849,22 @@
           "id": "q06-2",
           "text": "Which role, with elevation, is needed to create or change ACLs in the base system?",
           "options": [
-            { "id": "a", "text": "itil" },
-            { "id": "b", "text": "security_admin" },
-            { "id": "c", "text": "catalog_admin" },
-            { "id": "d", "text": "approver_user" }
+            {
+              "id": "a",
+              "text": "itil"
+            },
+            {
+              "id": "b",
+              "text": "security_admin"
+            },
+            {
+              "id": "c",
+              "text": "catalog_admin"
+            },
+            {
+              "id": "d",
+              "text": "approver_user"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -393,10 +873,22 @@
           "id": "q06-3",
           "text": "What does an update set capture?",
           "options": [
-            { "id": "a", "text": "Every record in the instance" },
-            { "id": "b", "text": "Only scripts" },
-            { "id": "c", "text": "User accounts and passwords" },
-            { "id": "d", "text": "Configuration and customisation changes, not ordinary data records" }
+            {
+              "id": "a",
+              "text": "Every record in the instance"
+            },
+            {
+              "id": "b",
+              "text": "Only scripts"
+            },
+            {
+              "id": "c",
+              "text": "User accounts and passwords"
+            },
+            {
+              "id": "d",
+              "text": "Configuration and customisation changes, not ordinary data records"
+            }
           ],
           "answer": "d",
           "points": 1
@@ -405,10 +897,22 @@
           "id": "q06-4",
           "text": "What is the Automated Test Framework used for?",
           "options": [
-            { "id": "a", "text": "Creating and running automated tests of instance functionality, for example after an upgrade" },
-            { "id": "b", "text": "Generating reports" },
-            { "id": "c", "text": "Migrating data between instances" },
-            { "id": "d", "text": "Discovering servers" }
+            {
+              "id": "a",
+              "text": "Creating and running automated tests of instance functionality, for example after an upgrade"
+            },
+            {
+              "id": "b",
+              "text": "Generating reports"
+            },
+            {
+              "id": "c",
+              "text": "Migrating data between instances"
+            },
+            {
+              "id": "d",
+              "text": "Discovering servers"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -417,10 +921,22 @@
           "id": "q06-5",
           "text": "What is the standard way to move an update set from dev to test?",
           "options": [
-            { "id": "a", "text": "Recreate the changes by hand on test" },
-            { "id": "b", "text": "Commit it on the dev instance a second time" },
-            { "id": "c", "text": "Retrieve it on test, preview it, resolve any problems, then commit" },
-            { "id": "d", "text": "Run a Discovery schedule on test" }
+            {
+              "id": "a",
+              "text": "Recreate the changes by hand on test"
+            },
+            {
+              "id": "b",
+              "text": "Commit it on the dev instance a second time"
+            },
+            {
+              "id": "c",
+              "text": "Retrieve it on test, preview it, resolve any problems, then commit"
+            },
+            {
+              "id": "d",
+              "text": "Run a Discovery schedule on test"
+            }
           ],
           "answer": "c",
           "points": 1
@@ -439,10 +955,22 @@
           "id": "q07-1",
           "text": "A Service Portal widget is built from:",
           "options": [
-            { "id": "a", "text": "A UI policy and a business rule" },
-            { "id": "b", "text": "An HTML template, CSS, a client script and a server script" },
-            { "id": "c", "text": "A report and a dashboard" },
-            { "id": "d", "text": "An update set" }
+            {
+              "id": "a",
+              "text": "A UI policy and a business rule"
+            },
+            {
+              "id": "b",
+              "text": "An HTML template, CSS, a client script and a server script"
+            },
+            {
+              "id": "c",
+              "text": "A report and a dashboard"
+            },
+            {
+              "id": "d",
+              "text": "An update set"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -451,10 +979,22 @@
           "id": "q07-2",
           "text": "What can a UI policy do without any scripting?",
           "options": [
-            { "id": "a", "text": "Make fields mandatory, visible or read-only when conditions are met" },
-            { "id": "b", "text": "Query other tables" },
-            { "id": "c", "text": "Run on the server before save" },
-            { "id": "d", "text": "Send email notifications" }
+            {
+              "id": "a",
+              "text": "Make fields mandatory, visible or read-only when conditions are met"
+            },
+            {
+              "id": "b",
+              "text": "Query other tables"
+            },
+            {
+              "id": "c",
+              "text": "Run on the server before save"
+            },
+            {
+              "id": "d",
+              "text": "Send email notifications"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -463,10 +1003,22 @@
           "id": "q07-3",
           "text": "In a client script, which object reads and sets form field values?",
           "options": [
-            { "id": "a", "text": "current" },
-            { "id": "b", "text": "gs" },
-            { "id": "c", "text": "g_form" },
-            { "id": "d", "text": "GlideRecord" }
+            {
+              "id": "a",
+              "text": "current"
+            },
+            {
+              "id": "b",
+              "text": "gs"
+            },
+            {
+              "id": "c",
+              "text": "g_form"
+            },
+            {
+              "id": "d",
+              "text": "GlideRecord"
+            }
           ],
           "answer": "c",
           "points": 1
@@ -475,10 +1027,22 @@
           "id": "q07-4",
           "text": "What does a UI action add?",
           "options": [
-            { "id": "a", "text": "A new table" },
-            { "id": "b", "text": "A role" },
-            { "id": "c", "text": "An SLA" },
-            { "id": "d", "text": "A button, link or context menu item on forms or lists" }
+            {
+              "id": "a",
+              "text": "A new table"
+            },
+            {
+              "id": "b",
+              "text": "A role"
+            },
+            {
+              "id": "c",
+              "text": "An SLA"
+            },
+            {
+              "id": "d",
+              "text": "A button, link or context menu item on forms or lists"
+            }
           ],
           "answer": "d",
           "points": 1
@@ -487,10 +1051,22 @@
           "id": "q07-5",
           "text": "Which client-side method shows a message beneath a specific field?",
           "options": [
-            { "id": "a", "text": "g_form.showFieldMsg()" },
-            { "id": "b", "text": "gs.addInfoMessage()" },
-            { "id": "c", "text": "g_form.save()" },
-            { "id": "d", "text": "console.log()" }
+            {
+              "id": "a",
+              "text": "g_form.showFieldMsg()"
+            },
+            {
+              "id": "b",
+              "text": "gs.addInfoMessage()"
+            },
+            {
+              "id": "c",
+              "text": "g_form.save()"
+            },
+            {
+              "id": "d",
+              "text": "console.log()"
+            }
           ],
           "answer": "a",
           "points": 1,
@@ -510,10 +1086,22 @@
           "id": "q08-1",
           "text": "Which table, labelled 'Configuration Item', holds the attributes common to CIs?",
           "options": [
-            { "id": "a", "text": "cmdb_rel_ci" },
-            { "id": "b", "text": "cmdb_ci" },
-            { "id": "c", "text": "task" },
-            { "id": "d", "text": "sys_user" }
+            {
+              "id": "a",
+              "text": "cmdb_rel_ci"
+            },
+            {
+              "id": "b",
+              "text": "cmdb_ci"
+            },
+            {
+              "id": "c",
+              "text": "task"
+            },
+            {
+              "id": "d",
+              "text": "sys_user"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -522,10 +1110,22 @@
           "id": "q08-2",
           "text": "Where are relationships between CIs stored?",
           "options": [
-            { "id": "a", "text": "cmdb_ci" },
-            { "id": "b", "text": "task_ci" },
-            { "id": "c", "text": "cmdb_rel_ci" },
-            { "id": "d", "text": "sys_dictionary" }
+            {
+              "id": "a",
+              "text": "cmdb_ci"
+            },
+            {
+              "id": "b",
+              "text": "task_ci"
+            },
+            {
+              "id": "c",
+              "text": "cmdb_rel_ci"
+            },
+            {
+              "id": "d",
+              "text": "sys_dictionary"
+            }
           ],
           "answer": "c",
           "points": 1,
@@ -535,10 +1135,22 @@
           "id": "q08-3",
           "text": "What does CSDM stand for?",
           "options": [
-            { "id": "a", "text": "Configuration Service Design Method" },
-            { "id": "b", "text": "Central Service Delivery Model" },
-            { "id": "c", "text": "Common System Data Map" },
-            { "id": "d", "text": "Common Service Data Model" }
+            {
+              "id": "a",
+              "text": "Configuration Service Design Method"
+            },
+            {
+              "id": "b",
+              "text": "Central Service Delivery Model"
+            },
+            {
+              "id": "c",
+              "text": "Common System Data Map"
+            },
+            {
+              "id": "d",
+              "text": "Common Service Data Model"
+            }
           ],
           "answer": "d",
           "points": 1
@@ -547,10 +1159,22 @@
           "id": "q08-4",
           "text": "What is a MID Server?",
           "options": [
-            { "id": "a", "text": "A Java application in the customer's network that lets the instance communicate with internal systems" },
-            { "id": "b", "text": "A backup copy of the instance database" },
-            { "id": "c", "text": "The ServiceNow mobile app" },
-            { "id": "d", "text": "A reporting engine" }
+            {
+              "id": "a",
+              "text": "A Java application in the customer's network that lets the instance communicate with internal systems"
+            },
+            {
+              "id": "b",
+              "text": "A backup copy of the instance database"
+            },
+            {
+              "id": "c",
+              "text": "The ServiceNow mobile app"
+            },
+            {
+              "id": "d",
+              "text": "A reporting engine"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -559,10 +1183,22 @@
           "id": "q08-5",
           "text": "What does the Identification and Reconciliation Engine help prevent?",
           "options": [
-            { "id": "a", "text": "SLA breaches" },
-            { "id": "b", "text": "Duplicate CIs when several sources report the same item" },
-            { "id": "c", "text": "Unauthorised logins" },
-            { "id": "d", "text": "Slow reports" }
+            {
+              "id": "a",
+              "text": "SLA breaches"
+            },
+            {
+              "id": "b",
+              "text": "Duplicate CIs when several sources report the same item"
+            },
+            {
+              "id": "c",
+              "text": "Unauthorised logins"
+            },
+            {
+              "id": "d",
+              "text": "Slow reports"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -581,10 +1217,22 @@
           "id": "q09-1",
           "text": "What are the phases of horizontal Discovery, in order?",
           "options": [
-            { "id": "a", "text": "Classification, Scanning, Exploration, Identification" },
-            { "id": "b", "text": "Identification, Scanning, Classification, Exploration" },
-            { "id": "c", "text": "Scanning, Classification, Identification, Exploration" },
-            { "id": "d", "text": "Exploration, Identification, Scanning, Classification" }
+            {
+              "id": "a",
+              "text": "Classification, Scanning, Exploration, Identification"
+            },
+            {
+              "id": "b",
+              "text": "Identification, Scanning, Classification, Exploration"
+            },
+            {
+              "id": "c",
+              "text": "Scanning, Classification, Identification, Exploration"
+            },
+            {
+              "id": "d",
+              "text": "Exploration, Identification, Scanning, Classification"
+            }
           ],
           "answer": "c",
           "points": 1
@@ -593,10 +1241,22 @@
           "id": "q09-2",
           "text": "What does Discovery need in order to reach devices inside a private network?",
           "options": [
-            { "id": "a", "text": "A MID Server" },
-            { "id": "b", "text": "The Automated Test Framework" },
-            { "id": "c", "text": "An update set" },
-            { "id": "d", "text": "Service Portal" }
+            {
+              "id": "a",
+              "text": "A MID Server"
+            },
+            {
+              "id": "b",
+              "text": "The Automated Test Framework"
+            },
+            {
+              "id": "c",
+              "text": "An update set"
+            },
+            {
+              "id": "d",
+              "text": "Service Portal"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -605,10 +1265,22 @@
           "id": "q09-3",
           "text": "In Event Management, events are processed into:",
           "options": [
-            { "id": "a", "text": "Change requests" },
-            { "id": "b", "text": "Alerts, which can then create incidents" },
-            { "id": "c", "text": "Problems, always" },
-            { "id": "d", "text": "Knowledge articles" }
+            {
+              "id": "a",
+              "text": "Change requests"
+            },
+            {
+              "id": "b",
+              "text": "Alerts, which can then create incidents"
+            },
+            {
+              "id": "c",
+              "text": "Problems, always"
+            },
+            {
+              "id": "d",
+              "text": "Knowledge articles"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -617,10 +1289,22 @@
           "id": "q09-4",
           "text": "What is the purpose of grouping and correlating related alerts?",
           "options": [
-            { "id": "a", "text": "To make alerts last longer" },
-            { "id": "b", "text": "To create more incidents" },
-            { "id": "c", "text": "To hide alerts from operators" },
-            { "id": "d", "text": "To reduce noise so operators can focus on the underlying issue" }
+            {
+              "id": "a",
+              "text": "To make alerts last longer"
+            },
+            {
+              "id": "b",
+              "text": "To create more incidents"
+            },
+            {
+              "id": "c",
+              "text": "To hide alerts from operators"
+            },
+            {
+              "id": "d",
+              "text": "To reduce noise so operators can focus on the underlying issue"
+            }
           ],
           "answer": "d",
           "points": 1
@@ -629,10 +1313,22 @@
           "id": "q09-5",
           "text": "How does Service Mapping differ from horizontal Discovery?",
           "options": [
-            { "id": "a", "text": "It maps the CIs and connections that make up a specific business service" },
-            { "id": "b", "text": "It only discovers printers" },
-            { "id": "c", "text": "It replaces the CMDB" },
-            { "id": "d", "text": "It does not use the MID Server" }
+            {
+              "id": "a",
+              "text": "It maps the CIs and connections that make up a specific business service"
+            },
+            {
+              "id": "b",
+              "text": "It only discovers printers"
+            },
+            {
+              "id": "c",
+              "text": "It replaces the CMDB"
+            },
+            {
+              "id": "d",
+              "text": "It does not use the MID Server"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -651,10 +1347,22 @@
           "id": "q10-1",
           "text": "Which table holds HR cases in HR Service Delivery?",
           "options": [
-            { "id": "a", "text": "incident" },
-            { "id": "b", "text": "sc_req_item" },
-            { "id": "c", "text": "sn_hr_core_case" },
-            { "id": "d", "text": "task_sla" }
+            {
+              "id": "a",
+              "text": "incident"
+            },
+            {
+              "id": "b",
+              "text": "sc_req_item"
+            },
+            {
+              "id": "c",
+              "text": "sn_hr_core_case"
+            },
+            {
+              "id": "d",
+              "text": "task_sla"
+            }
           ],
           "answer": "c",
           "points": 1
@@ -663,10 +1371,22 @@
           "id": "q10-2",
           "text": "What does an HR service define?",
           "options": [
-            { "id": "a", "text": "A server that hosts HR data" },
-            { "id": "b", "text": "Something an employee can request, with how it is fulfilled" },
-            { "id": "c", "text": "An employee's salary band" },
-            { "id": "d", "text": "A report for HR managers" }
+            {
+              "id": "a",
+              "text": "A server that hosts HR data"
+            },
+            {
+              "id": "b",
+              "text": "Something an employee can request, with how it is fulfilled"
+            },
+            {
+              "id": "c",
+              "text": "An employee's salary band"
+            },
+            {
+              "id": "d",
+              "text": "A report for HR managers"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -675,10 +1395,22 @@
           "id": "q10-3",
           "text": "What is Employee Center?",
           "options": [
-            { "id": "a", "text": "A unified portal where employees find HR, IT and other services and content" },
-            { "id": "b", "text": "An HR-only reporting dashboard" },
-            { "id": "c", "text": "A payroll system" },
-            { "id": "d", "text": "A MID Server for HR" }
+            {
+              "id": "a",
+              "text": "A unified portal where employees find HR, IT and other services and content"
+            },
+            {
+              "id": "b",
+              "text": "An HR-only reporting dashboard"
+            },
+            {
+              "id": "c",
+              "text": "A payroll system"
+            },
+            {
+              "id": "d",
+              "text": "A MID Server for HR"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -687,10 +1419,22 @@
           "id": "q10-4",
           "text": "Why is HRSD built in scoped applications with dedicated HR roles?",
           "options": [
-            { "id": "a", "text": "To make HR cases load faster" },
-            { "id": "b", "text": "So HR cases can skip approvals" },
-            { "id": "c", "text": "So any agent can work HR cases" },
-            { "id": "d", "text": "To restrict sensitive employee data to authorised HR staff" }
+            {
+              "id": "a",
+              "text": "To make HR cases load faster"
+            },
+            {
+              "id": "b",
+              "text": "So HR cases can skip approvals"
+            },
+            {
+              "id": "c",
+              "text": "So any agent can work HR cases"
+            },
+            {
+              "id": "d",
+              "text": "To restrict sensitive employee data to authorised HR staff"
+            }
           ],
           "answer": "d",
           "points": 1
@@ -699,10 +1443,22 @@
           "id": "q10-5",
           "text": "What does a lifecycle event such as onboarding coordinate?",
           "options": [
-            { "id": "a", "text": "Activities across departments for one employee life event" },
-            { "id": "b", "text": "Server patching" },
-            { "id": "c", "text": "SLA breaches" },
-            { "id": "d", "text": "Report schedules" }
+            {
+              "id": "a",
+              "text": "Activities across departments for one employee life event"
+            },
+            {
+              "id": "b",
+              "text": "Server patching"
+            },
+            {
+              "id": "c",
+              "text": "SLA breaches"
+            },
+            {
+              "id": "d",
+              "text": "Report schedules"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -721,10 +1477,22 @@
           "id": "q12-1",
           "text": "After adding conditions to a GlideRecord, which method runs the query?",
           "options": [
-            { "id": "a", "text": "addQuery()" },
-            { "id": "b", "text": "query()" },
-            { "id": "c", "text": "insert()" },
-            { "id": "d", "text": "setLimit()" }
+            {
+              "id": "a",
+              "text": "addQuery()"
+            },
+            {
+              "id": "b",
+              "text": "query()"
+            },
+            {
+              "id": "c",
+              "text": "insert()"
+            },
+            {
+              "id": "d",
+              "text": "setLimit()"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -733,10 +1501,22 @@
           "id": "q12-2",
           "text": "How do you iterate over the results of a GlideRecord query?",
           "options": [
-            { "id": "a", "text": "for (var i in gr)" },
-            { "id": "b", "text": "gr.forEach()" },
-            { "id": "c", "text": "while (gr.next())" },
-            { "id": "d", "text": "gr.each()" }
+            {
+              "id": "a",
+              "text": "for (var i in gr)"
+            },
+            {
+              "id": "b",
+              "text": "gr.forEach()"
+            },
+            {
+              "id": "c",
+              "text": "while (gr.next())"
+            },
+            {
+              "id": "d",
+              "text": "gr.each()"
+            }
           ],
           "answer": "c",
           "points": 1
@@ -745,10 +1525,22 @@
           "id": "q12-3",
           "text": "When does an 'async' business rule run?",
           "options": [
-            { "id": "a", "text": "After the record is saved, in the background" },
-            { "id": "b", "text": "Before the record is saved" },
-            { "id": "c", "text": "When the form loads in the browser" },
-            { "id": "d", "text": "Only when an administrator runs it" }
+            {
+              "id": "a",
+              "text": "After the record is saved, in the background"
+            },
+            {
+              "id": "b",
+              "text": "Before the record is saved"
+            },
+            {
+              "id": "c",
+              "text": "When the form loads in the browser"
+            },
+            {
+              "id": "d",
+              "text": "Only when an administrator runs it"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -757,10 +1549,22 @@
           "id": "q12-4",
           "text": "Which of these runs on the server?",
           "options": [
-            { "id": "a", "text": "A UI policy" },
-            { "id": "b", "text": "An onLoad client script" },
-            { "id": "c", "text": "A catalog client script" },
-            { "id": "d", "text": "A business rule" }
+            {
+              "id": "a",
+              "text": "A UI policy"
+            },
+            {
+              "id": "b",
+              "text": "An onLoad client script"
+            },
+            {
+              "id": "c",
+              "text": "A catalog client script"
+            },
+            {
+              "id": "d",
+              "text": "A business rule"
+            }
           ],
           "answer": "d",
           "points": 1
@@ -769,10 +1573,22 @@
           "id": "q12-5",
           "text": "What are the three ITIL change types?",
           "options": [
-            { "id": "a", "text": "Minor, Major, Critical" },
-            { "id": "b", "text": "Standard, Normal, Emergency" },
-            { "id": "c", "text": "Planned, Unplanned, Retired" },
-            { "id": "d", "text": "Low, Medium, High" }
+            {
+              "id": "a",
+              "text": "Minor, Major, Critical"
+            },
+            {
+              "id": "b",
+              "text": "Standard, Normal, Emergency"
+            },
+            {
+              "id": "c",
+              "text": "Planned, Unplanned, Retired"
+            },
+            {
+              "id": "d",
+              "text": "Low, Medium, High"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -781,10 +1597,22 @@
           "id": "q12-6",
           "text": "An ACL specifies a role, a condition and a script. When does it grant access?",
           "options": [
-            { "id": "a", "text": "When any one of the three passes" },
-            { "id": "b", "text": "Only when the script passes" },
-            { "id": "c", "text": "When the role, the condition and the script all pass" },
-            { "id": "d", "text": "Always, for users with the itil role" }
+            {
+              "id": "a",
+              "text": "When any one of the three passes"
+            },
+            {
+              "id": "b",
+              "text": "Only when the script passes"
+            },
+            {
+              "id": "c",
+              "text": "When the role, the condition and the script all pass"
+            },
+            {
+              "id": "d",
+              "text": "Always, for users with the itil role"
+            }
           ],
           "answer": "c",
           "points": 1
@@ -793,10 +1621,22 @@
           "id": "q12-7",
           "text": "Which of these is NOT captured by an update set by default?",
           "options": [
-            { "id": "a", "text": "Incident records" },
-            { "id": "b", "text": "Business rules" },
-            { "id": "c", "text": "Client scripts" },
-            { "id": "d", "text": "UI policies" }
+            {
+              "id": "a",
+              "text": "Incident records"
+            },
+            {
+              "id": "b",
+              "text": "Business rules"
+            },
+            {
+              "id": "c",
+              "text": "Client scripts"
+            },
+            {
+              "id": "d",
+              "text": "UI policies"
+            }
           ],
           "answer": "a",
           "points": 1
@@ -805,10 +1645,22 @@
           "id": "q12-8",
           "text": "What is a subflow in Flow Designer?",
           "options": [
-            { "id": "a", "text": "A flow that cannot be triggered" },
-            { "id": "b", "text": "A reusable sequence of actions, with inputs and outputs, called from flows" },
-            { "id": "c", "text": "A flow that runs only in the browser" },
-            { "id": "d", "text": "A deprecated name for a workflow" }
+            {
+              "id": "a",
+              "text": "A flow that cannot be triggered"
+            },
+            {
+              "id": "b",
+              "text": "A reusable sequence of actions, with inputs and outputs, called from flows"
+            },
+            {
+              "id": "c",
+              "text": "A flow that runs only in the browser"
+            },
+            {
+              "id": "d",
+              "text": "A deprecated name for a workflow"
+            }
           ],
           "answer": "b",
           "points": 1
@@ -817,10 +1669,22 @@
           "id": "q12-9",
           "text": "Ordering a catalog item creates which records?",
           "options": [
-            { "id": "a", "text": "An incident and a problem" },
-            { "id": "b", "text": "A change request and change tasks" },
-            { "id": "c", "text": "Only a catalog task" },
-            { "id": "d", "text": "A request, one or more requested items, and catalog tasks to fulfil them" }
+            {
+              "id": "a",
+              "text": "An incident and a problem"
+            },
+            {
+              "id": "b",
+              "text": "A change request and change tasks"
+            },
+            {
+              "id": "c",
+              "text": "Only a catalog task"
+            },
+            {
+              "id": "d",
+              "text": "A request, one or more requested items, and catalog tasks to fulfil them"
+            }
           ],
           "answer": "d",
           "points": 1
@@ -829,15 +1693,113 @@
           "id": "q12-10",
           "text": "What does gs.getUserID() return?",
           "options": [
-            { "id": "a", "text": "The sys_id of the current user" },
-            { "id": "b", "text": "The current user's user name" },
-            { "id": "c", "text": "The current user's email address" },
-            { "id": "d", "text": "The instance name" }
+            {
+              "id": "a",
+              "text": "The sys_id of the current user"
+            },
+            {
+              "id": "b",
+              "text": "The current user's user name"
+            },
+            {
+              "id": "c",
+              "text": "The current user's email address"
+            },
+            {
+              "id": "d",
+              "text": "The instance name"
+            }
           ],
           "answer": "a",
           "points": 1
+        },
+        {
+          "id": "q-w12-code-count-by",
+          "type": "code",
+          "text": "GlideAggregate counts records by a field on the server. Write the same idea in plain JavaScript: `countBy(records, field)` takes an array of objects and a field name and returns an object mapping each value of that field to how many records have it. Records where the field is missing, null or an empty string are counted under \"(empty)\".",
+          "functionName": "countBy",
+          "starter": "function countBy(records, field) {\n  var counts = {}\n  return counts\n}\n",
+          "tests": [
+            {
+              "args": [
+                [
+                  {
+                    "state": "new"
+                  },
+                  {
+                    "state": "new"
+                  },
+                  {
+                    "state": "closed"
+                  }
+                ],
+                "state"
+              ],
+              "expected": {
+                "new": 2,
+                "closed": 1
+              }
+            },
+            {
+              "args": [
+                [],
+                "state"
+              ],
+              "expected": {}
+            },
+            {
+              "args": [
+                [
+                  {
+                    "priority": 1
+                  },
+                  {
+                    "priority": 2
+                  },
+                  {
+                    "priority": 1
+                  },
+                  {}
+                ],
+                "priority"
+              ],
+              "expected": {
+                "1": 2,
+                "2": 1,
+                "(empty)": 1
+              }
+            },
+            {
+              "args": [
+                [
+                  {
+                    "group": ""
+                  },
+                  {
+                    "group": null
+                  },
+                  {
+                    "group": "Network"
+                  }
+                ],
+                "group"
+              ],
+              "expected": {
+                "(empty)": 2,
+                "Network": 1
+              }
+            }
+          ],
+          "examples": 2,
+          "points": 3,
+          "seconds": 600,
+          "explanation": "Walk the records once, read the field, map missing, null and empty values to \"(empty)\", and increment a counter per key."
         }
-      ]
+      ],
+      "proctoring": {
+        "camera": true,
+        "fullscreen": true
+      }
     }
   ]
 }

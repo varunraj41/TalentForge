@@ -9,8 +9,27 @@ import { useToast } from "@/components/Toaster"
 import { fmtDateTime } from "@/lib/format"
 import { useNow, useStoreVersion } from "@/hooks/use-store"
 import { ASSESSMENTS } from "@/domain/content"
-import { finishedSittings, scoreSitting } from "@/domain/assessment"
-import { getReviews, getSittings, scorecardFor, setTrainerInputs } from "@/lib/workbench"
+import { finishedSittings, integrityTotal, scoreSitting } from "@/domain/assessment"
+import { pastSessions } from "@/domain/attendance"
+import { recommendation, screeningScore } from "@/domain/intake"
+import { assignedTo, storyProgress } from "@/domain/stories"
+import {
+  findStory,
+  getCandidates,
+  getLiveSessions,
+  getProgram,
+  getReviews,
+  getSession,
+  getSittings,
+  getStoryAssignments,
+  getStorySubmissions,
+  scorecardFor,
+  setTrainerInputs,
+} from "@/lib/workbench"
+import { RecommendationBadge } from "@/features/admin/adminBits"
+import { KindIcon, MarkChip, SessionWhen } from "@/features/sessions/sessionBits"
+import { StoryReview } from "@/features/stories/StoryReview"
+import { DueLabel, StoryStatusBadge } from "@/features/stories/storyBits"
 import type { TrainerInputs } from "@/domain/records"
 import { ScorecardView } from "@/features/scorecard/ScorecardView"
 import { ReviewDecision } from "./ReviewDecision"
@@ -22,6 +41,17 @@ export function TraineePage() {
   const sc = scorecardFor(traineeId, now)
   if (!sc) return <Navigate to="/trainer" replace />
   const pending = getReviews().filter((r) => r.traineeId === traineeId && r.status === "pending")
+  const submissions = getStorySubmissions()
+  const storyPending = submissions.filter((x) => x.traineeId === traineeId && x.status === "pending")
+  const stories = assignedTo(traineeId, sc.cohort.id, getStoryAssignments()).map((a) => ({
+    a,
+    story: findStory(a.storyId),
+    p: storyProgress(traineeId, a.storyId, submissions),
+  }))
+  const held = pastSessions(getLiveSessions(sc.cohort.id), now).slice(0, 6)
+  const candidate = getCandidates().find((c) => c.traineeId === traineeId)
+  const program = getProgram()
+  const isAdmin = getSession()?.role === "admin"
   const sittings = getSittings()
 
   return (
@@ -45,13 +75,16 @@ export function TraineePage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
         <TrainerInputsPanel key={traineeId} traineeId={traineeId} inputs={sc.evidence.trainer} />
         <Panel>
-          <PanelTitle hint="Labs this trainee submitted for your review">Waiting for review</PanelTitle>
-          {pending.length === 0 ? (
+          <PanelTitle hint="Labs and client stories this trainee submitted for your review">Waiting for review</PanelTitle>
+          {pending.length + storyPending.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing waiting.</p>
           ) : (
             <div className="space-y-3">
               {pending.map((r) => (
                 <ReviewDecision key={r.id} review={r} now={now} showTrainee={false} />
+              ))}
+              {storyPending.map((x) => (
+                <StoryReview key={x.id} submission={x} now={now} />
               ))}
             </div>
           )}
@@ -59,6 +92,92 @@ export function TraineePage() {
       </div>
 
       <ScorecardView sc={sc} audience="trainer" now={now} />
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Panel>
+          <PanelTitle hint="Practice evidence; not part of readiness">Client stories</PanelTitle>
+          {stories.length === 0 ? (
+            <p className="text-sm text-muted-foreground">None assigned yet.</p>
+          ) : (
+            <ul className="divide-y">
+              {stories.map(({ a, story, p }) => (
+                <li key={a.id} className="space-y-1 py-2">
+                  <div className="truncate text-sm">{story?.title ?? a.storyId}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StoryStatusBadge status={p.status} />
+                    {p.score !== null && <span className="num text-xs text-muted-foreground">score {p.score}</span>}
+                    <DueLabel dueAt={a.dueAt} now={now} done={p.status === "accepted"} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel>
+          <PanelTitle hint={`Target ${program.attendanceTarget}%`}>Recent attendance</PanelTitle>
+          {held.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No sessions held yet.</p>
+          ) : (
+            <ul className="space-y-2">
+              {held.map((x) => (
+                <li key={x.id} className="flex items-center gap-2.5">
+                  <KindIcon kind={x.kind} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm">{x.title}</div>
+                    <SessionWhen s={x} />
+                  </div>
+                  <MarkChip mark={x.attendance[traineeId]} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel>
+          <PanelTitle
+            action={
+              isAdmin &&
+              candidate && (
+                <Button asChild size="sm" variant="ghost">
+                  <Link to={`/admin/candidates/${candidate.id}`}>Candidate record</Link>
+                </Button>
+              )
+            }
+          >
+            Intake
+          </PanelTitle>
+          {!candidate ? (
+            <p className="text-sm text-muted-foreground">Joined without an intake record.</p>
+          ) : (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
+              <dt className="text-muted-foreground">Education</dt>
+              <dd>
+                {candidate.degree} {candidate.specialisation}, {candidate.college} ({candidate.graduationYear})
+              </dd>
+              <dt className="text-muted-foreground">Screening</dt>
+              <dd className="flex flex-wrap items-center gap-2">
+                <span className="num font-medium">{screeningScore(candidate, program.intake) ?? "—"}</span>
+                <RecommendationBadge rec={recommendation(candidate, program.intake)} />
+              </dd>
+              {program.intake.screening.map((d) => (
+                <React.Fragment key={d.id}>
+                  <dt className="pl-2 text-xs text-muted-foreground">{d.label}</dt>
+                  <dd className="num text-xs">{candidate.screening[d.id] ?? "—"}</dd>
+                </React.Fragment>
+              ))}
+              {candidate.screeningNotes && (
+                <>
+                  <dt className="text-muted-foreground">Notes</dt>
+                  <dd className="text-xs">{candidate.screeningNotes}</dd>
+                </>
+              )}
+              <dt className="text-muted-foreground">Source</dt>
+              <dd>{candidate.source}</dd>
+            </dl>
+          )}
+        </Panel>
+      </div>
 
       <Panel>
         <PanelTitle>Assessment sittings</PanelTitle>
@@ -71,8 +190,10 @@ export function TraineePage() {
                 {a.title} · attempt {s.attempt}
               </Link>
               <span className="text-xs text-muted-foreground">{fmtDateTime(s.finishedAt ?? s.startedAt)}</span>
-              {s.integrity.hidden + s.integrity.blur > 0 && (
-                <span className="text-xs text-warning">left window {s.integrity.hidden + s.integrity.blur}×</span>
+              {integrityTotal(s.integrity) > 0 && (
+                <span className="text-xs text-warning" title="Times the window was left, full screen exited or the camera went off">
+                  {integrityTotal(s.integrity)} integrity {integrityTotal(s.integrity) === 1 ? "note" : "notes"}
+                </span>
               )}
               <span className={score.passed ? "num font-semibold" : "num font-semibold text-danger"}>{score.percent}%</span>
             </li>

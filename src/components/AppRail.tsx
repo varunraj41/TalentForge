@@ -2,32 +2,65 @@ import { Link, useLocation } from "react-router-dom"
 import {
   BookOpen,
   Building2,
+  CalendarDays,
   ClipboardCheck,
   Gauge,
   House,
+  LayoutDashboard,
   Library,
+  MessagesSquare,
   PanelLeft,
+  ShieldCheck,
+  SlidersHorizontal,
+  UserPlus,
   Users,
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Role } from "@/domain/records"
 
+interface NavItem {
+  to: string
+  label: string
+  icon: LucideIcon
+  /** When the item counts as the current page; by default its own path and everything under it. */
+  active?: (path: string) => boolean
+}
+
+const under = (path: string, to: string) => path === to || path.startsWith(`${to}/`)
+
 /**
  * The navigation rail. Each role sees only its own destinations;
  * collapsed and expanded render the same elements at different widths.
  */
-const NAV: Record<Role, { to: string; label: string; icon: LucideIcon; exact?: boolean }[]> = {
+const NAV: Record<Role, NavItem[]> = {
+  admin: [
+    { to: "/admin", label: "Academy", icon: LayoutDashboard, active: (p) => p === "/admin" || p.startsWith("/admin/cohorts") },
+    { to: "/admin/candidates", label: "Candidates", icon: UserPlus },
+    { to: "/admin/trainers", label: "Trainers", icon: Users },
+    { to: "/trainer", label: "Cohort progress", icon: Gauge, active: (p) => p === "/trainer" || p.startsWith("/trainer/trainees") },
+    { to: "/trainer/validation", label: "Validation", icon: ShieldCheck, active: (p) => under(p, "/trainer/validation") || p.startsWith("/validation/") },
+    { to: "/trainer/sessions", label: "Schedule & attendance", icon: CalendarDays },
+    { to: "/trainer/content", label: "Content links", icon: Library },
+    { to: "/curriculum", label: "Curriculum", icon: BookOpen, active: (p) => under(p, "/curriculum") || p.startsWith("/weeks/") },
+    { to: "/admin/program", label: "Program settings", icon: SlidersHorizontal },
+  ],
   trainee: [
-    { to: "/home", label: "Home", icon: House },
-    { to: "/curriculum", label: "Curriculum", icon: BookOpen },
-    { to: "/scorecard", label: "My scorecard", icon: Gauge },
+    { to: "/home", label: "Home", icon: House, active: (p) => p === "/home" || p.startsWith("/labs/") },
+    { to: "/curriculum", label: "Curriculum", icon: BookOpen, active: (p) => under(p, "/curriculum") || p.startsWith("/weeks/") },
+    { to: "/validation", label: "Validation", icon: ShieldCheck, active: (p) => under(p, "/validation") },
+    { to: "/stories", label: "Client stories", icon: MessagesSquare },
+    { to: "/schedule", label: "Schedule", icon: CalendarDays },
+    { to: "/scorecard", label: "My scorecard", icon: Gauge, active: (p) => p === "/scorecard" || p.startsWith("/certificate/") },
   ],
   trainer: [
-    { to: "/trainer", label: "Cohorts", icon: Users, exact: true },
+    { to: "/trainer", label: "Cohorts", icon: Users, active: (p) => p === "/trainer" || p.startsWith("/trainer/trainees") },
+    { to: "/trainer/sessions", label: "Schedule & attendance", icon: CalendarDays },
     { to: "/trainer/reviews", label: "Lab reviews", icon: ClipboardCheck },
+    { to: "/trainer/validation", label: "Validation", icon: ShieldCheck, active: (p) => under(p, "/trainer/validation") || p.startsWith("/validation/") },
+    { to: "/trainer/stories", label: "Client stories", icon: MessagesSquare },
     { to: "/trainer/content", label: "Content links", icon: Library },
-    { to: "/curriculum", label: "Curriculum", icon: BookOpen },
+    { to: "/curriculum", label: "Curriculum", icon: BookOpen, active: (p) => under(p, "/curriculum") || p.startsWith("/weeks/") },
   ],
   client: [{ to: "/client", label: "Associates", icon: Building2 }],
 }
@@ -52,11 +85,8 @@ export function AppRail({ role, expanded, onToggle }: AppRailProps) {
         expanded && "md:w-55",
       )}
     >
-      {NAV[role].map(({ to, label, icon: Icon, exact }) => {
-        const active = exact
-          ? path === to || path.startsWith(`${to}/trainees`)
-          : path === to || path.startsWith(`${to}/`) || (to === "/curriculum" && path.startsWith("/weeks/")) ||
-            (to === "/home" && path.startsWith("/labs/"))
+      {NAV[role].map(({ to, label, icon: Icon, active: isActive }) => {
+        const active = isActive ? isActive(path) : under(path, to)
         return (
           <Link
             key={to}

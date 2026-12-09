@@ -5,8 +5,9 @@
  *   GET  /runs/{run_id}  200  current report and progress
  *   GET  /runs           200  result.runs: up to 20 recent runs
  *
- * Field names are kept exactly as the API returns them (snake_case) so the
- * simulated client and a real one produce interchangeable reports.
+ * Field names follow the API (snake_case). The simulated client produces this
+ * shape directly; the live client maps the instance's answer onto it
+ * (`live.ts`), filling the optional fields that only a live run carries.
  */
 import type { Assignment, RunMode } from "@/domain/types"
 
@@ -48,12 +49,21 @@ export interface Check {
   /** Scenario label. */
   scenario: string
   status: CheckStatus
-  /** Scenario inputs; whitespace is significant and must be preserved. */
+  /** Scenario inputs; whitespace is significant and must be preserved. Empty when the API gives none. */
   inputs: string
   expected: string
   actual: string
+  /** Native ATF, or a server-side script check. */
   method: "script" | "atf"
+  /** Absolute links into the instance. */
   evidence: { label: string; url: string }[]
+  /** Live only: what the check verifies, in a few words. */
+  label?: string
+  /** Live only: how the runner gathered the evidence, as the API words it. */
+  method_detail?: string
+  criterion_id?: string
+  assignment_id?: string
+  dimension?: "functional" | "quality"
 }
 
 export type CriterionStatus = "passed" | "failed" | "unevaluated" | "pending"
@@ -66,6 +76,10 @@ export interface Criterion {
   status: CriterionStatus
   missing_checks: string[]
   checks: Check[]
+  /** Live only: what meeting the criterion looks like. */
+  expected?: string
+  /** Live only: points earned of `points`. */
+  earned?: number | null
 }
 
 export interface AssignmentReport {
@@ -75,11 +89,16 @@ export interface AssignmentReport {
   brief: string
   artifacts: { label: string; url: string }[]
   criteria: Criterion[]
+  /** Live only: the assessment's display name. */
+  name?: string
 }
 
 export interface StageProgress {
   name: string
-  state: "pending" | "running" | "done" | "skipped"
+  /** `findings`: the stage finished and found problems (live runs). */
+  state: "pending" | "running" | "done" | "skipped" | "findings"
+  /** Live only: what the stage is doing or found. */
+  detail?: string
 }
 
 export interface RunProgress {
@@ -94,6 +113,10 @@ export interface RunProgress {
 export interface AtfResult {
   outcome: "pending" | "passed" | "failed" | "not_run"
   tests: { name: string; status: "pending" | "passed" | "failed" | "not_run" }[]
+  /** Live only: the runner's ATF summary, e.g. "ATF: Failure". */
+  message?: string
+  /** Live only: how many native tests the suite should run. */
+  expected_tests?: number
 }
 
 export interface RunReport {
@@ -124,6 +147,10 @@ export interface RunSummary {
   mode: RunMode
   started: string
   finished: string
+  /** Live only: the list carries scores and the message too. */
+  functional_score?: number | null
+  quality_score?: number | null
+  message?: string
 }
 
 /** A non-2xx answer, normalised. The HTTP status decides the client action (guide, "Handle API errors"). */
@@ -143,9 +170,11 @@ export class ValidationApiError extends Error {
 
 /**
  * What the Workbench needs from validation. Two implementations:
- *   - `MockValidationClient` (now): simulated runs held in browser storage.
- *   - an HTTP client (later): calls the Hyreo backend, which holds the
- *     ServiceNow credentials. A browser never sends Basic auth to ServiceNow.
+ *   - `MockValidationClient`: simulated runs held in browser storage.
+ *   - `LiveValidationClient` (`lib/liveValidation.ts`): calls the instance
+ *     through a server-side proxy that holds the credentials (today the Vite
+ *     dev server; later the Hyreo backend). A browser never sends Basic auth
+ *     to ServiceNow.
  */
 export interface ValidationClient {
   readonly simulated: boolean

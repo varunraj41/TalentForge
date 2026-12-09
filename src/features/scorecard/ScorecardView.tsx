@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom"
 import { AlertTriangle, Award, CheckCircle2, Lock } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { ProgressRing } from "@/components/ProgressRing"
 import { EmptyNote, LabStatusBadge, Panel, PanelTitle, ReadinessBadge, ScoreBar, Stat } from "@/components/wb"
 import { cn } from "@/lib/utils"
-import { PROGRAM } from "@/domain/content"
 import { currentWeekNumber } from "@/domain/scoring"
-import type { Scorecard } from "@/lib/workbench"
+import { getProgram, type Scorecard } from "@/lib/workbench"
 
 export type Audience = "trainee" | "trainer" | "client"
 
@@ -16,6 +16,7 @@ export type Audience = "trainee" | "trainer" | "client"
  * sees integrity notes and links into each sitting.
  */
 export function ScorecardView({ sc, audience, now }: { sc: Scorecard; audience: Audience; now: number }) {
+  const PROGRAM = getProgram()
   const r = sc.readiness
   const weekNo = currentWeekNumber(sc.cohort, sc.weeks.length, now)
   const labs = sc.weeks.flatMap((w) => w.week.labs.map((lab) => ({ lab, week: w.week, o: sc.evidence.labs[lab.id] })))
@@ -50,7 +51,30 @@ export function ScorecardView({ sc, audience, now }: { sc: Scorecard; audience: 
             <Stat label="Weeks complete" value={`${sc.weeks.filter((w) => w.complete).length}/${sc.weeks.length}`} />
             <Stat label="Labs done" value={`${labs.filter((l) => l.o.status === "passed" || l.o.status === "verified").length}/${labs.length}`} />
             <Stat label="Weeks behind" value={r.weeksBehind} hint={r.weeksBehind >= PROGRAM.behindWeeksAtRisk ? "at risk" : undefined} />
+            {audience !== "client" && (
+              <>
+                <Stat
+                  label="Attendance"
+                  value={sc.attendance.rate === null ? "—" : `${sc.attendance.rate}%`}
+                  hint={`target ${PROGRAM.attendanceTarget}% · not scored`}
+                  className={cn(sc.attendance.rate !== null && sc.attendance.rate < PROGRAM.attendanceTarget && "text-warning")}
+                />
+                <Stat
+                  label="Client stories"
+                  value={`${sc.stories.accepted}/${sc.stories.assigned}`}
+                  hint={sc.stories.averageScore !== null ? `accepted · avg ${sc.stories.averageScore}` : "accepted"}
+                />
+                <Stat label="Daily practice" value={`${sc.evidence.practicalsDone.size}`} hint="tasks done" />
+              </>
+            )}
           </div>
+          {r.certified && audience !== "client" && (
+            <Button asChild size="sm" variant="outline" className="self-start">
+              <Link to={`/certificate/${sc.profile.id}`}>
+                <Award className="size-3.5" /> View certificate
+              </Link>
+            </Button>
+          )}
           {!r.certified && r.gaps.length > 0 && (
             <div>
               <h3 className="mb-1.5 text-xs font-semibold text-muted-foreground uppercase">Before certification</h3>

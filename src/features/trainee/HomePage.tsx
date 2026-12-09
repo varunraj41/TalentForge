@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom"
-import { ArrowRight, BookOpen, CheckCircle2, ClipboardList, FlaskConical, Lock, PlayCircle } from "lucide-react"
+import { ArrowRight, BookOpen, CheckCircle2, ClipboardList, Dumbbell, FlaskConical, Lock, PlayCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ProgressRing } from "@/components/ProgressRing"
 import { Eyebrow } from "@/components/Eyebrow"
@@ -15,16 +15,18 @@ import {
 } from "@/components/wb"
 import { cn } from "@/lib/utils"
 import { fmtAgo, fmtDateShort, plural } from "@/lib/format"
-import { PROGRAM } from "@/domain/content"
 import { currentWeekNumber } from "@/domain/scoring"
-import { labRuns, mockValidation } from "@/lib/workbench"
+import { getLiveSessions, getProgram, labRuns, reportFor } from "@/lib/workbench"
+import { upcomingSessions } from "@/domain/attendance"
+import { KindIcon, SessionWhen } from "@/features/sessions/sessionBits"
 import { InstanceCard } from "@/features/lab/InstanceCard"
 import { useMe } from "./useMe"
 import { nextUp } from "./nextUp"
 
-const KIND_ICON = { lesson: PlayCircle, lab: FlaskConical, assessment: ClipboardList }
+const KIND_ICON = { lesson: PlayCircle, practice: Dumbbell, lab: FlaskConical, assessment: ClipboardList }
 
 export function HomePage() {
+  const PROGRAM = getProgram()
   const { sc, now } = useMe()
   if (!sc) return null
   const { profile, cohort, readiness: r, weeks } = sc
@@ -36,7 +38,8 @@ export function HomePage() {
   const recent = labRuns(profile.id)
     .sort((a, b) => b.createdAt - a.createdAt)
     .slice(0, 4)
-    .map((rec) => ({ rec, rep: mockValidation.reportSync(rec.runId) }))
+    .map((rec) => ({ rec, rep: reportFor(rec.runId) }))
+  const soon = upcomingSessions(getLiveSessions(cohort.id), now).slice(0, 3)
   const labTitle = (id: string) => weeks.flatMap((w) => w.week.labs).find((l) => l.id === id)?.title ?? id
 
   return (
@@ -121,6 +124,17 @@ export function HomePage() {
                 {thisWeek.lessonsDone}/{thisWeek.lessonsTotal}
               </span>
             </li>
+            {thisWeek.practicalsTotal > 0 && (
+              <li className="flex items-center gap-3 py-2.5">
+                <Dumbbell className="size-4 text-muted-foreground" />
+                <Link to={`/weeks/${thisWeek.week.id}?tab=practice`} className="flex-1 text-sm hover:underline">
+                  Daily practice
+                </Link>
+                <span className="num text-sm text-muted-foreground">
+                  {thisWeek.practicalsDone}/{thisWeek.practicalsTotal}
+                </span>
+              </li>
+            )}
             {thisWeek.week.labs.map((lab) => (
               <li key={lab.id} className="flex items-center gap-3 py-2.5">
                 <FlaskConical className="size-4 text-muted-foreground" />
@@ -146,6 +160,35 @@ export function HomePage() {
 
         <div className="space-y-4">
           <InstanceCard profile={profile} compact />
+          <Panel>
+            <PanelTitle
+              action={
+                <Button asChild size="sm" variant="ghost">
+                  <Link to="/schedule">
+                    Schedule
+                    <ArrowRight className="size-3.5" />
+                  </Link>
+                </Button>
+              }
+            >
+              Live sessions
+            </PanelTitle>
+            {soon.length === 0 ? (
+              <EmptyNote>Nothing scheduled yet.</EmptyNote>
+            ) : (
+              <ul className="space-y-2.5">
+                {soon.map((s) => (
+                  <li key={s.id} className="flex items-center gap-2.5">
+                    <KindIcon kind={s.kind} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm">{s.title}</div>
+                      <SessionWhen s={s} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
           <Panel>
             <PanelTitle>Recent validations</PanelTitle>
             {recent.length === 0 ? (

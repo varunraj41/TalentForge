@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import { fmtDateTime } from "@/lib/format"
 import { STATE_MEANING } from "@/domain/validation/outcome"
 import { isTerminal, type Criterion, type RunReport } from "@/domain/validation/types"
+import { CheckDetail } from "@/features/validation/reportBits"
 
 /**
  * One validation report, read as the guide says a client should read it:
@@ -55,7 +56,7 @@ export function RunReportView({ report, simulated }: { report: RunReport; simula
         {report.assignments.map((a) => (
           <div key={a.id} className="rounded-lg ring-1 ring-foreground/10">
             <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-              <span className="text-sm font-medium capitalize">{a.id}</span>
+              <span className="text-sm font-medium">{a.name ?? a.id}</span>
               <span className="text-xs text-muted-foreground">{a.brief}</span>
               {done && (
                 <span className="num ml-auto text-xs text-muted-foreground">
@@ -116,6 +117,8 @@ function ActiveProgress({ report }: { report: RunReport }) {
           <li key={s.name} className="flex items-center gap-1.5 text-sm">
             {s.state === "done" ? (
               <CheckCircle2 className="size-4 text-success" />
+            ) : s.state === "findings" ? (
+              <XCircle className="size-4 text-danger" />
             ) : s.state === "running" ? (
               <Loader2 className="size-4 animate-spin text-primary" />
             ) : s.state === "skipped" ? (
@@ -156,6 +159,7 @@ function CriterionRow({ c }: { c: Criterion }) {
       >
         <Icon className={cn("size-4 shrink-0", color)} />
         <span className="min-w-0 flex-1">{c.requirement}</span>
+        {c.checks.length > 0 && <span className="num hidden text-xs text-muted-foreground sm:inline">{c.checks.filter((k) => k.status === "passed").length}/{c.checks.length}</span>}
         <Badge variant="outline" className="hidden sm:inline-flex">
           {c.dimension}
         </Badge>
@@ -170,32 +174,10 @@ function CriterionRow({ c }: { c: Criterion }) {
             </p>
           )}
           {c.checks.map((k) => (
-            <div key={k.id} className="rounded-md bg-card p-2.5 text-xs ring-1 ring-foreground/10">
-              <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                <span className="font-medium">{k.scenario}</span>
-                <Badge variant="outline">{k.method === "atf" ? "ATF" : "script"}</Badge>
-                <ToneBadge tone={k.status === "passed" ? "success" : k.status === "failed" ? "danger" : "warning"}>{k.status}</ToneBadge>
-                <span className="num ml-auto text-muted-foreground">{k.id}</span>
-              </div>
-              <dl className="grid gap-1.5 sm:grid-cols-3">
-                <Field label="Inputs" value={k.inputs} />
-                <Field label="Expected" value={k.expected} />
-                <Field label="Actual" value={k.actual || "not evaluated"} tone={k.status === "failed" ? "danger" : undefined} />
-              </dl>
-            </div>
+            <CheckDetail key={k.id} k={k} />
           ))}
         </div>
       )}
     </li>
-  )
-}
-
-function Field({ label, value, tone }: { label: string; value: string; tone?: "danger" }) {
-  return (
-    <div>
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
-      {/* Whitespace in scenario inputs is significant (guide): keep it. */}
-      <dd className={cn("num mt-0.5 break-words whitespace-pre-wrap", tone === "danger" && "text-danger")}>{value}</dd>
-    </div>
   )
 }

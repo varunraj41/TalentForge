@@ -2,12 +2,12 @@ import { Link } from "react-router-dom"
 import { Award } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { EmptyNote, Page, PageHeader, Panel, PanelTitle, ReadinessBadge, ScoreBar, Stat } from "@/components/wb"
-import { PROGRAM } from "@/domain/content"
 import { currentWeekNumber } from "@/domain/scoring"
 import { useNow, useStoreVersion } from "@/hooks/use-store"
-import { getCohorts, getSession, scorecardFor, traineesOf, type Scorecard } from "@/lib/workbench"
+import { getCohorts, getProgram, getSession, scorecardFor, traineesOf, type Scorecard } from "@/lib/workbench"
 
 export function ClientPage() {
+  const PROGRAM = getProgram()
   useStoreVersion()
   const now = useNow(60_000)
   const org = getSession()?.org ?? ""

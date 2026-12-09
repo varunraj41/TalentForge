@@ -63,7 +63,7 @@ export function WatchPage() {
           ) : (
             <div className="grid aspect-video place-items-center rounded-xl bg-muted text-center">
               <p className="max-w-sm text-sm text-muted-foreground">
-                {session?.role === "trainer" ? (
+                {session?.role === "trainer" || session?.role === "admin" ? (
                   <>
                     No link yet.{" "}
                     <Link to="/trainer/content" className="text-primary hover:underline">

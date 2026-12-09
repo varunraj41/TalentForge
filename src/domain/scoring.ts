@@ -183,10 +183,28 @@ export function currentWeekNumber(cohort: Cohort, totalWeeks: number, now: numbe
   return Math.min(totalWeeks, Math.floor((now - start) / (7 * DAY)) + 1)
 }
 
+export interface CohortPhase {
+  kind: "planned" | "running" | "finished"
+  label: string
+  /** The current week, 0 before the start. */
+  week: number
+}
+
+/** Where a cohort is in its weeks: not started, running (week N), or finished. */
+export function cohortPhase(cohort: Cohort, totalWeeks: number, now: number): CohortPhase {
+  const start = Date.parse(`${cohort.startDate}T00:00:00`)
+  if (now < start) return { kind: "planned", label: "Planned", week: 0 }
+  if (now >= start + totalWeeks * 7 * DAY) return { kind: "finished", label: "Finished", week: totalWeeks }
+  const week = currentWeekNumber(cohort, totalWeeks, now)
+  return { kind: "running", label: `Week ${week} of ${totalWeeks}`, week }
+}
+
 /* ------------------------------------------------------------- evidence -- */
 
 export interface Evidence {
   lessonsDone: ReadonlySet<string>
+  /** Daily practicals the trainee has marked done. */
+  practicalsDone: ReadonlySet<string>
   labs: Record<string, LabOutcome>
   sittings: Sitting[]
   trainer: TrainerInputs
@@ -225,10 +243,12 @@ export interface WeekProgress {
   opensAt: number
   lessonsDone: number
   lessonsTotal: number
+  practicalsDone: number
+  practicalsTotal: number
   labsDone: number
   labsTotal: number
   assessment: AssessmentOutcome | null
-  /** Done items over all items: lessons, labs and the assessment. */
+  /** Done items over all items: lessons, daily practicals, labs and the assessment. */
   percent: number
   complete: boolean
 }
@@ -243,17 +263,21 @@ export function weekProgress(
 ): WeekProgress {
   const opensAt = weekOpensAt(cohort, week)
   const lessonsDone = week.lessons.filter((l) => ev.lessonsDone.has(l.id)).length
+  const practicals = week.practicals ?? []
+  const practicalsDone = practicals.filter((p) => ev.practicalsDone.has(p.id)).length
   const labsDone = week.labs.filter((l) => ev.labs[l.id] && isLabDone(ev.labs[l.id])).length
   const a = week.assessmentId ? assessments.find((x) => x.id === week.assessmentId) : undefined
   const assessment = a ? assessmentOutcome(a, traineeId, ev.sittings) : null
-  const total = week.lessons.length + week.labs.length + (assessment ? 1 : 0)
-  const done = lessonsDone + labsDone + (assessment?.passed ? 1 : 0)
+  const total = week.lessons.length + practicals.length + week.labs.length + (assessment ? 1 : 0)
+  const done = lessonsDone + practicalsDone + labsDone + (assessment?.passed ? 1 : 0)
   return {
     week,
     open: now >= opensAt,
     opensAt,
     lessonsDone,
     lessonsTotal: week.lessons.length,
+    practicalsDone,
+    practicalsTotal: practicals.length,
     labsDone,
     labsTotal: week.labs.length,
     assessment,

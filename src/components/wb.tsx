@@ -176,3 +176,41 @@ export function ExternalLink({ href, children, className }: { href: string; chil
     </a>
   )
 }
+
+const FIELD =
+  "w-full min-w-0 rounded-md border border-input bg-input/20 px-2 text-sm transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 md:text-xs/relaxed dark:bg-input/30"
+
+/** A multi-line text field styled like `Input`. */
+export function TextArea({ className, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={cn(FIELD, "py-1.5 leading-relaxed", className)} {...rest} />
+}
+
+/** A native select styled like `Input`: reliable with forms, keyboards and screen readers. */
+export function NativeSelect({ className, ...rest }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select className={cn(FIELD, "h-7 py-0.5", className)} {...rest} />
+}
+
+/** A label above its control, with an optional hint under it. */
+export function Field({
+  label,
+  htmlFor,
+  hint,
+  className,
+  children,
+}: {
+  label: React.ReactNode
+  htmlFor: string
+  hint?: React.ReactNode
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className={cn("space-y-1", className)}>
+      <label htmlFor={htmlFor} className="block text-xs font-medium">
+        {label}
+      </label>
+      {children}
+      {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
+    </div>
+  )
+}

@@ -4,17 +4,22 @@ import { ArrowRight } from "lucide-react"
 import { Page, PageHeader, Panel, PanelTitle, ReadinessBadge, ScoreBar, Stat } from "@/components/wb"
 import { cn } from "@/lib/utils"
 import { fmtDate } from "@/lib/format"
-import { PROGRAM } from "@/domain/content"
 import { currentWeekNumber } from "@/domain/scoring"
 import { useNow, useStoreVersion } from "@/hooks/use-store"
-import { getCohorts, getReviews, scorecardFor, traineesOf, type Scorecard } from "@/lib/workbench"
+import { cohortsForTrainer, getCohorts, getProgram, getReviews, getSession, scorecardFor, traineesOf, type Scorecard } from "@/lib/workbench"
 
 export function CohortPage() {
+  const PROGRAM = getProgram()
   useStoreVersion()
   const now = useNow(60_000)
   const [params, setParams] = useSearchParams()
-  const cohorts = getCohorts()
-  const cohortId = params.get("cohort") ?? cohorts[cohorts.length - 1]?.id
+  const session = getSession()
+  const all = session?.role === "trainer" ? cohortsForTrainer(session.name) : getCohorts()
+  const started = (c: { startDate: string }) => Date.parse(`${c.startDate}T00:00:00`) <= now
+  // Running and finished cohorts first, then planned ones; a planned cohort has nobody to track yet.
+  const cohorts = [...all.filter(started), ...all.filter((c) => !started(c))]
+  const latestStarted = [...cohorts].filter(started).pop()
+  const cohortId = params.get("cohort") ?? latestStarted?.id ?? cohorts[0]?.id
   const cohort = cohorts.find((c) => c.id === cohortId) ?? cohorts[0]
   const [sort, setSort] = React.useState<"readiness" | "name" | "status">("readiness")
   if (!cohort) return null
@@ -46,9 +51,11 @@ export function CohortPage() {
         eyebrow={`${cohort.location} · for ${cohort.client}`}
         title={cohort.name}
         description={
-          finished
-            ? `Started ${fmtDate(Date.parse(cohort.startDate))}. All twelve weeks are complete.`
-            : `Started ${fmtDate(Date.parse(cohort.startDate))}. Now in week ${weekNo} of 12.`
+          !started(cohort)
+            ? `Starts ${fmtDate(Date.parse(cohort.startDate))}. ${cohort.seats} seats.`
+            : finished
+              ? `Started ${fmtDate(Date.parse(cohort.startDate))}. All twelve weeks are complete.`
+              : `Started ${fmtDate(Date.parse(cohort.startDate))}. Now in week ${weekNo} of 12.`
         }
         actions={
           <div role="tablist" aria-label="Cohort" className="flex gap-1 rounded-lg bg-card p-1 ring-1 ring-foreground/10">
@@ -98,7 +105,12 @@ export function CohortPage() {
         >
           Trainees
         </PanelTitle>
-        <div className="overflow-x-auto">
+        {cards.length === 0 && (
+          <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+            Nobody is in this cohort yet. Candidates join it when the academy admin onboards them.
+          </p>
+        )}
+        <div className={cards.length === 0 ? "hidden" : "overflow-x-auto"}>
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr className="border-b">
@@ -106,6 +118,7 @@ export function CohortPage() {
                 <th className="py-2 pr-3 font-medium">Weeks done</th>
                 <th className="py-2 pr-3 font-medium">Labs</th>
                 <th className="py-2 pr-3 font-medium">Assessments</th>
+                <th className="py-2 pr-3 font-medium">Attendance</th>
                 <th className="w-48 py-2 pr-3 font-medium">Readiness</th>
                 <th className="py-2 pr-3 font-medium">Status</th>
                 <th className="py-2 font-medium" />
@@ -137,6 +150,13 @@ export function CohortPage() {
                       {p > 0 && <span className="ml-1 text-xs text-warning">· {p} to review</span>}
                     </td>
                     <td className="num py-2.5 pr-3">{knowledge === null ? "—" : `${knowledge}%`}</td>
+                    <td className="num py-2.5 pr-3">
+                      {c.attendance.rate === null ? (
+                        "—"
+                      ) : (
+                        <span className={c.attendance.rate < PROGRAM.attendanceTarget ? "text-warning" : undefined}>{c.attendance.rate}%</span>
+                      )}
+                    </td>
                     <td className="py-2.5 pr-3">
                       <div className="flex items-center gap-2">
                         <ScoreBar value={c.readiness.composite} mark={PROGRAM.certification.passMark} label={`${c.profile.name} readiness`} />

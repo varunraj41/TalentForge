@@ -31,14 +31,15 @@ import { useAppearance } from "@/hooks/use-appearance"
 import { useSidebarState } from "@/hooks/use-sidebar-state"
 import { useStoreVersion } from "@/hooks/use-store"
 import { clearData } from "@/lib/storage"
-import { getSession, signOut } from "@/lib/workbench"
+import { getProgram, getSession, signOut } from "@/lib/workbench"
 import { homeFor } from "./homeFor"
-import { PROGRAM } from "@/domain/content"
 
-const ROLE_LABEL = { trainee: "Trainee", trainer: "Trainer", client: "Client" } as const
+
+const ROLE_LABEL = { admin: "Academy admin", trainee: "Trainee", trainer: "Trainer", client: "Client" } as const
 
 export function AppShell() {
   useStoreVersion()
+  const PROGRAM = getProgram()
   const location = useLocation()
   const navigate = useNavigate()
   const { theme, accent, setTheme, setAccent } = useAppearance()

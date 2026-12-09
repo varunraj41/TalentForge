@@ -2,9 +2,9 @@
  * What the Workbench stores. Frontend-only for now (browser storage); each of
  * these becomes a table when the backend arrives.
  */
-import type { Assignment, RunMode } from "@/domain/types"
+import type { Assignment, RunMode, ScreeningId } from "@/domain/types"
 
-export type Role = "trainee" | "trainer" | "client"
+export type Role = "admin" | "trainee" | "trainer" | "client"
 
 export interface Session {
   role: Role
@@ -23,6 +23,100 @@ export interface Cohort {
   client: string
   location: string
   trainers: string[]
+  /** Seats: the associates this cohort is for (deck: 10–15). Recruitment adds the intake buffer on top. */
+  seats: number
+}
+
+/** Someone who leads cohorts, classes and reviews. Kept by the academy admin. */
+export interface Trainer {
+  id: string
+  name: string
+  email: string
+  /** What they teach, e.g. "Scripting, ITSM". */
+  specialty: string
+}
+
+/* ---------------------------------------------------------------- intake -- */
+
+/**
+ * A candidate's path into the academy. Rejected ends it; onboarded hands the
+ * candidate over as a trainee (`traineeId`).
+ */
+export type CandidateStage = "applied" | "screened" | "selected" | "rejected" | "onboarded"
+
+export interface Candidate {
+  id: string
+  name: string
+  email: string
+  phone: string
+  degree: string
+  specialisation: string
+  college: string
+  graduationYear: number
+  /** Where the candidate came from: campus drive, referral, job portal... */
+  source: string
+  /** 0–100 per screening dimension; null until evaluated. */
+  screening: Record<ScreeningId, number | null>
+  screenedAt: number | null
+  screeningNotes: string
+  stage: CandidateStage
+  /** The cohort they are allocated to (from selection on). */
+  cohortId: string | null
+  traineeId: string | null
+  createdAt: number
+  updatedAt: number
+}
+
+/* ------------------------------------------------------- live sessions -- */
+
+export type LiveSessionKind = "class" | "ama" | "workshop" | "ceremony"
+export type AttendanceMark = "present" | "late" | "absent" | "excused"
+
+/** A scheduled live session for a cohort: a trainer-led class, an expert AMA, a workshop or an Agile ceremony. */
+export interface LiveSession {
+  id: string
+  cohortId: string
+  kind: LiveSessionKind
+  title: string
+  host: string
+  /** The curriculum week it belongs to, if any. */
+  weekNumber: number | null
+  startsAt: number
+  minutes: number
+  /** Meeting link (Teams, Meet, Zoom...). Empty when not set. */
+  joinUrl: string
+  notes: string
+  /** traineeId -> mark. A trainee with no mark has not been marked yet. */
+  attendance: Record<string, AttendanceMark>
+}
+
+/* -------------------------------------------------------------- stories -- */
+
+/** A story handed to a whole cohort (traineeId null) or one trainee. */
+export interface StoryAssignment {
+  id: string
+  storyId: string
+  cohortId: string
+  traineeId: string | null
+  assignedBy: string
+  assignedAt: number
+  dueAt: number
+}
+
+/** A trainee's work on a story: started, then one or more submissions reviewed by a trainer. */
+export interface StorySubmission {
+  id: string
+  traineeId: string
+  storyId: string
+  submittedAt: number
+  /** The update set (or app) the work was captured in. */
+  updateSet: string
+  note: string
+  status: "pending" | "accepted" | "changes"
+  score: number | null
+  feedback: string
+  reviewedAt: number | null
+  reviewer: string | null
 }
 
 export interface TraineeProfile {
@@ -53,6 +147,8 @@ export interface LabRunRecord {
   assignment: Assignment
   mode: RunMode
   createdAt: number
+  /** Which API ran it. Absent on older records, which were all simulated. */
+  source?: "live" | "simulated"
 }
 
 /** A trainer-reviewed lab submission. */

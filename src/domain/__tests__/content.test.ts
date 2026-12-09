@@ -6,6 +6,7 @@ import {
   BASE_CURRICULUM,
   PROGRAM,
   READINGS,
+  STORIES,
   findReading,
   readingMinutes,
   allLabs,
@@ -16,6 +17,8 @@ import {
 import { SIM_ASSIGNMENTS } from "@/domain/validation/mock"
 import { checkLink, isPlayableVideo, resolveMedia, thumbnailFor } from "@/domain/media"
 import criteria from "@/content/simulated-criteria.json"
+import { isCodeQuestion, type ChoiceQuestion } from "@/domain/types"
+import { runCode } from "@/domain/codeGrading"
 
 const weeks = BASE_CURRICULUM.weeks
 
@@ -95,18 +98,44 @@ describe("curriculum", () => {
   })
 })
 
+/** Reference answers for the coding questions. They live here, never in the content the trainee loads. */
+const REFERENCE: Record<string, string> = {
+  "q-w03-code-priority": `function priorityFor(impact, urgency) {
+    var ok = function (n) { return n === 1 || n === 2 || n === 3 }
+    return ok(impact) && ok(urgency) ? impact + urgency - 1 : null
+  }`,
+  "q-w05-code-encoded-query": `function parseEncodedQuery(query) {
+    if (!query) return []
+    return query.split("^").map(function (part) {
+      var m = /^([A-Za-z0-9_.]+)(!=|<=|>=|=|<|>)(.*)$/.exec(part)
+      return { field: m[1], operator: m[2], value: m[3] }
+    })
+  }`,
+  "q-w12-code-count-by": `function countBy(records, field) {
+    var counts = {}
+    records.forEach(function (r) {
+      var v = r[field]
+      var key = v === undefined || v === null || v === "" ? "(empty)" : String(v)
+      counts[key] = (counts[key] || 0) + 1
+    })
+    return counts
+  }`,
+}
+
 describe("assessments", () => {
-  it("every question has four options, one valid answer key and positive points", () => {
+  const choices = (a: (typeof ASSESSMENTS)[number]) => a.questions.filter((q): q is ChoiceQuestion => !isCodeQuestion(q))
+
+  it("every choice question has four options, one valid answer key and positive points", () => {
     for (const a of ASSESSMENTS) {
       expect(a.questions.length, a.id).toBeGreaterThan(0)
       expect(a.passMark).toBeGreaterThan(0)
       expect(a.passMark).toBeLessThanOrEqual(100)
       expect(a.maxAttempts).toBeGreaterThanOrEqual(1)
-      for (const q of a.questions) {
+      for (const q of a.questions) expect(q.points, q.id).toBeGreaterThan(0)
+      for (const q of choices(a)) {
         expect(q.options.length, q.id).toBe(4)
         expect(new Set(q.options.map((o) => o.id)).size, q.id).toBe(4)
         expect(q.options.map((o) => o.id), q.id).toContain(q.answer)
-        expect(q.points, q.id).toBeGreaterThan(0)
       }
     }
   })
@@ -115,7 +144,71 @@ describe("assessments", () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
   it("does not park the answer under one option id for a whole assessment", () => {
-    for (const a of ASSESSMENTS) expect(new Set(a.questions.map((q) => q.answer)).size, a.id).toBeGreaterThan(1)
+    for (const a of ASSESSMENTS) expect(new Set(choices(a).map((q) => q.answer)).size, a.id).toBeGreaterThan(1)
+  })
+  it("declares coding questions with a starter, tests, a few visible examples and their own time", () => {
+    const code = ASSESSMENTS.flatMap((a) => a.questions.filter(isCodeQuestion))
+    expect(code.length).toBeGreaterThan(0)
+    for (const q of code) {
+      expect(q.starter, q.id).toContain(`function ${q.functionName}(`)
+      expect(q.tests.length, q.id).toBeGreaterThanOrEqual(3)
+      expect(q.examples, q.id).toBeGreaterThanOrEqual(1)
+      expect(q.examples, q.id).toBeLessThan(q.tests.length)
+      expect(q.seconds ?? 0, q.id).toBeGreaterThanOrEqual(180)
+    }
+  })
+  it("grades the reference answer of every coding question as fully correct, and the starter as not", () => {
+    for (const q of ASSESSMENTS.flatMap((a) => a.questions.filter(isCodeQuestion))) {
+      expect(REFERENCE[q.id], `${q.id} has no reference answer`).toBeDefined()
+      const ref = runCode(REFERENCE[q.id], q)
+      expect(ref.error, q.id).toBeUndefined()
+      expect(ref.passed, q.id).toBe(q.tests.length)
+      expect(runCode(q.starter, q).passed, q.id).toBeLessThan(q.tests.length)
+    }
+  })
+  it("proctors the final assessment", () => {
+    expect(findAssessment(PROGRAM.certification.finalAssessmentId)?.proctoring).toEqual({ camera: true, fullscreen: true })
+  })
+})
+
+describe("daily practicals", () => {
+  it("gives every week one practical per working day, with unique ids", () => {
+    for (const w of weeks) {
+      expect(w.practicals.map((p) => p.day), w.id).toEqual([1, 2, 3, 4, 5])
+      for (const p of w.practicals) {
+        expect(p.title.trim(), p.id).not.toBe("")
+        expect(p.task.trim(), p.id).not.toBe("")
+        expect(p.minutes, p.id).toBeGreaterThan(0)
+      }
+    }
+    const ids = weeks.flatMap((w) => w.practicals.map((p) => p.id))
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+describe("client stories", () => {
+  it("are complete requests tied to a curriculum week and a framework area", () => {
+    expect(STORIES.length).toBeGreaterThan(0)
+    expect(new Set(STORIES.map((s) => s.id)).size).toBe(STORIES.length)
+    for (const s of STORIES) {
+      expect(weeks.some((w) => w.number === s.week), s.id).toBe(true)
+      expect(["scripting", "admin", "capstone"], s.id).toContain(s.area)
+      expect(["feature", "defect", "enhancement"], s.id).toContain(s.kind)
+      expect(["starter", "intermediate", "advanced"], s.id).toContain(s.difficulty)
+      expect(s.narrative.trim().length, s.id).toBeGreaterThan(40)
+      expect(s.acceptance.length, s.id).toBeGreaterThan(0)
+      expect(s.estimatedHours, s.id).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe("intake", () => {
+  it("screens on three dimensions weighted to 100, and sizes cohorts as the deck does", () => {
+    expect(PROGRAM.intake.screening.map((d) => d.id).sort()).toEqual(["aptitude", "communication", "javascript"])
+    expect(PROGRAM.intake.screening.reduce((n, d) => n + d.weight, 0)).toBe(100)
+    expect(PROGRAM.intake.degrees).toEqual(["B.E.", "B.Tech", "MCA"])
+    expect(PROGRAM.intake.cohortSize).toEqual({ min: 10, max: 15 })
+    expect(PROGRAM.intake.recruitmentBufferPercent).toBe(15)
   })
 })
 

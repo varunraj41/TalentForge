@@ -4,14 +4,14 @@ import { Page, PageHeader, ScoreBar } from "@/components/wb"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { fmtDate } from "@/lib/format"
-import { getCurriculum } from "@/lib/workbench"
-import { PROGRAM } from "@/domain/content"
+import { getCurriculum, getProgram } from "@/lib/workbench"
 import { useMe } from "./useMe"
 
 export function CurriculumPage() {
+  const PROGRAM = getProgram()
   const { session, sc } = useMe()
   const curriculum = getCurriculum()
-  const isTrainer = session?.role === "trainer"
+  const isTrainer = session?.role === "trainer" || session?.role === "admin"
 
   return (
     <Page>

@@ -8,19 +8,29 @@ import {
   BASE_CURRICULUM,
   EMPTY_OVERRIDES,
   PROGRAM,
+  STORIES,
   applyOverrides,
   type ContentOverrides,
 } from "@/domain/content"
-import type { Curriculum } from "@/domain/types"
+import type { Curriculum, Program, Story } from "@/domain/types"
 import {
   EMPTY_TRAINER_INPUTS,
+  type AttendanceMark,
+  type Candidate,
   type Cohort,
   type LabRunRecord,
+  type LiveSession,
   type ReviewRecord,
   type Session,
+  type StoryAssignment,
+  type StorySubmission,
   type TraineeProfile,
+  type Trainer,
   type TrainerInputs,
 } from "@/domain/records"
+import { applySettings, type ProgramSettings } from "@/domain/program"
+import { attendanceFor, type AttendanceSummary } from "@/domain/attendance"
+import { assignedTo, storyProgress } from "@/domain/stories"
 import type { Sitting } from "@/domain/assessment"
 import {
   apiLabOutcome,
@@ -34,7 +44,11 @@ import {
   type WeekProgress,
 } from "@/domain/scoring"
 import { MockValidationClient, type SimOutcome } from "@/domain/validation/mock"
-import type { ValidationClient } from "@/domain/validation/types"
+import type { RunReport, ValidationClient } from "@/domain/validation/types"
+import { digest, type RunDigest } from "@/domain/validation/digest"
+import { buildRequestKey } from "@/domain/validation/requestKey"
+import type { RunMode } from "@/domain/types"
+import { LIVE, LiveValidationClient, liveDigest, liveReport, type LiveConnection } from "./liveValidation"
 import { KEYS, browserStore, read, write } from "@/lib/storage"
 
 /* ------------------------------------------------------------ validation -- */
@@ -46,12 +60,87 @@ export function setSimOutcome(o: SimOutcome): void {
   write(KEYS.simOutcome, o)
 }
 
-/**
- * The validation client. Simulated until the backend exists; the backend will
- * hold each instance's credentials and proxy the guide's endpoints.
- */
+/** Simulated runs: for every instance the Workbench is not connected to. */
 export const mockValidation = new MockValidationClient(browserStore, { outcome: getSimOutcome })
-export const validation: ValidationClient = mockValidation
+
+/** Live runs: the instance named in `.env.local`, through the server-side proxy. Null when none is configured. */
+export const liveValidation: LiveValidationClient | null = LIVE ? new LiveValidationClient(LIVE) : null
+
+export function liveConnection(): LiveConnection | null {
+  return LIVE
+}
+
+const sameInstance = (a: string, b: string) => a.trim().replace(/\/+$/, "").toLowerCase() === b.trim().replace(/\/+$/, "").toLowerCase()
+
+/** True when runs on this instance go to the live API. */
+export function isConnectedInstance(instanceUrl: string | null | undefined): boolean {
+  return !!LIVE && !!instanceUrl && sameInstance(instanceUrl, LIVE.instanceUrl)
+}
+
+export type RunSource = "live" | "simulated"
+
+/** Where a new run on this instance goes. */
+export function sourceForInstance(instanceUrl: string | null | undefined): RunSource {
+  return isConnectedInstance(instanceUrl) ? "live" : "simulated"
+}
+
+/** The client that owns a run: null for a live run when this build has no live connection (its saved report still shows). */
+export function clientForRun(rec: Pick<LabRunRecord, "source">): ValidationClient | null {
+  return rec.source === "live" ? liveValidation : mockValidation
+}
+
+export function clientForInstance(instanceUrl: string | null | undefined): ValidationClient {
+  return isConnectedInstance(instanceUrl) && liveValidation ? liveValidation : mockValidation
+}
+
+/** The last known report of any run, live or simulated, without a network call. */
+export function reportFor(runId: string): RunReport | undefined {
+  return liveReport(runId) ?? mockValidation.reportSync(runId)
+}
+
+/** The last known digest of any run. */
+export function digestFor(runId: string): RunDigest | undefined {
+  const live = liveDigest(runId)
+  if (live) return live
+  const rep = mockValidation.reportSync(runId)
+  return rep ? digest(rep) : undefined
+}
+
+/**
+ * The request key for a new run. Live keys also carry this browser's install
+ * id, so after "Reset demo data" attempt 1 never recovers an old run on the
+ * shared instance; a retry of the same attempt still reuses its key.
+ */
+export function requestKeyFor(traineeId: string, labId: string, mode: RunMode, attempt: number, source: RunSource): string {
+  const key = buildRequestKey(traineeId, labId, mode, attempt)
+  if (source === "simulated") return key
+  let install = read<string>(KEYS.installId, "")
+  if (!install) {
+    install = Math.random().toString(36).slice(2, 8)
+    write(KEYS.installId, install)
+  }
+  return `${key}:${install}`
+}
+
+/* --------------------------------------------------------------- program -- */
+
+export function getProgramSettings(): Partial<ProgramSettings> | null {
+  return read<Partial<ProgramSettings> | null>(KEYS.program, null)
+}
+
+let programMemo: { settings: Partial<ProgramSettings> | null; value: Program } | null = null
+/** The program as declared, with any settings the academy admin saved laid over it. */
+export function getProgram(): Program {
+  const settings = getProgramSettings()
+  if (!programMemo || programMemo.settings !== settings) programMemo = { settings, value: applySettings(PROGRAM, settings) }
+  return programMemo.value
+}
+export function saveProgramSettings(s: ProgramSettings): void {
+  write(KEYS.program, s)
+}
+export function resetProgramSettings(): void {
+  write(KEYS.program, null)
+}
 
 /* --------------------------------------------------------------- session -- */
 
@@ -72,6 +161,28 @@ export function getCohorts(): Cohort[] {
 }
 export function getCohort(id: string): Cohort | undefined {
   return getCohorts().find((c) => c.id === id)
+}
+export function upsertCohort(c: Cohort): void {
+  const all = getCohorts()
+  write(KEYS.cohorts, all.some((x) => x.id === c.id) ? all.map((x) => (x.id === c.id ? c : x)) : [...all, c])
+}
+/** The next free cohort id, following the sn-NN pattern. */
+export function nextCohortId(): string {
+  const n = getCohorts().reduce((m, c) => Math.max(m, Number(c.id.replace(/\D/g, "")) || 0), 0) + 1
+  return `sn-${String(n).padStart(2, "0")}`
+}
+/** Cohorts a trainer is assigned to; every cohort when they are on none (e.g. a new trainer previewing). */
+export function cohortsForTrainer(name: string): Cohort[] {
+  const all = getCohorts()
+  const mine = all.filter((c) => c.trainers.includes(name))
+  return mine.length ? mine : all
+}
+
+export function getTrainers(): Trainer[] {
+  return read<Trainer[]>(KEYS.trainers, [])
+}
+export function upsertTrainer(t: Trainer): void {
+  write(KEYS.trainers, [...getTrainers().filter((x) => x.id !== t.id), t])
 }
 export function traineesOf(cohortId: string): TraineeProfile[] {
   return getTrainees().filter((t) => t.cohortId === cohortId)
@@ -204,6 +315,142 @@ export function saveSitting(s: Sitting): void {
   write(KEYS.sittings, [...getSittings().filter((x) => x.id !== s.id), s])
 }
 
+/* ---------------------------------------------------------- practicals -- */
+
+export function practicalsDone(traineeId: string): Set<string> {
+  return new Set(read<Record<string, string[]>>(KEYS.practicals, {})[traineeId] ?? [])
+}
+export function setPracticalDone(traineeId: string, practicalId: string, done: boolean): void {
+  const all = read<Record<string, string[]>>(KEYS.practicals, {})
+  const mine = new Set(all[traineeId] ?? [])
+  if (done) mine.add(practicalId)
+  else mine.delete(practicalId)
+  write(KEYS.practicals, { ...all, [traineeId]: [...mine] })
+}
+
+/* ----------------------------------------------------------- candidates -- */
+
+export function getCandidates(): Candidate[] {
+  return read<Candidate[]>(KEYS.candidates, [])
+}
+export function getCandidate(id: string): Candidate | undefined {
+  return getCandidates().find((c) => c.id === id)
+}
+export function upsertCandidate(c: Candidate): void {
+  const all = getCandidates()
+  write(KEYS.candidates, all.some((x) => x.id === c.id) ? all.map((x) => (x.id === c.id ? c : x)) : [...all, c])
+}
+
+const slugOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+
+/**
+ * Hand a selected candidate over to their cohort as a trainee. Returns the new
+ * trainee's id, or null when the candidate is not selected for a cohort.
+ */
+export function onboardCandidate(candidateId: string, now: number): string | null {
+  const c = getCandidate(candidateId)
+  if (!c || c.stage !== "selected" || !c.cohortId) return null
+  let id = `t-c-${slugOf(c.email || c.name)}`.slice(0, 40)
+  if (getTrainee(id)) id = `${id.slice(0, 34)}-${now.toString(36).slice(-5)}`
+  upsertTrainee({
+    id,
+    name: c.name,
+    email: c.email,
+    cohortId: c.cohortId,
+    instanceUrl: null,
+    instanceUser: "admin",
+    joinedAt: now,
+    seeded: false,
+  })
+  upsertCandidate({ ...c, stage: "onboarded", traineeId: id, updatedAt: now })
+  return id
+}
+
+/* -------------------------------------------------------- live sessions -- */
+
+export function getLiveSessions(cohortId?: string): LiveSession[] {
+  const all = read<LiveSession[]>(KEYS.liveSessions, [])
+  return cohortId ? all.filter((s) => s.cohortId === cohortId) : all
+}
+export function upsertLiveSession(s: LiveSession): void {
+  const all = getLiveSessions()
+  write(KEYS.liveSessions, all.some((x) => x.id === s.id) ? all.map((x) => (x.id === s.id ? s : x)) : [...all, s])
+}
+export function deleteLiveSession(id: string): void {
+  write(KEYS.liveSessions, getLiveSessions().filter((s) => s.id !== id))
+}
+/** Set (or clear, with null) the marks for some trainees on one session. */
+export function markAttendance(sessionId: string, traineeIds: string[], mark: AttendanceMark | null): void {
+  write(
+    KEYS.liveSessions,
+    getLiveSessions().map((s) => {
+      if (s.id !== sessionId) return s
+      const attendance = { ...s.attendance }
+      for (const id of traineeIds) {
+        if (mark) attendance[id] = mark
+        else delete attendance[id]
+      }
+      return { ...s, attendance }
+    }),
+  )
+}
+
+/* -------------------------------------------------------------- stories -- */
+
+export function getCustomStories(): Story[] {
+  return read<Story[]>(KEYS.customStories, [])
+}
+/** The declared library plus the stories trainers wrote. */
+export function getStoryLibrary(): Story[] {
+  return [...STORIES, ...getCustomStories()]
+}
+export function findStory(id: string): Story | undefined {
+  return getStoryLibrary().find((s) => s.id === id)
+}
+export function upsertCustomStory(s: Story): void {
+  write(KEYS.customStories, [...getCustomStories().filter((x) => x.id !== s.id), { ...s, custom: true }])
+}
+
+export function getStoryAssignments(): StoryAssignment[] {
+  return read<StoryAssignment[]>(KEYS.storyAssignments, [])
+}
+export function assignStory(a: StoryAssignment): void {
+  write(KEYS.storyAssignments, [...getStoryAssignments().filter((x) => x.id !== a.id), a])
+}
+export function unassignStory(id: string): void {
+  write(KEYS.storyAssignments, getStoryAssignments().filter((x) => x.id !== id))
+}
+
+export function getStorySubmissions(): StorySubmission[] {
+  return read<StorySubmission[]>(KEYS.storySubmissions, [])
+}
+export function submitStory(traineeId: string, storyId: string, updateSet: string, note: string, now: number): void {
+  const rec: StorySubmission = {
+    id: `ss-${traineeId}-${storyId}-${now}`,
+    traineeId,
+    storyId,
+    submittedAt: now,
+    updateSet,
+    note,
+    status: "pending",
+    score: null,
+    feedback: "",
+    reviewedAt: null,
+    reviewer: null,
+  }
+  write(KEYS.storySubmissions, [...getStorySubmissions(), rec])
+}
+export function decideStory(
+  submissionId: string,
+  decision: { status: "accepted" | "changes"; score: number | null; feedback: string; reviewer: string },
+  now: number,
+): void {
+  write(
+    KEYS.storySubmissions,
+    getStorySubmissions().map((r) => (r.id === submissionId ? { ...r, ...decision, reviewedAt: now } : r)),
+  )
+}
+
 /* --------------------------------------------------------- trainer input -- */
 
 export function getTrainerInputs(traineeId: string): TrainerInputs {
@@ -226,11 +473,12 @@ export function evidenceFor(traineeId: string, c: Curriculum): Evidence {
   for (const lab of c.weeks.flatMap((w) => w.labs)) {
     labs[lab.id] =
       lab.validation.type === "api"
-        ? apiLabOutcome(lab, runs, (id) => mockValidation.reportSync(id), PROGRAM)
+        ? apiLabOutcome(lab, runs, reportFor, getProgram())
         : trainerLabOutcome(lab, reviews)
   }
   return {
     lessonsDone: lessonsDone(traineeId),
+    practicalsDone: practicalsDone(traineeId),
     labs,
     sittings: getSittings().filter((s) => s.traineeId === traineeId),
     trainer: getTrainerInputs(traineeId),
@@ -244,6 +492,31 @@ export interface Scorecard {
   readiness: Readiness
   weeks: WeekProgress[]
   gaps: ReturnType<typeof skillGaps>
+  attendance: AttendanceSummary
+  stories: StorySummary
+}
+
+/** Client-story work: practice evidence, shown on the scorecard but not part of readiness. */
+export interface StorySummary {
+  assigned: number
+  accepted: number
+  inReview: number
+  changes: number
+  /** Mean of the latest reviewed scores; null before any review. */
+  averageScore: number | null
+}
+
+export function storySummary(traineeId: string, cohortId: string): StorySummary {
+  const subs = getStorySubmissions()
+  const progress = assignedTo(traineeId, cohortId, getStoryAssignments()).map((a) => storyProgress(traineeId, a.storyId, subs))
+  const scores = progress.map((p) => p.score).filter((x): x is number => x !== null)
+  return {
+    assigned: progress.length,
+    accepted: progress.filter((p) => p.status === "accepted").length,
+    inReview: progress.filter((p) => p.status === "in_review").length,
+    changes: progress.filter((p) => p.status === "changes").length,
+    averageScore: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
+  }
 }
 
 export function scorecardFor(traineeId: string, now: number): Scorecard | null {
@@ -256,8 +529,10 @@ export function scorecardFor(traineeId: string, now: number): Scorecard | null {
     profile,
     cohort,
     evidence,
-    readiness: readiness(c, PROGRAM, ASSESSMENTS, evidence, traineeId, cohort, now),
+    readiness: readiness(c, getProgram(), ASSESSMENTS, evidence, traineeId, cohort, now),
     weeks: c.weeks.map((w) => weekProgress(w, evidence, cohort, traineeId, ASSESSMENTS, now)),
     gaps: skillGaps(evidence, c),
+    attendance: attendanceFor(traineeId, getLiveSessions(cohort.id)),
+    stories: storySummary(traineeId, cohort.id),
   }
 }

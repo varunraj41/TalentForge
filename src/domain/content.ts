@@ -8,6 +8,7 @@ import programJson from "@/content/program.json"
 import curriculumJson from "@/content/curriculum.json"
 import assessmentsJson from "@/content/assessments.json"
 import readingsJson from "@/content/readings.json"
+import storiesJson from "@/content/stories.json"
 import type {
   Assessment,
   Curriculum,
@@ -17,6 +18,7 @@ import type {
   Reading,
   ReadingBlock,
   Resource,
+  Story,
   Week,
 } from "@/domain/types"
 
@@ -24,6 +26,8 @@ export const PROGRAM = programJson as Program
 export const BASE_CURRICULUM = curriculumJson as Curriculum
 export const ASSESSMENTS = (assessmentsJson as { assessments: Assessment[] }).assessments
 export const READINGS = (readingsJson as { readings: Reading[] }).readings
+/** The Real Story Engine's declared library. Trainers add their own on top (see `lib/workbench`). */
+export const STORIES = (storiesJson as { stories: Story[] }).stories
 
 export function findReading(lessonId: string): Reading | undefined {
   return READINGS.find((r) => r.lessonId === lessonId)

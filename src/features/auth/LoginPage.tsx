@@ -1,6 +1,6 @@
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowRight, Building2, GraduationCap, ShieldCheck, Users } from "lucide-react"
+import { ArrowRight, Building2, GraduationCap, LayoutDashboard, ShieldCheck, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -11,20 +11,21 @@ import { Eyebrow } from "@/components/Eyebrow"
 import { useAppearance } from "@/hooks/use-appearance"
 import { cn } from "@/lib/utils"
 import type { Role } from "@/domain/records"
-import { getSession, getTrainee, setSession, upsertTrainee } from "@/lib/workbench"
-import { CLIENT_ORG, CURRENT_COHORT_ID, TRAINERS, seedSampleHistory } from "@/lib/seed"
+import { getProgram, getSession, getTrainee, setSession, upsertTrainee } from "@/lib/workbench"
+import { ADMIN_NAME, CLIENT_ORG, CURRENT_COHORT_ID, TRAINERS, seedSampleHistory } from "@/lib/seed"
 import { homeFor } from "@/app/homeFor"
-import { PROGRAM } from "@/domain/content"
 
 const ROLES: { id: Role; label: string; icon: typeof Users; blurb: string }[] = [
   { id: "trainee", label: "Trainee", icon: GraduationCap, blurb: "Learn, build on your own instance, take weekly assessments." },
-  { id: "trainer", label: "Trainer", icon: Users, blurb: "Track the cohort, review labs, score communication, manage content links." },
+  { id: "trainer", label: "Trainer", icon: Users, blurb: "Track the cohort, run sessions and attendance, review labs and client stories, manage content links." },
+  { id: "admin", label: "Admin", icon: LayoutDashboard, blurb: "Run the academy: candidates and screening, cohorts and trainers, program settings." },
   { id: "client", label: "Client", icon: Building2, blurb: "See readiness scorecards for the associates being trained for you." },
 ]
 
 const DEFAULTS: Record<Role, { name: string; email: string }> = {
   trainee: { name: "Riya Sen", email: "riya.sen@trainee.example" },
   trainer: { name: TRAINERS[0], email: "neha.kapoor@hyreo.example" },
+  admin: { name: ADMIN_NAME, email: "sana.qureshi@hyreo.example" },
   client: { name: "Jordan Blake", email: "jordan.blake@northwind.example" },
 }
 
@@ -33,6 +34,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 export function LoginPage() {
   const navigate = useNavigate()
   useAppearance()
+  const PROGRAM = getProgram()
   const [role, setRole] = React.useState<Role>("trainee")
   const [name, setName] = React.useState(DEFAULTS.trainee.name)
   const [email, setEmail] = React.useState(DEFAULTS.trainee.email)
@@ -102,7 +104,7 @@ export function LoginPage() {
           <ul className="space-y-2 text-sm leading-relaxed text-primary-foreground/85">
             <li>Twelve weeks of theory, videos and curated links, from ITSM basics to HRSD.</li>
             <li>Labs on your own ServiceNow developer instance, checked by automated validation.</li>
-            <li>Weekly assessments and a scorecard that shows exactly where you stand.</li>
+            <li>Weekly assessments, live sessions and client stories, and a scorecard that shows exactly where you stand.</li>
           </ul>
         </div>
 
@@ -123,7 +125,7 @@ export function LoginPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={submit} className="space-y-4">
-              <div role="radiogroup" aria-label="Role" className="grid grid-cols-3 gap-2">
+              <div role="radiogroup" aria-label="Role" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {ROLES.map((r) => (
                   <button
                     key={r.id}

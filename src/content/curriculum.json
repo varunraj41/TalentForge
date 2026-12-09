@@ -40,6 +40,43 @@
           "minutes": 15
         }
       ],
+      "practicals": [
+        {
+          "id": "w01-p1",
+          "day": 1,
+          "title": "Find your way around",
+          "task": "Use the application navigator, favourites and history to open the Incident, Problem and Change lists. Add each list to your favourites and rename one favourite.",
+          "minutes": 25
+        },
+        {
+          "id": "w01-p2",
+          "day": 2,
+          "title": "Filter, group and save a list",
+          "task": "On the Incident list, build a filter for active P1 and P2 incidents assigned to a group, group the list by Assignment group, and save it as a personal list view.",
+          "minutes": 30
+        },
+        {
+          "id": "w01-p3",
+          "day": 3,
+          "title": "Personalise a form view",
+          "task": "Open an incident form, add Business service and Configuration item to the form for your own view, then reset it. Note the difference between personalising and configuring a form.",
+          "minutes": 25
+        },
+        {
+          "id": "w01-p4",
+          "day": 4,
+          "title": "Trace the task table",
+          "task": "Open the Tables module and find incident, problem and change_request. Write down which fields each inherits from task and one field that is unique to each.",
+          "minutes": 30
+        },
+        {
+          "id": "w01-p5",
+          "day": 5,
+          "title": "Log and close an incident",
+          "task": "Raise an incident as a caller, assign it to a group, add work notes and a customer-visible comment, then resolve and close it. Check the activity stream records every step.",
+          "minutes": 35
+        }
+      ],
       "resources": [
         {
           "id": "w01-v1",
@@ -176,6 +213,43 @@
           "minutes": 20
         }
       ],
+      "practicals": [
+        {
+          "id": "w02-p1",
+          "day": 1,
+          "title": "Users and groups",
+          "task": "Create two users and a group called Hardware Support. Add both users to the group and make one of them the group manager.",
+          "minutes": 25
+        },
+        {
+          "id": "w02-p2",
+          "day": 2,
+          "title": "Grant roles through groups",
+          "task": "Give the Hardware Support group the itil role. Impersonate one member and confirm they inherited the role, then confirm nothing was granted to the user directly.",
+          "minutes": 25
+        },
+        {
+          "id": "w02-p3",
+          "day": 3,
+          "title": "Create a custom table",
+          "task": "Create a table u_equipment with a short description, a reference to sys_user and a choice field for condition. Let the platform create the module and check it appears in the navigator.",
+          "minutes": 35
+        },
+        {
+          "id": "w02-p4",
+          "day": 4,
+          "title": "Extend the task table",
+          "task": "Create a table that extends task. Open a new record and list the fields it inherited; add one field of its own.",
+          "minutes": 30
+        },
+        {
+          "id": "w02-p5",
+          "day": 5,
+          "title": "Dictionary and form layout",
+          "task": "Make one field mandatory through its dictionary entry and set a default value on another. Arrange the form into two sections with Form Layout.",
+          "minutes": 30
+        }
+      ],
       "resources": [
         {
           "id": "w02-v1",
@@ -300,6 +374,43 @@
           "kind": "example",
           "url": "",
           "minutes": 25
+        }
+      ],
+      "practicals": [
+        {
+          "id": "w03-p1",
+          "day": 1,
+          "title": "First business rule",
+          "task": "Write a before-insert business rule on incident that sets the assignment group from the category. Test it with two categories and check the rule does not call current.update().",
+          "minutes": 35
+        },
+        {
+          "id": "w03-p2",
+          "day": 2,
+          "title": "GlideRecord practice",
+          "task": "In Scripts - Background, count the active P1 incidents with GlideAggregate, then list their numbers with GlideRecord. Use setLimit while you experiment.",
+          "minutes": 30
+        },
+        {
+          "id": "w03-p3",
+          "day": 3,
+          "title": "onChange client script",
+          "task": "Write an onChange client script that shows a field message when Impact is set to High. Then do the same thing with a UI policy and compare the two.",
+          "minutes": 30
+        },
+        {
+          "id": "w03-p4",
+          "day": 4,
+          "title": "Catalog item with variables",
+          "task": "Create a catalog item with a variable set, a select box and a reference variable. Add a catalog UI policy that shows one variable only for one choice.",
+          "minutes": 40
+        },
+        {
+          "id": "w03-p5",
+          "day": 5,
+          "title": "Flow Designer approval",
+          "task": "Build a flow triggered by your catalog item that asks the requester's manager for approval and creates a catalog task once approved.",
+          "minutes": 45
         }
       ],
       "resources": [
@@ -456,6 +567,43 @@
           "minutes": 15
         }
       ],
+      "practicals": [
+        {
+          "id": "w04-p1",
+          "day": 1,
+          "title": "Build a report",
+          "task": "Create a bar chart of open incidents by assignment group, filtered to the last 30 days, and share it with a group.",
+          "minutes": 25
+        },
+        {
+          "id": "w04-p2",
+          "day": 2,
+          "title": "Assemble a dashboard",
+          "task": "Put your report and two others (a single score and a trend) on a dashboard with a shared filter for assignment group.",
+          "minutes": 35
+        },
+        {
+          "id": "w04-p3",
+          "day": 3,
+          "title": "Define an SLA",
+          "task": "Create an SLA definition for P1 incidents with start, pause (awaiting caller) and stop conditions. Raise a test incident and watch the task SLA.",
+          "minutes": 35
+        },
+        {
+          "id": "w04-p4",
+          "day": 4,
+          "title": "Read the SLA timeline",
+          "task": "Pause and resume your test incident, then open the SLA timeline and explain where the elapsed and business elapsed time differ.",
+          "minutes": 25
+        },
+        {
+          "id": "w04-p5",
+          "day": 5,
+          "title": "Notification with an email script",
+          "task": "Create a notification that fires when a P1 is assigned, using an email script to list the incident's affected CI and caller.",
+          "minutes": 35
+        }
+      ],
       "resources": [
         {
           "id": "w04-v1",
@@ -580,6 +728,43 @@
           "kind": "example",
           "url": "",
           "minutes": 20
+        }
+      ],
+      "practicals": [
+        {
+          "id": "w05-p1",
+          "day": 1,
+          "title": "Create a scoped app",
+          "task": "Create a scoped application in Studio and add a table to it. Try to write to that table from global Scripts - Background and note what scope protection does.",
+          "minutes": 35
+        },
+        {
+          "id": "w05-p2",
+          "day": 2,
+          "title": "Script Include as a service",
+          "task": "Write a Script Include with two public methods and one private helper. Call it from a background script and from a business rule.",
+          "minutes": 40
+        },
+        {
+          "id": "w05-p3",
+          "day": 3,
+          "title": "Client-callable Script Include",
+          "task": "Make a client-callable Script Include and call it from a client script with GlideAjax and getXMLAnswer. Avoid getXMLWait.",
+          "minutes": 35
+        },
+        {
+          "id": "w05-p4",
+          "day": 4,
+          "title": "Outbound REST message",
+          "task": "Create a REST message to a public test API, add one GET method and call it from a script. Log the status code and one value from the response.",
+          "minutes": 40
+        },
+        {
+          "id": "w05-p5",
+          "day": 5,
+          "title": "Import set and transform map",
+          "task": "Load a small CSV through an import set and write a transform map with one field map script and a coalesce field.",
+          "minutes": 40
         }
       ],
       "resources": [
@@ -718,6 +903,43 @@
           "minutes": 20
         }
       ],
+      "practicals": [
+        {
+          "id": "w06-p1",
+          "day": 1,
+          "title": "Table and field ACLs",
+          "task": "Create a table read ACL and a field write ACL on your custom table. Test both by impersonating a user with and without the role.",
+          "minutes": 35
+        },
+        {
+          "id": "w06-p2",
+          "day": 2,
+          "title": "Debug a business rule",
+          "task": "Turn on session debug for business rules, trigger your rule and read the debug output. Then step through it with the script debugger.",
+          "minutes": 30
+        },
+        {
+          "id": "w06-p3",
+          "day": 3,
+          "title": "First ATF test",
+          "task": "Write an ATF test that opens a new incident form, sets fields, submits and asserts the assignment group your business rule should set.",
+          "minutes": 40
+        },
+        {
+          "id": "w06-p4",
+          "day": 4,
+          "title": "Run a test suite",
+          "task": "Group two ATF tests into a suite, run it, and read the results and screenshots for a failing step you introduce on purpose.",
+          "minutes": 30
+        },
+        {
+          "id": "w06-p5",
+          "day": 5,
+          "title": "Move an update set",
+          "task": "Capture a small change in a named update set, export it as XML, import it into a second instance (or re-import it), preview and commit it.",
+          "minutes": 40
+        }
+      ],
       "resources": [
         {
           "id": "w06-v1",
@@ -836,6 +1058,43 @@
           "kind": "example",
           "url": "",
           "minutes": 20
+        }
+      ],
+      "practicals": [
+        {
+          "id": "w07-p1",
+          "day": 1,
+          "title": "Portal page",
+          "task": "Create a Service Portal page with two containers and drop in the Simple List widget pointed at your open incidents.",
+          "minutes": 30
+        },
+        {
+          "id": "w07-p2",
+          "day": 2,
+          "title": "Your first widget",
+          "task": "Build a widget that reads data in its server script and shows it in the HTML template. Pass one option through the widget's option schema.",
+          "minutes": 40
+        },
+        {
+          "id": "w07-p3",
+          "day": 3,
+          "title": "Widget client script",
+          "task": "Add a button to your widget that calls the server with c.server.update() and refreshes the list.",
+          "minutes": 35
+        },
+        {
+          "id": "w07-p4",
+          "day": 4,
+          "title": "UI policy or client script",
+          "task": "For three requirements, decide whether a UI policy or a client script is right and build one of each. Note why for each choice.",
+          "minutes": 30
+        },
+        {
+          "id": "w07-p5",
+          "day": 5,
+          "title": "Role-aware UI action",
+          "task": "Add a form button that appears only for itil users and only when the record is active, and that adds a work note when pressed.",
+          "minutes": 30
         }
       ],
       "resources": [
@@ -964,6 +1223,43 @@
           "minutes": 20
         }
       ],
+      "practicals": [
+        {
+          "id": "w08-p1",
+          "day": 1,
+          "title": "Explore CI classes",
+          "task": "Open the CI Class Manager and follow cmdb_ci_server down to two child classes. List the identification rule for one of them.",
+          "minutes": 25
+        },
+        {
+          "id": "w08-p2",
+          "day": 2,
+          "title": "Create CIs and relationships",
+          "task": "Create an application CI, a server CI and a database CI, and relate them with Runs on and Depends on relationships.",
+          "minutes": 30
+        },
+        {
+          "id": "w08-p3",
+          "day": 3,
+          "title": "Model a service in CSDM",
+          "task": "Create a business service, a service offering and an application service, and connect your CIs to the application service.",
+          "minutes": 40
+        },
+        {
+          "id": "w08-p4",
+          "day": 4,
+          "title": "Dependency view",
+          "task": "Open the dependency view for your application service and check every relationship you created appears in the right direction.",
+          "minutes": 25
+        },
+        {
+          "id": "w08-p5",
+          "day": 5,
+          "title": "CMDB data quality",
+          "task": "Run a CMDB health check or a duplicate CI report and write down one finding and how you would fix it.",
+          "minutes": 25
+        }
+      ],
       "resources": [
         {
           "id": "w08-v1",
@@ -1080,6 +1376,43 @@
           "kind": "example",
           "url": "",
           "minutes": 15
+        }
+      ],
+      "practicals": [
+        {
+          "id": "w09-p1",
+          "day": 1,
+          "title": "Discovery schedule",
+          "task": "Read a Discovery schedule's settings and its MID Server selection. Write down what each Discovery phase (scan, classify, identify, explore) does.",
+          "minutes": 30
+        },
+        {
+          "id": "w09-p2",
+          "day": 2,
+          "title": "Patterns and probes",
+          "task": "Open one Discovery pattern and follow its steps. Note which steps collect data and which create CIs.",
+          "minutes": 30
+        },
+        {
+          "id": "w09-p3",
+          "day": 3,
+          "title": "Send a test event",
+          "task": "Create an event from a background script or the Event Management form and watch it become an alert.",
+          "minutes": 30
+        },
+        {
+          "id": "w09-p4",
+          "day": 4,
+          "title": "Alert rules",
+          "task": "Write an alert management rule that creates an incident for critical alerts on your application service CI.",
+          "minutes": 35
+        },
+        {
+          "id": "w09-p5",
+          "day": 5,
+          "title": "Discovery or Service Mapping",
+          "task": "For three client scenarios, decide whether Discovery or Service Mapping answers them, with one sentence of reasoning each.",
+          "minutes": 20
         }
       ],
       "resources": [
@@ -1208,6 +1541,43 @@
           "minutes": 20
         }
       ],
+      "practicals": [
+        {
+          "id": "w10-p1",
+          "day": 1,
+          "title": "HR service",
+          "task": "Create an HR service under an existing HR topic, with a record producer and a fulfilment template.",
+          "minutes": 35
+        },
+        {
+          "id": "w10-p2",
+          "day": 2,
+          "title": "Open and work an HR case",
+          "task": "Submit the HR service as an employee, then work the case as an HR agent through to closure.",
+          "minutes": 30
+        },
+        {
+          "id": "w10-p3",
+          "day": 3,
+          "title": "HR data protection",
+          "task": "Check which roles can read HR case data and why a normal itil user cannot. Write down the role and the ACL that enforce it.",
+          "minutes": 25
+        },
+        {
+          "id": "w10-p4",
+          "day": 4,
+          "title": "Lifecycle event",
+          "task": "Look at an onboarding lifecycle event and list its activity sets and the activities each one triggers.",
+          "minutes": 30
+        },
+        {
+          "id": "w10-p5",
+          "day": 5,
+          "title": "Employee Center content",
+          "task": "Publish a topic in Employee Center that links your HR service and a knowledge article, and view it as an employee.",
+          "minutes": 30
+        }
+      ],
       "resources": [
         {
           "id": "w10-v1",
@@ -1317,6 +1687,43 @@
           "kind": "reading",
           "url": "",
           "minutes": 20
+        }
+      ],
+      "practicals": [
+        {
+          "id": "w11-p1",
+          "day": 1,
+          "title": "Sprint planning",
+          "task": "Read your capstone backlog, estimate every story in points and agree the sprint goal with your team.",
+          "minutes": 30
+        },
+        {
+          "id": "w11-p2",
+          "day": 2,
+          "title": "Stand-up update",
+          "task": "Post a written stand-up: what you finished, what you will do next and what blocks you. Keep it to three lines.",
+          "minutes": 15
+        },
+        {
+          "id": "w11-p3",
+          "day": 3,
+          "title": "Peer code review",
+          "task": "Review a teammate's business rule or Script Include against the code review checklist and leave at least two specific comments.",
+          "minutes": 35
+        },
+        {
+          "id": "w11-p4",
+          "day": 4,
+          "title": "Fix a defect",
+          "task": "Pick a defect from the backlog, reproduce it, fix it in your update set and add a note on the root cause.",
+          "minutes": 40
+        },
+        {
+          "id": "w11-p5",
+          "day": 5,
+          "title": "Demo rehearsal",
+          "task": "Rehearse a five-minute demo of your sprint's work for a client audience: what was asked, what you built and how it was tested.",
+          "minutes": 30
         }
       ],
       "resources": [
@@ -1430,6 +1837,43 @@
           "kind": "reading",
           "url": "",
           "minutes": 30
+        }
+      ],
+      "practicals": [
+        {
+          "id": "w12-p1",
+          "day": 1,
+          "title": "Timed scripting drill",
+          "task": "In 30 minutes, write a business rule and a Script Include for a requirement your trainer gives you, without notes.",
+          "minutes": 30
+        },
+        {
+          "id": "w12-p2",
+          "day": 2,
+          "title": "Timed configuration drill",
+          "task": "In 30 minutes, build a catalog item with a variable, a UI policy and an approval flow.",
+          "minutes": 30
+        },
+        {
+          "id": "w12-p3",
+          "day": 3,
+          "title": "ACL and ATF drill",
+          "task": "Secure a table with ACLs and prove it with an ATF test, inside 40 minutes.",
+          "minutes": 40
+        },
+        {
+          "id": "w12-p4",
+          "day": 4,
+          "title": "CSA practice questions",
+          "task": "Answer a set of CSA-style practice questions and list the three topics you missed most.",
+          "minutes": 40
+        },
+        {
+          "id": "w12-p5",
+          "day": 5,
+          "title": "Final instance check",
+          "task": "Check your instance is tidy before the certification practical: no half-finished update sets, test data cleared, and your work named clearly.",
+          "minutes": 20
         }
       ],
       "resources": [

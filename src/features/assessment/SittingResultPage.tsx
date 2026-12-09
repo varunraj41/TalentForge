@@ -1,5 +1,5 @@
 import { Link, Navigate, useParams } from "react-router-dom"
-import { ArrowLeft, CheckCircle2, MinusCircle, XCircle } from "lucide-react"
+import { ArrowLeft, CheckCircle2, CircleDot, MinusCircle, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Logo } from "@/components/Logo"
@@ -10,7 +10,8 @@ import { fmtClock, fmtDateTime } from "@/lib/format"
 import { useAppearance } from "@/hooks/use-appearance"
 import { useStoreVersion } from "@/hooks/use-store"
 import { findAssessment, weekOfAssessment } from "@/domain/content"
-import { reviewSitting, scoreSitting } from "@/domain/assessment"
+import { integrityTotal, reviewSitting, scoreSitting } from "@/domain/assessment"
+import { codePoints } from "@/domain/codeGrading"
 import { getCurriculum, getSession, getSittings, getTrainee } from "@/lib/workbench"
 
 export function SittingResultPage() {
@@ -21,7 +22,7 @@ export function SittingResultPage() {
   const a = findAssessment(assessmentId)
   const s = getSittings().find((x) => x.id === sittingId && x.assessmentId === assessmentId)
   const week = a ? weekOfAssessment(getCurriculum(), a.id) : undefined
-  const isTrainer = session?.role === "trainer"
+  const isTrainer = session?.role === "trainer" || session?.role === "admin"
   if (!a || !s || !week || s.finishedAt === null) return <Navigate to={isTrainer ? "/trainer" : "/curriculum"} replace />
   if (!isTrainer && s.traineeId !== session?.userId) return <Navigate to="/home" replace />
 
@@ -31,6 +32,12 @@ export function SittingResultPage() {
     ? { to: `/trainer/trainees/${s.traineeId}`, label: `Back to ${getTrainee(s.traineeId)?.name ?? "trainee"}` }
     : { to: `/weeks/${week.id}?tab=assessment`, label: `Back to week ${week.number}` }
   const used = Math.round(((s.finishedAt ?? s.startedAt) - s.startedAt) / 1000)
+  const notes = integrityTotal(s.integrity)
+  const breakdown = [
+    s.integrity.hidden + s.integrity.blur > 0 && `left the window ${s.integrity.hidden + s.integrity.blur}×`,
+    (s.integrity.fullscreenExits ?? 0) > 0 && `left full screen ${s.integrity.fullscreenExits}×`,
+    (s.integrity.cameraOff ?? 0) > 0 && `camera off ${s.integrity.cameraOff}×`,
+  ].filter(Boolean)
 
   return (
     <div className="min-h-dvh bg-muted">
@@ -68,9 +75,9 @@ export function SittingResultPage() {
             <Stat label="Skipped" value={score.skipped} />
             <Stat label="Time used" value={fmtClock(Math.min(used, s.budgetSeconds))} hint={`of ${fmtClock(s.budgetSeconds)}`} />
             <Stat
-              label="Left the window"
-              value={s.integrity.hidden + s.integrity.blur}
-              hint={s.integrity.hidden + s.integrity.blur ? "noted for your trainer" : "never"}
+              label={a.proctoring ? "Proctoring notes" : "Left the window"}
+              value={notes}
+              hint={notes ? breakdown.join(", ") : "none"}
             />
           </div>
         </section>
@@ -84,6 +91,8 @@ export function SittingResultPage() {
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
                 ) : r.outcome === "wrong" ? (
                   <XCircle className="mt-0.5 size-4 shrink-0 text-danger" />
+                ) : r.outcome === "partial" ? (
+                  <CircleDot className="mt-0.5 size-4 shrink-0 text-warning" />
                 ) : (
                   <MinusCircle className="mt-0.5 size-4 shrink-0 text-warning" />
                 )}
@@ -91,14 +100,24 @@ export function SittingResultPage() {
                   <p className="text-sm font-medium">
                     {i + 1}. {r.question.text}
                   </p>
+                  {r.code && (
+                    <div className="mt-2 space-y-1.5">
+                      <p className="text-sm">
+                        Passed <span className="num font-semibold">{r.code.passed}</span> of {r.code.total} tests ·{" "}
+                        <span className="num">{codePoints(r.code.passed, r.code.total, r.code.question.points)}</span> of{" "}
+                        {r.code.question.points} points
+                      </p>
+                      <pre className="max-h-64 overflow-auto rounded-lg bg-muted/70 p-3 font-mono text-xs leading-5">{r.code.code}</pre>
+                    </div>
+                  )}
                   <ul className="mt-2 space-y-1">
                     {r.options.map((o) => (
                       <li
                         key={o.id}
                         className={cn(
                           "flex gap-2 rounded-md px-2 py-1 text-sm",
-                          o.id === r.question.answer && "bg-success-soft text-success",
-                          o.id === r.picked && o.id !== r.question.answer && "bg-danger-soft text-danger",
+                          "answer" in r.question && o.id === r.question.answer && "bg-success-soft text-success",
+                          o.id === r.picked && "answer" in r.question && o.id !== r.question.answer && "bg-danger-soft text-danger",
                         )}
                       >
                         <span className="num w-4 font-semibold">{o.letter}</span>

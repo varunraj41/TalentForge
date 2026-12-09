@@ -37,3 +37,24 @@ export function fmtScore(n: number | null): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`
 }
+
+/** A date input value (yyyy-mm-dd, local time) for a timestamp, and back. */
+export function toDateInput(ms: number): string {
+  const d = new Date(ms)
+  const p = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+export function fromDateInput(v: string, hour = 0, minute = 0): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null
+  const t = Date.parse(`${v}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00`)
+  return Number.isNaN(t) ? null : t
+}
+
+/** A duration in seconds, e.g. "45 s" or "1 min 56 s"; a dash when unknown. */
+export function fmtDuration(seconds: number | null): string {
+  if (seconds === null) return "—"
+  if (seconds < 60) return `${seconds} s`
+  const m = Math.floor(seconds / 60)
+  const s = seconds % 60
+  return s ? `${m} min ${s} s` : `${m} min`
+}

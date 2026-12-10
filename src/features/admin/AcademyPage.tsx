@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom"
-import { ArrowRight, Pencil, Plus, UserPlus } from "lucide-react"
+import { AlertTriangle, ArrowRight, Award, GraduationCap, Pencil, Plus, UserPlus, UsersRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EmptyNote, Page, PageHeader, Panel, PanelTitle, Stat } from "@/components/wb"
 import { cn } from "@/lib/utils"
@@ -19,6 +19,7 @@ import {
   traineesOf,
 } from "@/lib/workbench"
 import { PhaseBadge } from "./adminBits"
+import { AcademyTabs } from "@/components/SectionTabs"
 
 /** The academy at a glance: every cohort, the intake pipeline, and what needs an admin's attention. */
 export function AcademyPage() {
@@ -97,12 +98,13 @@ export function AcademyPage() {
           </>
         }
       />
+      <AcademyTabs />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="In training" value={inTraining} hint={`${plural(running.length, "running cohort")}`} className="bg-card ring-1 ring-foreground/10" />
-        <Stat label="At risk" value={atRisk} hint="in running cohorts" className={cn("bg-card ring-1 ring-foreground/10", atRisk > 0 && "text-warning")} />
-        <Stat label="Certified" value={certified} hint="all cohorts" className="bg-card ring-1 ring-foreground/10" />
-        <Stat label="In the pipeline" value={pipeline.length} hint="applied, screened or selected" className="bg-card ring-1 ring-foreground/10" />
+        <Stat icon={GraduationCap} tone="blue" label="In training" value={inTraining} hint={`${plural(running.length, "running cohort")}`} />
+        <Stat icon={AlertTriangle} tone="amber" label="At risk" value={atRisk} hint="in running cohorts" className={cn(atRisk > 0 && "text-warning")} />
+        <Stat icon={Award} tone="emerald" label="Certified" value={certified} hint="all cohorts" />
+        <Stat icon={UsersRound} tone="violet" label="In the pipeline" value={pipeline.length} hint="applied, screened or selected" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.9fr_1fr]">
@@ -134,7 +136,7 @@ export function AcademyPage() {
                       </td>
                       <td className="px-2 py-2">
                         <PhaseBadge phase={phase} />
-                        <div className="mt-1 text-[11px] text-muted-foreground">from {fmtDate(Date.parse(`${c.startDate}T00:00:00`))}</div>
+                        <div className="mt-1 text-xs text-muted-foreground">from {fmtDate(Date.parse(`${c.startDate}T00:00:00`))}</div>
                       </td>
                       <td className="num px-2 py-2">
                         {phase.kind === "planned" ? (
@@ -146,11 +148,11 @@ export function AcademyPage() {
                             {trainees.length}/{c.seats}
                           </span>
                         )}
-                        <div className="text-[11px] text-muted-foreground">{c.seats} seats</div>
+                        <div className="text-xs text-muted-foreground">{c.seats} seats</div>
                       </td>
                       <td className="num px-2 py-2">
                         {readiness ?? "—"}
-                        {atRisk > 0 && <div className="text-[11px] text-warning">{atRisk} at risk</div>}
+                        {atRisk > 0 && <div className="text-xs text-warning">{atRisk} at risk</div>}
                       </td>
                       <td className={cn("num px-2 py-2", attendance !== null && attendance < program.attendanceTarget && "text-warning")}>
                         {attendance === null ? "—" : `${attendance}%`}

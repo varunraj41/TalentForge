@@ -1,7 +1,33 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/outfit";
+
+/* ---------------------------------------------------------------------------
+   Inter, latin subsets only: the product's one text face. A learning platform
+   is read for hours at a time, so the face is chosen for long-form legibility
+   at small sizes, and its tabular figures line up scores without a mono font.
+--------------------------------------------------------------------------- */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
 
 /* ---------------------------------------------------------------------------
    JetBrains Mono, latin subsets only.
@@ -52,17 +78,37 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Hyreo ServiceNow Workbench — design tokens.
+   Hyreo TalentForge — design tokens.
    Light is the default; dark is opt-in via [data-theme="dark"] on <html> so a
    trainee's choice wins over the OS, and the OS preference applies only when
    no choice has been stored.
 --------------------------------------------------------------------------- */
 @theme {
-  /* --font-sans and --font-heading come from the preset (Outfit Variable),
-     declared in the @theme inline block below. --font-mono stays ours:
-     .num and every score column depend on tabular figures. */
+  /* --font-sans is Inter (declared in the @theme inline block below);
+     --font-mono is for code, run ids and request keys only. */
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace,
     "SFMono-Regular", monospace;
+
+  /* The type scale. Body text is 15px and nothing in the product is smaller
+     than 13px: trainees read here for hours, on laptops and projectors. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+
+  /* Brand, from the TalentForge logo: the navy of "hyreo" and "Talent", the
+     cyan of "Forge", and the blue-to-violet of the mark. The same in both
+     themes; they paint brand surfaces (the sidebar, the Today banner), never
+     body text on the page background. */
+  --color-brand-navy: #0b1736;
+  --color-brand-ink: #13285c;
+  --color-brand-cyan: #13b9f3;
+  --color-brand-blue: #1d4ed8;
+  --color-brand-violet: #4f1de8;
 }
 
 :root {
@@ -125,21 +171,22 @@
 
   --chart-5: oklch(0.275 0.011 216.9);
 
-  --sidebar: oklch(0.987 0.002 197.1);
+  /* The sidebar is brand navy in every theme. */
+  --sidebar: #0b1736;
 
-  --sidebar-foreground: oklch(0.148 0.004 228.8);
+  --sidebar-foreground: oklch(0.97 0.008 250);
 
-  --sidebar-primary: oklch(0.218 0.008 223.9);
+  --sidebar-primary: #13b9f3;
 
-  --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
+  --sidebar-primary-foreground: #0b1736;
 
-  --sidebar-accent: oklch(0.963 0.002 197.1);
+  --sidebar-accent: oklch(1 0 0 / 9%);
 
-  --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
+  --sidebar-accent-foreground: oklch(1 0 0);
 
-  --sidebar-border: oklch(0.925 0.005 214.3);
+  --sidebar-border: oklch(1 0 0 / 9%);
 
-  --sidebar-ring: oklch(0.723 0.014 214.4);
+  --sidebar-ring: #13b9f3;
 }
 
 :root[data-theme="dark"],
@@ -169,14 +216,14 @@
   --chart-3: oklch(0.45 0.017 213.2);
   --chart-4: oklch(0.378 0.015 216);
   --chart-5: oklch(0.275 0.011 216.9);
-  --sidebar: oklch(0.218 0.008 223.9);
-  --sidebar-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-accent: oklch(0.275 0.011 216.9);
-  --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.56 0.021 213.5);
+  --sidebar: #0b1736;
+  --sidebar-foreground: oklch(0.97 0.008 250);
+  --sidebar-primary: #13b9f3;
+  --sidebar-primary-foreground: #0b1736;
+  --sidebar-accent: oklch(1 0 0 / 9%);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: #13b9f3;
 
   /* Product status tokens, re-tuned to the preset's cool neutral dark and
      measured against their own -soft chips for WCAG AA. */
@@ -217,14 +264,14 @@
     --chart-3: oklch(0.45 0.017 213.2);
     --chart-4: oklch(0.378 0.015 216);
     --chart-5: oklch(0.275 0.011 216.9);
-    --sidebar: oklch(0.218 0.008 223.9);
-    --sidebar-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-accent: oklch(0.275 0.011 216.9);
-    --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.56 0.021 213.5);
+    --sidebar: #0b1736;
+    --sidebar-foreground: oklch(0.97 0.008 250);
+    --sidebar-primary: #13b9f3;
+    --sidebar-primary-foreground: #0b1736;
+    --sidebar-accent: oklch(1 0 0 / 9%);
+    --sidebar-accent-foreground: oklch(1 0 0);
+    --sidebar-border: oklch(1 0 0 / 9%);
+    --sidebar-ring: #13b9f3;
 
     /* Product status tokens, re-tuned to the preset's cool neutral dark and
        measured against their own -soft chips for WCAG AA. */
@@ -361,7 +408,7 @@
   --color-danger-soft: var(--danger-soft);
   --radius-card: var(--radius);
   --font-heading: var(--font-sans);
-  --font-sans: 'Outfit Variable', sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -406,16 +453,20 @@
     -webkit-font-smoothing: antialiased;
     @apply bg-background text-foreground;
   }
-  /* Every number in this product is scanned in columns, never read as prose. */
-  .num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
+  body {
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
   }
-  /* The uppercase tracked eyebrow used above every card and section. */
+  /* Numbers are scanned in columns: tabular figures, in the text face. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum", "cv11";
+  }
+  /* The small label above a page title or a section. */
   .eyebrow {
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted-foreground);
   }

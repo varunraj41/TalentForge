@@ -99,18 +99,18 @@ export function ScoreTrend({ points, height = 200, onPick }: { points: TrendPoin
             {[0, 50, 100].map((g) => (
               <g key={g}>
                 <line x1={pad.left} x2={pad.left + w} y1={y(g)} y2={y(g)} className="stroke-foreground/10" strokeWidth={1} />
-                <text x={pad.left - 6} y={y(g)} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[10px]">
+                <text x={pad.left - 6} y={y(g)} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-xs">
                   {g}
                 </text>
               </g>
             ))}
             {n > 0 && (
               <>
-                <text x={x(0)} y={height - 6} textAnchor={n === 1 ? "middle" : "start"} className="fill-muted-foreground text-[10px]">
+                <text x={x(0)} y={height - 6} textAnchor={n === 1 ? "middle" : "start"} className="fill-muted-foreground text-xs">
                   {points[0].label}
                 </text>
                 {n > 1 && (
-                  <text x={x(n - 1)} y={height - 6} textAnchor="end" className="fill-muted-foreground text-[10px]">
+                  <text x={x(n - 1)} y={height - 6} textAnchor="end" className="fill-muted-foreground text-xs">
                     {points[n - 1].label}
                   </text>
                 )}
@@ -138,7 +138,7 @@ export function ScoreTrend({ points, height = 200, onPick }: { points: TrendPoin
               </g>
             ))}
             {ends.map((e) => (
-              <text key={e.s.key} x={x(e.i) + 10} y={e.ly} dy="0.32em" className="fill-foreground text-[11px]">
+              <text key={e.s.key} x={x(e.i) + 10} y={e.ly} dy="0.32em" className="fill-foreground text-xs">
                 {e.s.name} <tspan className="num font-semibold">{e.v}</tspan>
               </text>
             ))}
@@ -266,7 +266,7 @@ export function RankedBars({ items, unit }: { items: RankedItem[]; unit: (n: num
               <div className="h-full rounded-full" style={{ width: `${(it.value / max) * 100}%`, background: "var(--series-1)" }} />
             </div>
           </div>
-          {it.sub && <div className="text-[11px] text-muted-foreground">{it.sub}</div>}
+          {it.sub && <div className="text-xs text-muted-foreground">{it.sub}</div>}
         </li>
       ))}
     </ol>

@@ -29,6 +29,7 @@ import {
 } from "@/lib/workbench"
 import { RankedBars } from "./charts"
 import { RunTable } from "./MyValidationPage"
+import { CohortTabs } from "@/components/SectionTabs"
 
 const DAY = 86_400_000
 
@@ -96,6 +97,7 @@ export function TrainerValidationPage() {
           </NativeSelect>
         }
       />
+      <CohortTabs />
 
       <ConnectionPanel />
 
@@ -119,7 +121,7 @@ export function TrainerValidationPage() {
           ) : (
             <div className="-mx-2 overflow-x-auto">
               <table className="w-full min-w-160 text-sm">
-                <thead className="text-left text-[11px] text-muted-foreground">
+                <thead className="text-left text-xs text-muted-foreground">
                   <tr className="border-b">
                     <th className="px-2 py-1.5 font-medium">Trainee</th>
                     {apiLabs.map(({ lab, week: w }) => (
@@ -153,7 +155,7 @@ export function TrainerValidationPage() {
               </table>
             </div>
           )}
-          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <li className="flex items-center gap-1">
               <CheckCircle2 className="size-3.5 text-success" /> Passed (score)
             </li>
@@ -267,7 +269,7 @@ function ConnectionPanel() {
   return (
     <Panel>
       <PanelTitle
-        hint="The Training Validation API on the connected instance, through the Workbench's server-side proxy"
+        hint="The Training Validation API on the connected instance, through TalentForge's server-side proxy"
         action={
           <div className="flex gap-2">
             <Button asChild size="sm" variant="outline">
@@ -335,7 +337,7 @@ function InstanceRuns({ now }: { now: number }) {
   return (
     <Panel>
       <PanelTitle
-        hint="Every recent run on the connected instance, including runs started outside the Workbench (for example from its own dashboard)."
+        hint="Every recent run on the connected instance, including runs started outside TalentForge (for example from its own dashboard)."
         action={
           <Button size="sm" variant="outline" onClick={load} disabled={loading}>
             {loading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />} {runs ? "Refresh" : "Load runs"}
@@ -383,7 +385,7 @@ function InstanceRuns({ now }: { now: number }) {
                 <th className="px-2 py-1.5 font-medium">Outcome</th>
                 <th className="px-2 py-1.5 text-right font-medium">Functional</th>
                 <th className="px-2 py-1.5 text-right font-medium">Quality</th>
-                <th className="px-2 py-1.5 font-medium">In the Workbench</th>
+                <th className="px-2 py-1.5 font-medium">In TalentForge</th>
                 <th className="px-2 py-1.5" />
               </tr>
             </thead>

@@ -203,7 +203,7 @@ export function ReaderPage() {
                 <Link to={lessonHref(week.id, prev)}>
                   <ArrowLeft className="size-4" />
                   <span className="text-left">
-                    <span className="block text-[11px] text-muted-foreground">Previous</span>
+                    <span className="block text-xs text-muted-foreground">Previous</span>
                     {prev.title}
                   </span>
                 </Link>
@@ -220,7 +220,7 @@ export function ReaderPage() {
               <Button asChild variant="ghost">
                 <Link to={lessonHref(week.id, next)}>
                   <span className="text-right">
-                    <span className="block text-[11px] text-muted-foreground">Next</span>
+                    <span className="block text-xs text-muted-foreground">Next</span>
                     {next.title}
                   </span>
                   <ArrowRight className="size-4" />
@@ -240,7 +240,7 @@ export function ReaderPage() {
           <aside className="hidden lg:block">
             <div className="sticky top-4 space-y-5">
               <div>
-                <div className="mb-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
+                <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
                   <span>Reading progress</span>
                   <span className="num">{progress}%</span>
                 </div>
@@ -249,7 +249,7 @@ export function ReaderPage() {
                 </div>
               </div>
               <nav aria-label="On this page">
-                <h2 className="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">On this page</h2>
+                <h2 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">On this page</h2>
                 <ol className="space-y-0.5 border-l">
                   {[...reading.sections.map((s) => ({ id: s.id, label: s.heading })), { id: "takeaways", label: "Key takeaways" }, { id: "self-check", label: "Check your understanding" }].map(
                     (s) => (
@@ -272,7 +272,7 @@ export function ReaderPage() {
                 </ol>
               </nav>
               <div>
-                <h2 className="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Key terms</h2>
+                <h2 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Key terms</h2>
                 <dl className="space-y-2.5">
                   {reading.keyTerms.map((k) => (
                     <div key={k.term} className="rounded-lg bg-card p-2.5 ring-1 ring-foreground/10">

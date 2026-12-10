@@ -56,5 +56,5 @@ const MARK_TONE: Record<AttendanceMark, string> = {
 
 export function MarkChip({ mark }: { mark: AttendanceMark | undefined }) {
   if (!mark) return <span className="text-xs text-muted-foreground">Not marked</span>
-  return <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium capitalize", MARK_TONE[mark])}>{mark}</span>
+  return <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium capitalize", MARK_TONE[mark])}>{mark}</span>
 }

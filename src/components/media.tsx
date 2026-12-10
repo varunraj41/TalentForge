@@ -47,7 +47,7 @@ export function MediaThumb({
         <div className="grid size-full place-items-center bg-linear-to-br from-primary/20 via-primary/10 to-primary/5">
           <div className="flex flex-col items-center gap-1 text-primary/70">
             <Icon className={compact ? "size-5" : "size-8"} />
-            {!compact && media && <span className="text-[11px] font-medium">{PROVIDER_LABEL[media.provider]}</span>}
+            {!compact && media && <span className="text-xs font-medium">{PROVIDER_LABEL[media.provider]}</span>}
           </div>
         </div>
       )}
@@ -64,15 +64,15 @@ export function MediaThumb({
         </span>
       )}
       {minutes && !compact && (
-        <span className="num absolute right-2 bottom-2 rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-medium text-white">
+        <span className="num absolute right-2 bottom-2 rounded bg-black/75 px-1.5 py-0.5 text-xs font-medium text-white">
           {minutes} min
         </span>
       )}
       {done && (
-        <span className="absolute top-2 left-2 rounded bg-success px-1.5 py-0.5 text-[10px] font-semibold text-white">Done</span>
+        <span className="absolute top-2 left-2 rounded bg-success px-1.5 py-0.5 text-xs font-semibold text-white">Done</span>
       )}
       {!url && !compact && (
-        <span className="absolute inset-x-0 bottom-0 bg-black/60 px-2 py-1 text-[11px] text-white">Link not added yet</span>
+        <span className="absolute inset-x-0 bottom-0 bg-black/60 px-2 py-1 text-xs text-white">Link not added yet</span>
       )}
     </div>
   )

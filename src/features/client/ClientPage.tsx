@@ -61,7 +61,7 @@ export function ClientPage() {
                   </div>
                   <ul className="mt-3 space-y-1.5">
                     {c.readiness.areas.map((a) => (
-                      <li key={a.area.id} className="grid grid-cols-[1fr_5rem_1.5rem] items-center gap-2 text-[11px]">
+                      <li key={a.area.id} className="grid grid-cols-[1fr_5rem_1.5rem] items-center gap-2 text-xs">
                         <span className="truncate text-muted-foreground">{a.area.label}</span>
                         <ScoreBar value={a.score} label={a.area.label} />
                         <span className="num text-right">{a.score ?? "—"}</span>
@@ -112,7 +112,7 @@ export function ClientPage() {
                           <ScoreBar value={c.readiness.composite} mark={PROGRAM.certification.passMark} label={`${c.profile.name} readiness`} />
                           <span className="num w-7 text-right font-semibold">{c.readiness.composite ?? "—"}</span>
                         </div>
-                        <div className="text-[11px] text-muted-foreground">evidence for {c.readiness.coverage}% of the framework</div>
+                        <div className="text-xs text-muted-foreground">evidence for {c.readiness.coverage}% of the framework</div>
                       </td>
                       <td className="py-2.5">
                         <ReadinessBadge status={c.readiness.status} />

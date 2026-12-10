@@ -8,6 +8,10 @@ export function fmtDate(ms: number): string {
 export function fmtDateShort(ms: number): string {
   return DATE_SHORT.format(new Date(ms))
 }
+/** A time of day, 24-hour: "14:00". */
+export function fmtTime(ms: number): string {
+  return TIME.format(new Date(ms))
+}
 export function fmtDateTime(ms: number): string {
   const d = new Date(ms)
   return `${DATE_SHORT.format(d)}, ${TIME.format(d)}`

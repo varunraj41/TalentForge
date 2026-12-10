@@ -23,6 +23,7 @@ import {
 } from "@/lib/workbench"
 import { StoryReview } from "./StoryReview"
 import { StoryMeta } from "./storyBits"
+import { ReviewTabs } from "@/components/SectionTabs"
 
 const VIEWS = [
   { id: "review", label: "To review" },
@@ -57,6 +58,7 @@ export function TrainerStoriesPage() {
           </Button>
         }
       />
+      <ReviewTabs />
       <div role="tablist" aria-label="Stories" className="flex w-fit gap-1 rounded-lg bg-card p-1 ring-1 ring-foreground/10">
         {VIEWS.map((v) => (
           <button

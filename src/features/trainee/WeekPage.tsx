@@ -3,6 +3,7 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router-dom"
 import {
   ArrowRight,
   BookOpen,
+  CalendarDays,
   Code2,
   GraduationCap,
   CheckCircle2,
@@ -17,18 +18,26 @@ import {
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { EmptyNote, LabStatusBadge, Page, PageHeader, Panel, PanelTitle, Stat } from "@/components/wb"
 import { cn } from "@/lib/utils"
-import { fmtClock, fmtDate, fmtDateTime, plural } from "@/lib/format"
-import { findAssessment, findReading, findWeek, lessonHasContent, lessonHref, readingMinutes, watchItems } from "@/domain/content"
+import { fmtClock, fmtDate, fmtDateShort, fmtDateTime, plural } from "@/lib/format"
+import { findAssessment, findReading, findWeek, lessonHasContent, lessonHref, readingMinutes, standInFor, watchItems } from "@/domain/content"
 import { DocCover } from "@/components/reading"
 import { InlinePlayer } from "./InlinePlayer"
 import { MediaThumb } from "@/components/media"
 import { assessmentGate, type WeekProgress } from "@/domain/scoring"
 import { budgetSeconds, canStart, finishedSittings, scoreSitting } from "@/domain/assessment"
 import { isCodeQuestion, type Assessment, type Lab, type Resource, type Week } from "@/domain/types"
-import { getCurriculum, getSittings, setLessonDone, setPracticalDone } from "@/lib/workbench"
+import { getCurriculum, getLiveSessions, getProgram, getSittings, setLessonDone } from "@/lib/workbench"
 import type { Scorecard } from "@/lib/workbench"
+import { planWeek, trainingDayAt, type DayPlan } from "@/domain/schedule"
+import { DayTasks } from "@/features/today/DayTasks"
+import type { TaskTarget } from "@/features/today/tasks"
+import { WeekBoard } from "@/features/today/WeekBoard"
+import { dayProgress } from "@/features/today/status"
+import { PracticeItem } from "@/features/today/PracticeItem"
+import { previewCohort } from "@/features/today/previewCohort"
 import { useMe } from "./useMe"
 import { NextStep, WeekSteps, type WeekStep } from "./WeekSteps"
 
@@ -48,30 +57,30 @@ function weekSteps(week: Week, wp: WeekProgress | undefined, assessment: Assessm
     wp
       ? {
           id: "learn",
-          label: "Learn",
+          label: "Lessons",
           status: wp.lessonsDone === lessons ? "All lessons done" : `${wp.lessonsDone} of ${plural(lessons, "lesson")} done`,
           state: wp.lessonsDone === lessons ? "done" : "todo",
           progress: pct(wp.lessonsDone, lessons),
         }
-      : { id: "learn", label: "Learn", status: plural(lessons, "lesson"), state: "todo" },
+      : { id: "learn", label: "Lessons", status: plural(lessons, "lesson"), state: "todo" },
     {
       id: "explore",
-      label: "Further learning",
+      label: "Additional resources",
       status: week.resources.length ? `${plural(week.resources.length, "resource")} to go deeper` : "Nothing extra this week",
       state: "optional",
     },
     wp
       ? {
           id: "practice",
-          label: "Daily practice",
+          label: "Practice exercises",
           status:
             wp.practicalsDone === wp.practicalsTotal
-              ? "All practicals done"
-              : `${wp.practicalsDone} of ${plural(wp.practicalsTotal, "practical")} done`,
+              ? "All exercises validated"
+              : `${wp.practicalsDone} of ${plural(wp.practicalsTotal, "exercise")} validated`,
           state: wp.practicalsDone === wp.practicalsTotal ? "done" : "todo",
           progress: pct(wp.practicalsDone, wp.practicalsTotal),
         }
-      : { id: "practice", label: "Daily practice", status: plural(week.practicals.length, "practical"), state: "todo" },
+      : { id: "practice", label: "Practice exercises", status: plural(week.practicals.length, "exercise"), state: "todo" },
     wp
       ? {
           id: "labs",
@@ -104,9 +113,9 @@ function assessmentStep(a: Assessment, wp: WeekProgress | undefined): WeekStep<T
 
 function practiceDetail(week: Week, wp: WeekProgress | undefined): string {
   const total = week.practicals.length
-  if (!wp) return `${plural(total, "short task")}, one for each working day.`
+  if (!wp) return `${plural(total, "short exercise")}, one for each working day, each validated on the instance.`
   const left = total - wp.practicalsDone
-  return left === 0 ? "All of this week's practicals are done." : `${plural(left, "short task")} left, one for each working day.`
+  return left === 0 ? "All of this week's exercises are validated." : `${plural(left, "exercise")} left to validate, one for each working day.`
 }
 
 function labsDetail(week: Week, wp: WeekProgress | undefined): string {
@@ -116,35 +125,83 @@ function labsDetail(week: Week, wp: WeekProgress | undefined): string {
   return left === 0 ? "All labs complete. Review your runs any time." : `${plural(left, "lab")} left to complete on your developer instance.`
 }
 
+const RANGE_END = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" })
+const DAY_LONG = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" })
+
 export function WeekPage() {
   const { weekId = "" } = useParams()
   const [params, setParams] = useSearchParams()
-  const { session, sc } = useMe()
+  const { session, sc, now } = useMe()
   const stepsRef = React.useRef<HTMLDivElement>(null)
+  const [weekOpen, setWeekOpen] = React.useState(false)
+  // Arriving with a section named (from Home's plan, or back from a lesson or
+  // lab): show that section, and the exercise asked for, not the page's top.
+  const arrival = React.useRef(params.has("tab") ? (params.get("item") ?? "") : null)
+  React.useEffect(() => {
+    const target = arrival.current
+    if (target === null) return
+    // A frame later: the shell scrolls to the top on navigation, after this effect.
+    const raf = requestAnimationFrame(() => {
+      const el = (target && document.getElementById(`practical-${target}`)) || stepsRef.current
+      el?.scrollIntoView({ block: "start" })
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [])
   const week = findWeek(getCurriculum(), weekId)
   if (!week) return <Navigate to="/curriculum" replace />
 
+  const program = getProgram()
   const isTrainer = session?.role === "trainer" || session?.role === "admin"
   const wp = sc?.weeks.find((w) => w.week.id === week.id)
   const assessment = week.assessmentId ? findAssessment(week.assessmentId) : undefined
   const steps = weekSteps(week, wp, assessment)
   const tab = (steps.some((t) => t.id === params.get("tab")) ? params.get("tab") : "learn") as TabId
   const playId = params.get("play")
-  const setPlay = (id: string | null) => setParams(id ? { tab, play: id } : { tab }, { replace: true })
+  // Merge into the query rather than replace it, so the chosen day survives a change of section.
+  const update = (next: Record<string, string | null>) => {
+    const p = new URLSearchParams(params)
+    for (const [k, v] of Object.entries(next)) {
+      if (v === null) p.delete(k)
+      else p.set(k, v)
+    }
+    setParams(p, { replace: true })
+  }
+  const setPlay = (id: string | null) => update({ tab, play: id })
   const playing = playId ? watchItems(week).find((i) => i.id === playId) : undefined
+
+  const cohort = sc?.cohort ?? previewCohort(session, now)
+  const days = cohort ? planWeek(week, cohort, program.timetable, getLiveSessions(cohort.id)) : []
+  // The day the page leads with: today when it falls in this week; otherwise
+  // the first day with work left, else the first day.
+  const today = cohort ? trainingDayAt(cohort, getCurriculum().weeks.length, program.timetable, now) : null
+  const todayHere = today && !today.upcoming && today.weekNumber === week.number ? today.day : null
+  const unfinished = sc ? days.find((d) => dayProgress(d, sc).done < dayProgress(d, sc).total)?.day : undefined
+  const focus = days.length ? days[(todayHere ?? unfinished ?? 1) - 1] : undefined
+  const focusProgress = focus && sc ? dayProgress(focus, sc) : null
+  const dates = days.length ? `${fmtDateShort(days[0].date)} – ${RANGE_END.format(new Date(days[days.length - 1].date))}` : ""
 
   // From the foot of a section: switch, then bring the path back into view so
   // the new section starts at its top rather than wherever the old one ended.
   const goTo = (id: TabId) => {
-    setParams({ tab: id }, { replace: true })
+    update({ tab: id, play: null, item: null })
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
     stepsRef.current?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" })
+  }
+  // A task from the day row or the week schedule: its section, with the
+  // exercise opened or the video playing, scrolled into view once it renders.
+  const openHere = (t: TaskTarget) => {
+    update({ tab: t.tab, play: t.play ?? null, item: t.item ?? null })
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    requestAnimationFrame(() => {
+      const el = (t.item && document.getElementById(`practical-${t.item}`)) || stepsRef.current
+      el?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" })
+    })
   }
 
   if (wp && !wp.open) {
     return (
       <Page>
-        <PageHeader back={{ to: "/curriculum", label: "Curriculum" }} eyebrow={`Week ${week.number}`} title={week.title} />
+        <PageHeader back={{ to: "/curriculum", label: "Learning plan" }} eyebrow={`Week ${week.number}${dates ? ` · ${dates}` : ""}`} title={week.title} />
         <Panel className="flex items-center gap-3">
           <Lock className="size-5 text-muted-foreground" />
           <p className="text-sm">This week opens on {fmtDate(wp.opensAt)}. Finish the current week in the meantime.</p>
@@ -156,16 +213,65 @@ export function WeekPage() {
   return (
     <Page>
       <PageHeader
-        back={{ to: "/curriculum", label: "Curriculum" }}
-        eyebrow={`Week ${week.number}${isTrainer ? " · trainer preview" : ""}`}
+        back={{ to: "/curriculum", label: "Learning plan" }}
+        eyebrow={`Week ${week.number}${dates ? ` · ${dates}` : ""}${isTrainer ? " · trainer preview" : ""}`}
         title={week.title}
         description={week.summary}
         actions={wp && <Badge variant={wp.complete ? "success" : "secondary"}>{wp.complete ? "Week complete" : `${wp.percent}% done`}</Badge>}
       />
 
-      <Panel>
-        <PanelTitle>By the end of this week you can</PanelTitle>
-        <ul className="grid gap-1.5 sm:grid-cols-2">
+      {focus && (
+        <section aria-labelledby="day-tasks" className="space-y-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="day-tasks" className="text-lg font-semibold tracking-tight">
+                {focus.day === todayHere ? "Today's tasks" : `Day ${focus.day} tasks`}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {DAY_LONG.format(new Date(focus.date))} · day {focus.day} of {days.length}
+                {focusProgress && focusProgress.total > 0 && ` · ${focusProgress.done} of ${focusProgress.total} done`}
+              </p>
+            </div>
+            <Dialog open={weekOpen} onOpenChange={setWeekOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline">
+                  <CalendarDays className="size-4" /> Full week schedule
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-6xl">
+                <DialogHeader>
+                  <DialogTitle className="text-lg font-semibold">Week {week.number} schedule</DialogTitle>
+                  <DialogDescription>
+                    {isTrainer && cohort ? `As scheduled for ${cohort.name}` : dates} · each day's lesson, practice, lab and live session, in order
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="@container">
+                  <WeekBoard
+                    days={days}
+                    week={week}
+                    sc={sc}
+                    now={now}
+                    onOpenHere={(t) => {
+                      setWeekOpen(false)
+                      openHere(t)
+                    }}
+                  />
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+          <DayTasks plan={focus} week={week} sc={sc} now={now} onOpenHere={openHere} />
+        </section>
+      )}
+
+      <details className="group rounded-xl bg-card ring-1 ring-foreground/10 [&_summary::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer items-center gap-2 px-5 py-3 text-sm font-semibold">
+          <CheckCircle2 className="size-4 text-primary" />
+          Learning outcomes
+          <span className="font-normal text-muted-foreground">· {plural(week.objectives.length, "outcome")}</span>
+          <ArrowRight className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-90" />
+        </summary>
+        <ul className="grid gap-1.5 px-5 pb-4 sm:grid-cols-2">
           {week.objectives.map((o) => (
             <li key={o} className="flex items-start gap-2 text-sm">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -173,54 +279,59 @@ export function WeekPage() {
             </li>
           ))}
         </ul>
-      </Panel>
+      </details>
 
-      <div ref={stepsRef} className="scroll-mt-4">
-        <WeekSteps steps={steps} current={tab} onSelect={(id) => setParams({ tab: id }, { replace: true })} showNext={!!wp && !isTrainer} />
-      </div>
+      {/* A container, so the materials lay out by the room they have, not the screen. */}
+      <div className="@container space-y-5">
+        <div ref={stepsRef} className="scroll-mt-4 space-y-3">
+          <h2 className="text-lg font-semibold tracking-tight">Course materials</h2>
+          <WeekSteps steps={steps} current={tab} onSelect={(id) => update({ tab: id, play: null, item: null })} showNext={!!wp && !isTrainer} />
+        </div>
 
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`step-${tab}`} className="space-y-5">
-        {(tab === "learn" || tab === "explore") && playing && (tab === "learn") === !!playing.lesson && (
-          <InlinePlayer
-            item={playing}
-            watchHref={`/weeks/${week.id}/watch/${playing.id}`}
-            done={playing.lesson ? (sc?.evidence.lessonsDone.has(playing.lesson.id) ?? false) : false}
-            onDone={
-              session && !isTrainer && playing.lesson
-                ? (d) => setLessonDone(session.userId, playing.lesson!.id, d)
-                : undefined
-            }
-            onClose={() => setPlay(null)}
-            isTrainer={isTrainer}
-          />
-        )}
-        {tab === "learn" && <LearnTab week={week} sc={sc} traineeId={session?.userId} isTrainer={isTrainer} playId={playId} onPlay={setPlay} />}
-        {tab === "explore" && <ResourcesTab week={week} playId={playId} onPlay={setPlay} />}
-        {tab === "practice" && <PracticeTab week={week} sc={sc} traineeId={session?.userId} isTrainer={isTrainer} />}
-        {tab === "labs" && <LabsTab labs={week.labs} sc={sc} isTrainer={isTrainer} />}
-        {tab === "assessment" && week.assessmentId && <AssessmentTab week={week} wp={wp} traineeId={session?.userId} isTrainer={isTrainer} />}
+        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`step-${tab}`} className="space-y-5">
+          {(tab === "learn" || tab === "explore") && playing && (tab === "learn") === !!playing.lesson && (
+            <InlinePlayer
+              item={playing}
+              standIn={playing.lesson ? standInFor(week, playing.lesson) : undefined}
+              watchHref={`/weeks/${week.id}/watch/${playing.id}`}
+              done={playing.lesson ? (sc?.evidence.lessonsDone.has(playing.lesson.id) ?? false) : false}
+              onDone={
+                session && !isTrainer && playing.lesson
+                  ? (d) => setLessonDone(session.userId, playing.lesson!.id, d)
+                  : undefined
+              }
+              onClose={() => setPlay(null)}
+              isTrainer={isTrainer}
+            />
+          )}
+          {tab === "learn" && <LearnTab week={week} sc={sc} traineeId={session?.userId} isTrainer={isTrainer} playId={playId} onPlay={setPlay} />}
+          {tab === "explore" && <ResourcesTab week={week} playId={playId} onPlay={setPlay} />}
+          {tab === "practice" && <PracticeTab week={week} sc={sc} days={days} focusId={params.get("item")} />}
+          {tab === "labs" && <LabsTab labs={week.labs} sc={sc} isTrainer={isTrainer} />}
+          {tab === "assessment" && week.assessmentId && <AssessmentTab week={week} wp={wp} traineeId={session?.userId} isTrainer={isTrainer} />}
 
-        {tab === "learn" && (
-          <NextStep
-            label="Daily practice"
-            detail={practiceDetail(week, wp)}
-            onGo={() => goTo("practice")}
-            secondary={week.resources.length ? { label: "Browse further learning", onGo: () => goTo("explore") } : undefined}
-          />
-        )}
-        {tab === "explore" && <NextStep label="Daily practice" detail={practiceDetail(week, wp)} onGo={() => goTo("practice")} />}
-        {tab === "practice" && <NextStep label="Labs" detail={labsDetail(week, wp)} onGo={() => goTo("labs")} />}
-        {tab === "labs" && assessment && (
-          <NextStep
-            label="Assessment"
-            detail={
-              wp && !assessmentGate(wp).open
-                ? assessmentGate(wp).reason
-                : `${assessment.questions.length} questions, timed. Pass mark ${assessment.passMark}%.`
-            }
-            onGo={() => goTo("assessment")}
-          />
-        )}
+          {tab === "learn" && (
+            <NextStep
+              label="Practice exercises"
+              detail={practiceDetail(week, wp)}
+              onGo={() => goTo("practice")}
+              secondary={week.resources.length ? { label: "Additional resources", onGo: () => goTo("explore") } : undefined}
+            />
+          )}
+          {tab === "explore" && <NextStep label="Practice exercises" detail={practiceDetail(week, wp)} onGo={() => goTo("practice")} />}
+          {tab === "practice" && <NextStep label="Labs" detail={labsDetail(week, wp)} onGo={() => goTo("labs")} />}
+          {tab === "labs" && assessment && (
+            <NextStep
+              label="Assessment"
+              detail={
+                wp && !assessmentGate(wp).open
+                  ? assessmentGate(wp).reason
+                  : `${assessment.questions.length} questions, timed. Pass mark ${assessment.passMark}%.`
+              }
+              onGo={() => goTo("assessment")}
+            />
+          )}
+        </div>
       </div>
     </Page>
   )
@@ -254,7 +365,7 @@ function LearnTab({
   onPlay: (id: string) => void
 }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid gap-4 @lg:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
       {week.lessons.map((l) => {
         const done = sc?.evidence.lessonsDone.has(l.id) ?? false
         const k = KIND[l.kind]
@@ -270,7 +381,7 @@ function LearnTab({
               <button type="button" onClick={() => onPlay(l.id)} className="group block p-2 pb-0 text-left" aria-label={`Play ${l.title}`}>
                 <PlayingOverlay on={playing}>
                   <MediaThumb
-                    url={l.url}
+                    url={l.url || standInFor(week, l)?.url || ""}
                     thumbnail={l.thumbnail}
                     kind={l.kind}
                     minutes={l.minutes}
@@ -305,9 +416,9 @@ function LearnTab({
                   <k.icon className="size-3" />
                   {k.label}
                 </Badge>
-                {reading && <span className="text-[11px] text-muted-foreground">{reading.sections.length} sections</span>}
+                {reading && <span className="text-xs text-muted-foreground">{reading.sections.length} sections</span>}
                 {!lessonHasContent(l) && !reading && isTrainer && (
-                  <Link to="/trainer/content" className="text-[11px] text-primary hover:underline">
+                  <Link to="/trainer/content" className="text-xs text-primary hover:underline">
                     Add link
                   </Link>
                 )}
@@ -339,7 +450,7 @@ function ResourcesTab({ week, playId, onPlay }: { week: Week; playId: string | n
       {videos.length > 0 && (
         <Panel>
           <PanelTitle hint="Hand-picked public videos. Click one to play it here.">Videos</PanelTitle>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-4 @lg:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
             {videos.map((r) => (
               <li key={r.id}>
                 <button type="button" onClick={() => onPlay(r.id)} className="group block w-full text-left" aria-label={`Play ${r.title}`}>
@@ -409,8 +520,8 @@ function ResourceCards({ items }: { items: Resource[] }) {
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-sm leading-snug font-medium group-hover:underline">{r.title}</span>
                 {r.description && <span className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{r.description}</span>}
-                <span className="mt-auto flex items-center gap-1.5 pt-2 text-[11px] text-muted-foreground">
-                  <Badge variant="outline" className="text-[10px]">
+                <span className="mt-auto flex items-center gap-1.5 pt-2 text-xs text-muted-foreground">
+                  <Badge variant="outline" className="text-xs">
                     {r.source}
                   </Badge>
                   <span className="truncate">{host}</span>
@@ -431,7 +542,7 @@ function PlayingOverlay({ on, children }: { on: boolean; children: React.ReactNo
     <div className="relative">
       {children}
       {on && (
-        <span className="absolute top-2 right-2 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
+        <span className="absolute top-2 right-2 rounded bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">
           Now playing
         </span>
       )}
@@ -441,43 +552,43 @@ function PlayingOverlay({ on, children }: { on: boolean; children: React.ReactNo
 
 /* ------------------------------------------------------------- practice -- */
 
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
-
-/** One short task per working day, done on the trainee's own instance and ticked off here. */
-function PracticeTab({ week, sc, traineeId, isTrainer }: { week: Week; sc: Scorecard | null; traineeId?: string; isTrainer: boolean }) {
-  if (!week.practicals.length) return <EmptyNote>No daily practicals this week.</EmptyNote>
+/**
+ * One exercise per working day, done on the trainee's own instance and
+ * validated here. The exercise named in the link (`focusId`) starts open.
+ */
+function PracticeTab({ week, sc, days, focusId }: { week: Week; sc: Scorecard | null; days: DayPlan[]; focusId: string | null }) {
+  if (!week.practicals.length) return <EmptyNote>No practice exercises this week.</EmptyNote>
   return (
-    <ol className="grid gap-3 md:grid-cols-2">
-      {week.practicals.map((p) => {
-        const done = sc?.evidence.practicalsDone.has(p.id) ?? false
-        return (
-          <li key={p.id} className={cn("flex flex-col rounded-xl bg-card p-4 ring-1 ring-foreground/10", done && "bg-success-soft/40")}>
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span className="font-medium tracking-wide uppercase">
-                Day {p.day} · {DAY_NAMES[p.day - 1] ?? ""}
-              </span>
-              <span className="num">~{p.minutes} min</span>
-            </div>
-            <h3 className="mt-1.5 text-sm font-semibold">{p.title}</h3>
-            <p className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">{p.task}</p>
-            {traineeId && !isTrainer && (
-              <label className="mt-3 flex cursor-pointer items-center gap-2 self-start text-xs">
-                <Checkbox checked={done} onCheckedChange={(v) => setPracticalDone(traineeId, p.id, v === true)} />
-                {done ? "Done" : "Mark as done"}
-              </label>
-            )}
-          </li>
-        )
-      })}
+    <ol className="space-y-3">
+      {week.practicals.map((p) => (
+        <li
+          key={p.id}
+          id={`practical-${p.id}`}
+          className={cn("scroll-mt-4 rounded-xl bg-card p-4 ring-1 ring-foreground/10", p.id === focusId && "ring-2 ring-primary")}
+        >
+          <div className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            Day {p.day}
+            {days[p.day - 1] && ` · ${DAY_LABEL.format(new Date(days[p.day - 1].date))}`}
+          </div>
+          <PracticeItem
+            practical={p}
+            profile={sc?.profile ?? null}
+            done={sc?.evidence.practicalsDone.has(p.id) ?? false}
+            defaultOpen={p.id === focusId}
+          />
+        </li>
+      ))}
     </ol>
   )
 }
+
+const DAY_LABEL = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "short" })
 
 /* ----------------------------------------------------------------- labs -- */
 
 function LabsTab({ labs, sc, isTrainer }: { labs: Lab[]; sc: Scorecard | null; isTrainer: boolean }) {
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid gap-3 @xl:grid-cols-2">
       {labs.map((lab) => {
         const o = sc?.evidence.labs[lab.id]
         const body = (
@@ -548,7 +659,7 @@ function AssessmentTab({
   const active = traineeId ? all.find((s) => s.assessmentId === a.id && s.traineeId === traineeId && s.finishedAt === null) : undefined
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+    <div className="grid gap-4 @3xl:grid-cols-[1.5fr_1fr]">
       <Panel>
         <PanelTitle hint="Timed, one question at a time, no going back.">{a.title}</PanelTitle>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

@@ -1,6 +1,6 @@
 {
-  "name": "Hyreo ServiceNow Workbench",
-  "tagline": "Hyreo Talent Cloud for ServiceNow",
+  "name": "Hyreo TalentForge",
+  "tagline": "ServiceNow Talent Development Platform",
   "areas": [
     {
       "id": "scripting",
@@ -72,5 +72,15 @@
       "max": 15
     },
     "recruitmentBufferPercent": 15
+  },
+  "timetable": {
+    "workingDays": 5,
+    "blocks": [
+      { "kind": "learning", "start": "09:00", "minutes": 120, "title": "Self-paced learning" },
+      { "kind": "lab", "start": "11:00", "minutes": 120, "title": "Hands-on lab" },
+      { "kind": "break", "start": "13:00", "minutes": 60, "title": "Lunch break" },
+      { "kind": "live", "start": "14:00", "minutes": 120, "title": "Live session" },
+      { "kind": "assessment", "start": "16:15", "minutes": 45, "title": "Weekly assessment", "days": [5] }
+    ]
   }
 }

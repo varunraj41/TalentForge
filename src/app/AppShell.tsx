@@ -1,11 +1,11 @@
 /**
- * The signed-in chrome: a full-width bar over a
- * left navigation rail, with the routes rendered into an inset panel that is
- * the scroll container.
+ * The signed-in chrome: the brand-navy navigation rail down the left, and
+ * beside it a slim bar (the date and where you are; the account menu) over the
+ * page, which is the scroll container.
  */
 import * as React from "react"
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom"
-import { ChevronsUpDown, FlaskConical, LogOut, Trash2 } from "lucide-react"
+import { Outlet, useLocation, useNavigate } from "react-router-dom"
+import { CalendarDays, ChevronsUpDown, LogOut, Trash2 } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,22 +24,24 @@ import {
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Logo } from "@/components/Logo"
 import { AppRail } from "@/components/AppRail"
+import { SidebarJourney } from "@/components/SidebarJourney"
 import { AppearanceControls } from "@/components/AppearanceControls"
 import { useAppearance } from "@/hooks/use-appearance"
 import { useSidebarState } from "@/hooks/use-sidebar-state"
-import { useStoreVersion } from "@/hooks/use-store"
+import { useNow, useStoreVersion } from "@/hooks/use-store"
 import { clearData } from "@/lib/storage"
-import { getProgram, getSession, signOut } from "@/lib/workbench"
+import { getCohort, getSession, getTrainee, signOut } from "@/lib/workbench"
 import { homeFor } from "./homeFor"
 
 
 const ROLE_LABEL = { admin: "Academy admin", trainee: "Trainee", trainer: "Trainer", client: "Client" } as const
+const WORKSPACE = { admin: "Academy administration", trainee: "", trainer: "Trainer workspace", client: "Hiring client" } as const
+const HEADER_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
 
 export function AppShell() {
   useStoreVersion()
-  const PROGRAM = getProgram()
+  const now = useNow(60_000)
   const location = useLocation()
   const navigate = useNavigate()
   const { theme, accent, setTheme, setAccent } = useAppearance()
@@ -66,20 +68,38 @@ export function AppShell() {
     .map((p) => p[0]?.toUpperCase())
     .join("")
 
+  const role = session?.role ?? "trainee"
+  // Where you are: a trainee's cohort, or the staff workspace.
+  const trainee = role === "trainee" && session ? getTrainee(session.userId) : undefined
+  const where = trainee ? (getCohort(trainee.cohortId)?.name ?? "") : WORKSPACE[role]
+
   return (
-    <div className="flex h-dvh flex-col bg-card">
-      <header className="z-40 flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4">
-        <Link to={homeFor(session?.role)} className="flex shrink-0 items-center gap-2.5">
-          <Logo className="size-7" />
-          <span className="font-semibold tracking-tight">{PROGRAM.name}</span>
-          <span className="hidden text-sm text-muted-foreground md:inline">{PROGRAM.tagline}</span>
-        </Link>
+    <div className="flex h-dvh bg-muted">
+      <AppRail
+        role={role}
+        expanded={expanded}
+        onToggle={toggleSidebar}
+        home={homeFor(session?.role)}
+        footer={role === "trainee" && session ? <SidebarJourney traineeId={session.userId} /> : undefined}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+      <header className="z-40 flex h-16 shrink-0 items-center gap-3 border-b bg-card px-4 md:px-6">
+        <div className="flex min-w-0 items-center gap-3 text-sm">
+          <span className="hidden items-center gap-2 font-medium sm:inline-flex">
+            <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
+              <CalendarDays className="size-4" />
+            </span>
+            {HEADER_DATE.format(new Date(now))}
+          </span>
+          {where && (
+            <>
+              <span aria-hidden className="hidden h-5 w-px bg-border sm:block" />
+              <span className="truncate text-muted-foreground">{where}</span>
+            </>
+          )}
+        </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <Badge variant="outline" className="hidden gap-1 sm:inline-flex" title="No backend yet: data stays in this browser and validation runs are simulated">
-            <FlaskConical className="size-3" />
-            Demo build
-          </Badge>
           {session && <Badge variant="secondary">{ROLE_LABEL[session.role]}</Badge>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -87,7 +107,7 @@ export function AppShell() {
                 className="flex items-center gap-2 rounded-full p-1 pr-2 text-left transition-colors hover:bg-muted"
                 aria-label="Account"
               >
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-cyan to-brand-blue text-xs font-semibold text-white">
                   {initials || "?"}
                 </span>
                 <span className="hidden min-w-0 lg:block">
@@ -130,7 +150,7 @@ export function AppShell() {
               <DialogHeader>
                 <DialogTitle>Reset demo data?</DialogTitle>
                 <DialogDescription>
-                  This clears everything this browser has stored for the Workbench: progress, validation runs,
+                  This clears everything this browser has stored for TalentForge: progress, validation runs,
                   assessments, reviews, scorecards and content links. Theme and layout choices are kept. It cannot be
                   undone.
                 </DialogDescription>
@@ -148,14 +168,9 @@ export function AppShell() {
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <AppRail role={session?.role ?? "trainee"} expanded={expanded} onToggle={toggleSidebar} />
-        <main
-          ref={scrollRef}
-          className="relative min-h-0 min-w-0 flex-1 overflow-auto rounded-tl-xl border-t border-l bg-muted"
-        >
-          <Outlet />
-        </main>
+      <main ref={scrollRef} className="relative min-h-0 min-w-0 flex-1 overflow-auto">
+        <Outlet />
+      </main>
       </div>
     </div>
   )

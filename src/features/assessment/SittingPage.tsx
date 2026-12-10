@@ -584,7 +584,7 @@ function ProctorLayer({ proctor, policy }: { proctor: Proctor; policy: Proctorin
       {proctor.stream && (
         <div className="fixed right-4 bottom-4 z-40 overflow-hidden rounded-lg shadow-lg ring-1 ring-foreground/10">
           <SelfView stream={proctor.stream} className="h-[90px] w-[120px] rounded-none" />
-          <span className="absolute top-1 left-1 rounded bg-black/60 px-1 text-[10px] text-white">Live · not recorded</span>
+          <span className="absolute top-1 left-1 rounded bg-black/60 px-1 text-xs text-white">Live · not recorded</span>
         </div>
       )}
       {(needCamera || needFullscreen) && (

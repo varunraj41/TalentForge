@@ -230,7 +230,7 @@ function NumberField({
         />
         {suffix && <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs text-muted-foreground">{suffix}</span>}
       </div>
-      <p className={cn("text-[11px]", changed ? "text-warning" : "text-muted-foreground")}>
+      <p className={cn("text-xs", changed ? "text-warning" : "text-muted-foreground")}>
         Declared: {declared}
         {suffix}
       </p>

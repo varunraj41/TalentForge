@@ -78,7 +78,7 @@ export function StoryPage() {
                     {s.note && <p className="mt-1 text-xs text-muted-foreground">“{s.note}”</p>}
                     {s.feedback && (
                       <p className="mt-2 rounded-md bg-muted/60 px-2.5 py-1.5 text-sm">
-                        <span className="block text-[11px] text-muted-foreground">
+                        <span className="block text-xs text-muted-foreground">
                           {s.reviewer} · {s.reviewedAt ? fmtAgo(s.reviewedAt, now) : ""}
                         </span>
                         {s.feedback}

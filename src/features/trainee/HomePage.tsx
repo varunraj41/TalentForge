@@ -1,244 +1,419 @@
-import { Link } from "react-router-dom"
-import { ArrowRight, BookOpen, CheckCircle2, ClipboardList, Dumbbell, FlaskConical, Lock, PlayCircle } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { ProgressRing } from "@/components/ProgressRing"
-import { Eyebrow } from "@/components/Eyebrow"
+import type { ReactNode } from "react"
+import { Link, useSearchParams } from "react-router-dom"
 import {
-  EmptyNote,
-  LabStatusBadge,
-  Page,
-  Panel,
-  PanelTitle,
-  ReadinessBadge,
-  RunStateBadge,
-  ScoreBar,
-} from "@/components/wb"
+  ArrowRight,
+  Award,
+  BadgeCheck,
+  CheckCircle2,
+  Flag,
+  MessagesSquare,
+  PlayCircle,
+  Target,
+  UserCheck,
+  Users,
+  Video,
+  type LucideIcon,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { IconChip, Page, Panel, PanelTitle, ReadinessBadge, ScoreBar, type ChipTone } from "@/components/wb"
+import { ProgressRing } from "@/components/ProgressRing"
 import { cn } from "@/lib/utils"
-import { fmtAgo, fmtDateShort, plural } from "@/lib/format"
-import { currentWeekNumber } from "@/domain/scoring"
-import { getLiveSessions, getProgram, labRuns, reportFor } from "@/lib/workbench"
-import { upcomingSessions } from "@/domain/attendance"
-import { KindIcon, SessionWhen } from "@/features/sessions/sessionBits"
+import { fmtTime as clock, plural } from "@/lib/format"
+import { planWeek, trainingDayAt, type DayPlan, type PlanBlock, type PlanItem } from "@/domain/schedule"
+import type { Week } from "@/domain/types"
+import { lessonHref, practiceHref } from "@/domain/content"
+import { getCurriculum, getLiveSessions, getProgram, type Scorecard } from "@/lib/workbench"
 import { InstanceCard } from "@/features/lab/InstanceCard"
+import { DaySchedule } from "@/features/today/DaySchedule"
+import { WeekStrip } from "@/features/today/WeekStrip"
+import { dayProgress, itemDone } from "@/features/today/status"
 import { useMe } from "./useMe"
-import { nextUp } from "./nextUp"
 
-const KIND_ICON = { lesson: PlayCircle, practice: Dumbbell, lab: FlaskConical, assessment: ClipboardList }
+const LONG_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long" })
+const WEEKDAY_SHORT = new Intl.DateTimeFormat("en-GB", { weekday: "short" })
 
+function greeting(now: number): string {
+  const h = new Date(now).getHours()
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"
+}
+
+/**
+ * Today: what the trainee does today, hour by hour, and where they stand
+ * overall. The landing page after sign-in.
+ */
 export function HomePage() {
-  const PROGRAM = getProgram()
+  const program = getProgram()
   const { sc, now } = useMe()
+  const [params, setParams] = useSearchParams()
   if (!sc) return null
-  const { profile, cohort, readiness: r, weeks } = sc
-  const weekNo = Math.max(1, currentWeekNumber(cohort, weeks.length, now))
-  const thisWeek = weeks.find((w) => w.week.number === weekNo) ?? weeks[0]
-  const next = nextUp(sc)
-  const NextIcon = next ? KIND_ICON[next.kind] : CheckCircle2
+  const { profile, cohort, weeks } = sc
+  const first = profile.name.split(" ")[0]
+  const today = trainingDayAt(cohort, weeks.length, program.timetable, now)
 
-  const recent = labRuns(profile.id)
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, 4)
-    .map((rec) => ({ rec, rep: reportFor(rec.runId) }))
-  const soon = upcomingSessions(getLiveSessions(cohort.id), now).slice(0, 3)
-  const labTitle = (id: string) => weeks.flatMap((w) => w.week.labs).find((l) => l.id === id)?.title ?? id
+  if (!today) return <ProgramComplete sc={sc} first={first} now={now} />
+
+  const week = getCurriculum().weeks.find((w) => w.number === today.weekNumber)!
+  const wp = weeks.find((w) => w.week.number === today.weekNumber)!
+  const days = planWeek(week, cohort, program.timetable, getLiveSessions(cohort.id))
+  const asked = Number(params.get("day"))
+  const selected = asked >= 1 && asked <= days.length ? asked : today.day
+  const plan = days[selected - 1]
+  const isToday = !today.upcoming && selected === today.day
+  const completedWeeks = weeks.filter((w) => w.complete).length
+
+  const next = nextUp(plan, sc)
+  const progress = dayProgress(plan, sc)
 
   return (
     <Page>
-      <div className="grid gap-4 lg:grid-cols-[1.9fr_1fr]">
-        <section className="relative overflow-hidden rounded-xl bg-primary p-6 text-primary-foreground">
-          <div aria-hidden className="absolute -top-20 -right-16 size-72 rounded-full bg-primary-foreground/10 blur-3xl" />
-          <div className="relative flex flex-wrap items-start justify-between gap-6">
-            <div className="min-w-0 space-y-1.5">
-              <Eyebrow className="text-primary-foreground/70">
-                Week {weekNo} of {weeks.length} · {cohort.name}
-              </Eyebrow>
-              <h1 className="text-2xl font-semibold tracking-tight">Hi {profile.name.split(" ")[0]}, this week: {thisWeek.week.title}</h1>
-              <p className="max-w-xl text-sm text-primary-foreground/85">{thisWeek.week.summary}</p>
-            </div>
-            <ProgressRing value={thisWeek.percent} label={`Week ${weekNo} progress`} className="text-primary-foreground" />
-          </div>
-          <div className="relative mt-5 flex flex-wrap items-center gap-3 rounded-xl bg-primary-foreground/12 p-3.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-foreground/15">
-              <NextIcon className="size-4.5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs text-primary-foreground/75">
-                {next ? `Up next · week ${next.weekNumber} ${next.kind}` : "All caught up"}
-              </div>
-              <div className="truncate text-sm font-medium">
-                {next ? next.title : "Nothing open right now. Next week opens soon."}
-              </div>
-            </div>
-            {next && (
-              <Button asChild variant="secondary" size="sm">
-                <Link to={next.to}>
-                  Continue
-                  <ArrowRight className="size-3.5" />
-                </Link>
-              </Button>
-            )}
-          </div>
-        </section>
+      <Hero
+        first={first}
+        cohortName={cohort.name}
+        now={now}
+        week={week}
+        weekPercent={wp.percent}
+        next={next}
+        progress={progress}
+        isToday={isToday}
+        line={
+          today.upcoming ? (
+            <>No training today. Your next training day is {WEEKDAY.format(new Date(today.date))}, week {week.number}.</>
+          ) : (
+            <>
+              Week {week.number} of {weeks.length} · {week.title} · day {today.day} of {program.timetable.workingDays}
+            </>
+          )
+        }
+        dayLabel={today.upcoming ? `Starts ${WEEKDAY.format(new Date(today.date))}` : `Day ${today.day} of ${program.timetable.workingDays}`}
+      />
 
-        <Panel className="flex flex-col">
-          <PanelTitle hint="Weighted across the five certification areas" action={<ReadinessBadge status={r.status} />}>
-            Readiness
-          </PanelTitle>
-          <div className="flex items-end gap-2">
-            <span className="num text-4xl leading-none font-semibold">{r.composite ?? "—"}</span>
-            <span className="pb-1 text-sm text-muted-foreground">/ 100</span>
-          </div>
-          <ScoreBar className="mt-3" value={r.composite} mark={PROGRAM.certification.passMark} label="Readiness" />
-          <p className="mt-2 text-xs text-muted-foreground">
-            Based on {r.coverage}% of the framework so far · certification mark {PROGRAM.certification.passMark}
-          </p>
-          <Button asChild variant="outline" size="sm" className="mt-auto self-start">
-            <Link to="/scorecard">
-              Open my scorecard
-              <ArrowRight className="size-3.5" />
-            </Link>
-          </Button>
-        </Panel>
-      </div>
+      <Overview sc={sc} completedWeeks={completedWeeks} />
 
-      <div className="grid gap-4 lg:grid-cols-[1.9fr_1fr]">
-        <Panel>
-          <PanelTitle
-            hint={`${plural(thisWeek.lessonsDone, "lesson")} of ${thisWeek.lessonsTotal} done · ${thisWeek.labsDone} of ${thisWeek.labsTotal} labs complete`}
-            action={
-              <Button asChild size="sm" variant="ghost">
-                <Link to={`/weeks/${thisWeek.week.id}`}>
-                  Open week
-                  <ArrowRight className="size-3.5" />
-                </Link>
-              </Button>
-            }
-          >
-            This week
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <Panel className="space-y-4">
+          <PanelTitle hint={LONG_DATE.format(new Date(plan.date))}>
+            {isToday ? "Today's plan" : `${WEEKDAY.format(new Date(plan.date))}'s plan`}
           </PanelTitle>
-          <ul className="divide-y">
-            <li className="flex items-center gap-3 py-2.5">
-              <BookOpen className="size-4 text-muted-foreground" />
-              <span className="flex-1 text-sm">Lessons</span>
-              <span className="num text-sm text-muted-foreground">
-                {thisWeek.lessonsDone}/{thisWeek.lessonsTotal}
-              </span>
-            </li>
-            {thisWeek.practicalsTotal > 0 && (
-              <li className="flex items-center gap-3 py-2.5">
-                <Dumbbell className="size-4 text-muted-foreground" />
-                <Link to={`/weeks/${thisWeek.week.id}?tab=practice`} className="flex-1 text-sm hover:underline">
-                  Daily practice
-                </Link>
-                <span className="num text-sm text-muted-foreground">
-                  {thisWeek.practicalsDone}/{thisWeek.practicalsTotal}
-                </span>
-              </li>
-            )}
-            {thisWeek.week.labs.map((lab) => (
-              <li key={lab.id} className="flex items-center gap-3 py-2.5">
-                <FlaskConical className="size-4 text-muted-foreground" />
-                <Link to={`/labs/${lab.id}`} className="flex-1 text-sm hover:underline">
-                  {lab.title}
-                </Link>
-                <LabStatusBadge status={sc.evidence.labs[lab.id].status} />
-              </li>
-            ))}
-            {thisWeek.assessment && (
-              <li className="flex items-center gap-3 py-2.5">
-                <ClipboardList className="size-4 text-muted-foreground" />
-                <Link to={`/weeks/${thisWeek.week.id}?tab=assessment`} className="flex-1 text-sm hover:underline">
-                  Weekly assessment
-                </Link>
-                <span className="num text-sm text-muted-foreground">
-                  {thisWeek.assessment.best ? `${thisWeek.assessment.best.percent}%` : "Not taken"}
-                </span>
-              </li>
-            )}
-          </ul>
+          <WeekStrip
+            days={days}
+            selected={selected}
+            today={today.upcoming ? null : today.date}
+            onSelect={(d) => setParams(d === today.day ? {} : { day: String(d) }, { replace: true })}
+            progress={(d) => dayProgress(d, sc)}
+            now={now}
+          />
+          <DaySchedule plan={plan} week={week} sc={sc} now={now} />
         </Panel>
 
-        <div className="space-y-4">
+        <aside className="space-y-4">
+          <UpcomingSessions cohortId={cohort.id} now={now} />
           <InstanceCard profile={profile} compact />
-          <Panel>
-            <PanelTitle
-              action={
-                <Button asChild size="sm" variant="ghost">
-                  <Link to="/schedule">
-                    Schedule
-                    <ArrowRight className="size-3.5" />
-                  </Link>
-                </Button>
-              }
-            >
-              Live sessions
-            </PanelTitle>
-            {soon.length === 0 ? (
-              <EmptyNote>Nothing scheduled yet.</EmptyNote>
+          <StoriesCard sc={sc} />
+        </aside>
+      </div>
+    </Page>
+  )
+}
+
+const NEXT_LABEL: Record<PlanItem["type"], string> = {
+  lesson: "Lesson",
+  practical: "Practice exercise",
+  lab: "Lab",
+  assessment: "Assessment",
+  session: "Live session",
+  revision: "Revision",
+}
+
+interface Next {
+  item: PlanItem
+  block: PlanBlock
+}
+
+/** The first piece of the day's work that is not done yet, in timetable order. */
+function nextUp(plan: DayPlan, sc: Scorecard): Next | undefined {
+  return plan.blocks
+    .flatMap((b) => b.items.map((item) => ({ item, block: b })))
+    .find(({ item }) => item.type !== "session" && item.type !== "revision" && itemDone(item, sc) === false)
+}
+
+function nextTitle(item: PlanItem): string {
+  return item.type === "lesson" ? item.lesson.title : item.type === "practical" ? item.practical.title : item.type === "lab" ? item.lab.title : "Weekly assessment"
+}
+
+/** Where the next piece of work is done. */
+function nextHref(item: PlanItem, week: Week): string {
+  switch (item.type) {
+    case "lesson":
+      return lessonHref(week.id, item.lesson)
+    case "practical":
+      return practiceHref(week.id, item.practical.id)
+    case "lab":
+      return `/labs/${item.lab.id}`
+    case "assessment":
+      return `/weeks/${week.id}?tab=assessment`
+    default:
+      return `/weeks/${week.id}`
+  }
+}
+
+/**
+ * The welcome banner, in brand navy: who and where, the next piece of work as
+ * the main action, and the week's progress as a ring.
+ */
+function Hero({
+  first,
+  cohortName,
+  now,
+  week,
+  weekPercent,
+  next,
+  progress,
+  isToday,
+  line,
+  dayLabel,
+}: {
+  first: string
+  cohortName: string
+  now: number
+  week: Week
+  weekPercent: number
+  next: Next | undefined
+  progress: { done: number; total: number }
+  isToday: boolean
+  line: ReactNode
+  dayLabel: string
+}) {
+  return (
+    <section className="relative overflow-hidden rounded-2xl bg-brand-navy text-white shadow-sm">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_8%,rgb(19_185_243/0.38),transparent_42%),radial-gradient(circle_at_62%_120%,rgb(79_29_232/0.45),transparent_48%)]"
+      />
+      <div className="relative grid gap-6 p-6 md:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+        <div className="min-w-0 space-y-3">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-medium ring-1 ring-white/15">
+            <Users className="size-4 text-brand-cyan" />
+            {cohortName}
+          </div>
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
+            {greeting(now)}, {first}
+          </h1>
+          <p className="text-white/75 md:text-lg">{line}</p>
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            {next ? (
+              <Button asChild size="lg" className="bg-white text-brand-navy shadow-sm hover:bg-white/90">
+                <Link to={nextHref(next.item, week)}>
+                  <PlayCircle className="size-4" />
+                  Continue: {nextTitle(next.item)}
+                </Link>
+              </Button>
             ) : (
-              <ul className="space-y-2.5">
-                {soon.map((s) => (
-                  <li key={s.id} className="flex items-center gap-2.5">
-                    <KindIcon kind={s.kind} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm">{s.title}</div>
-                      <SessionWhen s={s} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <span className="inline-flex h-10 items-center gap-2 rounded-lg bg-success/20 px-3.5 text-sm font-medium text-white ring-1 ring-success/40">
+                <CheckCircle2 className="size-4" />
+                {isToday ? "Today's work is done" : "This day's work is done"}
+              </span>
             )}
-          </Panel>
-          <Panel>
-            <PanelTitle>Recent validations</PanelTitle>
-            {recent.length === 0 ? (
-              <EmptyNote>No validation runs yet.</EmptyNote>
-            ) : (
-              <ul className="space-y-2.5">
-                {recent.map(({ rec, rep }) => (
-                  <li key={rec.runId} className="flex items-center gap-2 text-sm">
-                    <Link to={`/labs/${rec.labId}`} className="min-w-0 flex-1 truncate hover:underline">
-                      {labTitle(rec.labId)}
-                    </Link>
-                    <span className="text-xs text-muted-foreground">{fmtAgo(rec.createdAt, now)}</span>
-                    {rep && <RunStateBadge state={rep.state} />}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
+            <Button asChild size="lg" variant="ghost" className="text-white hover:bg-white/10 hover:text-white">
+              <Link to={`/weeks/${week.id}`}>
+                Open week {week.number} <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          </div>
+          {next && (
+            <p className="text-sm text-white/60">
+              Up next at {clock(next.block.startsAt)} · {NEXT_LABEL[next.item.type]} · {next.block.title}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-5 rounded-xl bg-white/[0.07] p-4 pr-6 ring-1 ring-white/10">
+          <ProgressRing
+            value={weekPercent}
+            label={`Week ${week.number} progress`}
+            size={104}
+            stroke={9}
+            className="text-brand-cyan"
+            figureClassName="text-2xl text-white"
+          />
+          <div className="space-y-1">
+            <div className="text-sm text-white/65">Week {week.number} progress</div>
+            <div className="num text-lg font-semibold">
+              {progress.done} of {progress.total} done {isToday ? "today" : "that day"}
+            </div>
+            <div className="text-sm text-white/65">{dayLabel}</div>
+          </div>
         </div>
       </div>
+    </section>
+  )
+}
 
-      <Panel>
-        <PanelTitle hint="A new week opens every seven days">Your 12 weeks</PanelTitle>
-        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-          {weeks.map((wp) => (
-            <li key={wp.week.id}>
-              <Link
-                to={`/weeks/${wp.week.id}`}
-                className={cn(
-                  "block h-full rounded-lg border p-2.5 transition-colors hover:bg-muted",
-                  wp.week.number === weekNo && "border-primary",
-                  !wp.open && "opacity-60",
-                )}
-              >
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span>Week {wp.week.number}</span>
-                  {!wp.open ? (
-                    <Lock className="size-3" />
-                  ) : wp.complete ? (
-                    <CheckCircle2 className="size-3.5 text-success" />
-                  ) : (
-                    <span className="num">{wp.percent}%</span>
-                  )}
+function Overview({ sc, completedWeeks }: { sc: Scorecard; completedWeeks: number }) {
+  const program = getProgram()
+  const r = sc.readiness
+  const rate = sc.attendance.rate
+  // Daily exercises and labs only count once their checks pass.
+  const validated = sc.weeks.reduce((n, w) => n + w.practicalsDone + w.labsDone, 0)
+  const validatable = sc.weeks.reduce((n, w) => n + w.practicalsTotal + w.labsTotal, 0)
+  return (
+    <section aria-label="Overall status" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Tile icon={Flag} tone="blue" label="Weeks completed" value={`${completedWeeks}`} unit={`of ${sc.weeks.length}`}>
+        <ScoreBar value={Math.round((completedWeeks / sc.weeks.length) * 100)} label="Weeks completed" />
+      </Tile>
+      <Tile icon={BadgeCheck} tone="sky" label="Labs and exercises" value={`${validated}`} unit={`of ${validatable} validated`}>
+        <ScoreBar value={validatable ? Math.round((validated / validatable) * 100) : 0} label="Labs and exercises validated" />
+      </Tile>
+      <Tile icon={Target} tone="violet" label="Readiness" value={r.composite === null ? "—" : `${r.composite}`} unit="/ 100" to="/scorecard">
+        <ReadinessBadge status={r.status} />
+      </Tile>
+      <Tile icon={UserCheck} tone="emerald" label="Attendance" value={rate === null ? "—" : `${rate}%`} to="/scorecard">
+        <span className={cn("text-xs", rate !== null && rate < program.attendanceTarget ? "text-warning" : "text-muted-foreground")}>
+          Target {program.attendanceTarget}% · {plural(sc.attendance.marked, "session")} so far
+        </span>
+      </Tile>
+    </section>
+  )
+}
+
+function Tile({
+  icon: Icon,
+  tone,
+  label,
+  value,
+  unit,
+  to,
+  children,
+}: {
+  icon: LucideIcon
+  tone: ChipTone
+  label: string
+  value: string
+  unit?: string
+  to?: string
+  children?: ReactNode
+}) {
+  const body = (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div className="text-sm text-muted-foreground">{label}</div>
+        <IconChip icon={Icon} tone={tone} />
+      </div>
+      <div className="-mt-1 flex items-baseline gap-1.5">
+        <span className="num text-3xl leading-none font-semibold">{value}</span>
+        {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
+      </div>
+      {children && <div className="mt-3">{children}</div>}
+    </>
+  )
+  const cls = "block rounded-xl bg-card p-4 shadow-xs ring-1 ring-foreground/10"
+  return to ? (
+    <Link to={to} className={cn(cls, "transition-shadow hover:ring-primary/40")}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  )
+}
+
+/** The cohort's next live sessions, as a small agenda. */
+function UpcomingSessions({ cohortId, now }: { cohortId: string; now: number }) {
+  const list = getLiveSessions(cohortId)
+    .filter((x) => x.startsAt + x.minutes * 60_000 > now)
+    .sort((a, b) => a.startsAt - b.startsAt)
+    .slice(0, 3)
+  if (!list.length) return null
+  return (
+    <Panel>
+      <PanelTitle
+        action={
+          <Button asChild size="sm" variant="ghost">
+            <Link to="/schedule">
+              All <ArrowRight className="size-3.5" />
+            </Link>
+          </Button>
+        }
+      >
+        Upcoming live sessions
+      </PanelTitle>
+      <ul className="space-y-3">
+        {list.map((x) => {
+          const d = new Date(x.startsAt)
+          const live = x.startsAt <= now
+          return (
+            <li key={x.id} className="flex items-center gap-3">
+              <div className="grid w-12 shrink-0 justify-items-center rounded-lg bg-violet-500/10 py-1.5 text-violet-700 dark:text-violet-300">
+                <span className="text-xs font-semibold uppercase">{WEEKDAY_SHORT.format(d)}</span>
+                <span className="num text-lg leading-tight font-semibold">{d.getDate()}</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium" title={x.title}>
+                  {x.title}
                 </div>
-                <div className="mt-1 line-clamp-2 text-xs font-medium">{wp.week.title}</div>
-                {!wp.open && <div className="mt-1 text-[11px] text-muted-foreground">Opens {fmtDateShort(wp.opensAt)}</div>}
-              </Link>
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Video className="size-3.5 shrink-0" />
+                  <span className="truncate" title={x.host}>
+                    {clock(x.startsAt)}–{clock(x.startsAt + x.minutes * 60_000)} · {x.host}
+                  </span>
+                </div>
+              </div>
+              {live && <span className="rounded-full bg-danger px-2 py-0.5 text-xs font-semibold text-white">Live</span>}
             </li>
-          ))}
-        </ol>
+          )
+        })}
+      </ul>
+    </Panel>
+  )
+}
+
+function StoriesCard({ sc }: { sc: Scorecard }) {
+  const s = sc.stories
+  if (!s.assigned) return null
+  const open = s.assigned - s.accepted - s.inReview
+  return (
+    <Panel>
+      <PanelTitle
+        action={
+          <Button asChild size="sm" variant="ghost">
+            <Link to="/stories">
+              Open <ArrowRight className="size-3.5" />
+            </Link>
+          </Button>
+        }
+      >
+        Client stories
+      </PanelTitle>
+      <div className="flex items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+          <MessagesSquare className="size-4" />
+        </span>
+        <p className="text-sm text-muted-foreground">
+          {plural(open, "story", "stories")} to work on, {s.inReview} in review, {s.accepted} accepted.
+        </p>
+      </div>
+    </Panel>
+  )
+}
+
+function ProgramComplete({ sc, first, now }: { sc: Scorecard; first: string; now: number }) {
+  return (
+    <Page>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        {greeting(now)}, {first}
+      </h1>
+      <Panel className="flex flex-wrap items-center gap-4">
+        <Award className="size-8 text-primary" />
+        <div className="min-w-0 flex-1">
+          <div className="text-lg font-semibold">The twelve weeks are complete</div>
+          <p className="text-sm text-muted-foreground">
+            {sc.readiness.certified ? "You are certified. Your certificate is ready." : "Your scorecard shows where you stand against certification."}
+          </p>
+        </div>
+        <Button asChild>
+          <Link to={sc.readiness.certified ? `/certificate/${sc.profile.id}` : "/scorecard"}>
+            {sc.readiness.certified ? "View certificate" : "Open scorecard"} <ArrowRight className="size-4" />
+          </Link>
+        </Button>
       </Panel>
     </Page>
   )

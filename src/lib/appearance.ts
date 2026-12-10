@@ -28,8 +28,8 @@ export type SidebarState = (typeof SIDEBAR_STATES)[number]
 
 export const DEFAULT_THEME: Theme = "system"
 export const DEFAULT_ACCENT: Accent = "blue"
-/** Collapsed is the shape the product ships in; expanded is opt-in. */
-export const DEFAULT_SIDEBAR: SidebarState = "collapsed"
+/** Expanded by default: the menu is short, and its labels read better than icons alone. Collapsing is opt-in. */
+export const DEFAULT_SIDEBAR: SidebarState = "expanded"
 
 function isTheme(v: unknown): v is Theme {
   return typeof v === "string" && (THEMES as readonly string[]).includes(v)

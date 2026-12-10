@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Panel } from "@/components/wb"
 import { MediaPlayer } from "@/components/media"
 import type { WatchItem } from "@/domain/content"
+import type { Resource } from "@/domain/types"
 import { PROVIDER_LABEL, resolveMedia } from "@/domain/media"
 
 /**
@@ -20,8 +21,11 @@ export function InlinePlayer({
   onDone,
   onClose,
   isTrainer,
+  standIn,
 }: {
   item: WatchItem
+  /** A recommended video playing in place of a lesson that has no recording yet. */
+  standIn?: Resource
   watchHref: string
   done?: boolean
   onDone?: (done: boolean) => void
@@ -29,7 +33,8 @@ export function InlinePlayer({
   isTrainer: boolean
 }) {
   const ref = React.useRef<HTMLDivElement>(null)
-  const media = item.url ? resolveMedia(item.url) : null
+  const playUrl = item.url || standIn?.url || ""
+  const media = playUrl ? resolveMedia(playUrl) : null
 
   // Bring the player into view when a thumbnail further down the page is clicked.
   React.useEffect(() => {
@@ -67,7 +72,7 @@ export function InlinePlayer({
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="min-w-0 flex-1 text-[0.9375rem] font-semibold tracking-tight">{item.title}</h2>
+          <h2 className="min-w-0 flex-1 text-base font-semibold tracking-tight">{item.title}</h2>
           {media && <Badge variant="secondary">{PROVIDER_LABEL[media.provider]}</Badge>}
           {item.resource?.channel && <span className="text-xs text-muted-foreground">{item.resource.channel}</span>}
           {item.minutes && (
@@ -76,6 +81,12 @@ export function InlinePlayer({
             </span>
           )}
         </div>
+        {standIn && (
+          <p className="text-xs text-muted-foreground">
+            Hyreo's recording is not uploaded yet. Playing the recommended video: {standIn.title}
+            {standIn.channel && ` (${standIn.channel})`}.
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           {onDone && item.lesson && (
             <label className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-muted">

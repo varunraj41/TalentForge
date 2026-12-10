@@ -1,10 +1,13 @@
 /**
- * Demo data. The Workbench has no backend yet, so a first visit seeds three
+ * Demo data. The Workbench has no backend yet, so a first visit seeds four
  * cohorts for the admin, trainer and client views to show:
  *
  *   Cohort 06: finished all twelve weeks; most associates certified.
  *   Cohort 07: in week 4 of twelve.
- *   Cohort 08: planned; candidates being screened and allocated.
+ *   Cohort 08: starts on the day of the demo; everyone is on week 1, day 1.
+ *              It moves to the current day on every new day (see
+ *              keepStartingCohortCurrent), so a new joiner always starts fresh.
+ *   Cohort 09: planned; candidates being screened and allocated.
  *
  * Around them: the academy's trainers, the candidate pipeline (every trainee
  * came through it), live sessions with attendance, daily practicals, and
@@ -34,11 +37,14 @@ import type {
 import { isCodeQuestion, type Assessment, type Lab, type Question, type ScreeningId } from "@/domain/types"
 import { buildRequestKey } from "@/domain/validation/requestKey"
 import { weekOpensAt } from "@/domain/scoring"
+import { atTime, lessonDay, trainingDayAt, weekDates } from "@/domain/schedule"
+import { checkPractical, type PracticeCheck } from "@/domain/practice"
 import { createSeededRng, type SeededRng } from "@/lib/seededRng"
-import { KEYS, read, write } from "@/lib/storage"
+import { KEYS, read, remove, write } from "@/lib/storage"
+import { SIM_KEYS_KEY } from "@/domain/validation/mock"
 import { mockValidation } from "@/lib/workbench"
 
-export const SEED_VERSION = 6
+export const SEED_VERSION = 8
 const DAY = 24 * 60 * 60 * 1000
 const HOUR = 60 * 60 * 1000
 
@@ -74,10 +80,11 @@ interface Batch {
   sittings: Sitting[]
   trainerInputs: Record<string, TrainerInputs>
   storySubmissions: StorySubmission[]
+  practiceChecks: PracticeCheck[]
 }
 
 function emptyBatch(): Batch {
-  return { trainees: [], lessons: {}, practicals: {}, labRuns: [], reviews: [], sittings: [], trainerInputs: {}, storySubmissions: [] }
+  return { trainees: [], lessons: {}, practicals: {}, labRuns: [], reviews: [], sittings: [], trainerInputs: {}, storySubmissions: [], practiceChecks: [] }
 }
 
 function flush(b: Batch, merge: boolean): void {
@@ -91,6 +98,7 @@ function flush(b: Batch, merge: boolean): void {
   write(KEYS.reviews, [...prev<ReviewRecord[]>(KEYS.reviews, []), ...b.reviews])
   write(KEYS.sittings, [...prev<Sitting[]>(KEYS.sittings, []), ...b.sittings])
   write(KEYS.trainerInputs, { ...prev(KEYS.trainerInputs, {}), ...b.trainerInputs })
+  write(KEYS.practiceChecks, [...prev<PracticeCheck[]>(KEYS.practiceChecks, []), ...b.practiceChecks])
 }
 
 /* -------------------------------------------------------------- events -- */
@@ -304,8 +312,25 @@ const COHORT_07: Persona[] = [
   { name: "Divya Reddy", ability: 0.74, behind: 1 },
 ]
 
+/** Cohort 08 starts on the day of the demo. Its other trainees are on day 1 with nothing done yet. */
+const COHORT_08: Persona[] = [
+  { name: "Simran Kaur", ability: 0.86, behind: 0 },
+  { name: "Yash Agarwal", ability: 0.74, behind: 0 },
+  { name: "Zoya Mirza", ability: 0.9, behind: 0 },
+  { name: "Pranav Hegde", ability: 0.68, behind: 0 },
+  { name: "Sahil Chopra", ability: 0.8, behind: 0 },
+  { name: "Anjali Varma", ability: 0.83, behind: 0 },
+  { name: "Dev Malik", ability: 0.71, behind: 0 },
+  { name: "Tanya Bhatt", ability: 0.88, behind: 0 },
+  { name: "Harsh Vardhan", ability: 0.77, behind: 0 },
+]
+
 export const CURRENT_COHORT_ID = "sn-07"
-export const PLANNED_COHORT_ID = "sn-08"
+export const STARTING_COHORT_ID = "sn-08"
+export const PLANNED_COHORT_ID = "sn-09"
+
+/** The new joiner the sign-in page offers. Their profile is made at first sign-in, in Cohort 08. */
+export const NEW_JOINER = { name: "Aryan Malhotra", email: "aryan.malhotra@trainee.example" }
 
 /* -------------------------------------------------------------- stories -- */
 
@@ -400,30 +425,71 @@ const AMAS: Record<number, { title: string; host: string }> = {
   10: { title: "From fresher to senior developer", host: "Divya Krishnan, senior developer (guest)" },
 }
 
-/** One cohort's live sessions for weeks 1..lastWeek, without attendance. */
+/** The timetable's live slot: every working day's session starts here and runs this long. */
+const LIVE_SLOT = PROGRAM.timetable.blocks.find((b) => b.kind === "live") ?? { start: "14:00", minutes: 120 }
+
+/** A date `n` calendar days after `ms`, at the same local time. */
+function shiftDays(ms: number, n: number): number {
+  const d = new Date(ms)
+  d.setDate(d.getDate() + n)
+  return d.getTime()
+}
+
+/** Local midnight of the cohort's week N, working day d (1 first). */
+function dayOf(cohort: Cohort, weekNumber: number, day: number): number {
+  const dates = weekDates(cohort, weekNumber, PROGRAM.timetable.workingDays)
+  return dates[day - 1] ?? shiftDays(weekOpensAt(cohort, BASE_CURRICULUM.weeks[weekNumber - 1]), day - 1)
+}
+
+/** Local midnight at the start of the day holding `ms`. */
+function midnightOf(ms: number): number {
+  const d = new Date(ms)
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
+/** Local midnight on the Monday of the week holding `ms`. */
+function mondayOf(ms: number): number {
+  const d = new Date(ms)
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d.getTime()
+}
+
+/**
+ * One cohort's live sessions for weeks 1..lastWeek, without attendance: one
+ * session every working day in the timetable's live slot. Day 1 opens the
+ * week, day 2 is a guided build of the week's lab, day 3 a lab clinic, day 4
+ * a communication workshop, day 5 an expert AMA or the weekly review. The
+ * capstone sprint runs on its ceremonies.
+ */
 function sessionPlan(cohort: Cohort, lastWeek: number): LiveSession[] {
   const out: LiveSession[] = []
   const [lead, second] = [cohort.trainers[0] ?? TRAINERS[0], cohort.trainers[1] ?? cohort.trainers[0] ?? TRAINERS[1]]
-  const add = (n: number, day: number, hour: number, kind: LiveSessionKind, title: string, host: string, minutes: number) => {
-    const week = BASE_CURRICULUM.weeks.find((w) => w.number === n)!
-    const startsAt = weekOpensAt(cohort, week) + day * DAY + hour * HOUR
+  const add = (n: number, day: number, kind: LiveSessionKind, title: string, host: string) => {
+    const startsAt = atTime(dayOf(cohort, n, day + 1), LIVE_SLOT.start)
     const id = `ls-${cohort.id}-w${n}-${day}-${kind}`
-    out.push({ id, cohortId: cohort.id, kind, title, host, weekNumber: n, startsAt, minutes, joinUrl: `https://meet.example.com/${id}`, notes: "", attendance: {} })
+    out.push({ id, cohortId: cohort.id, kind, title, host, weekNumber: n, startsAt, minutes: LIVE_SLOT.minutes, joinUrl: `https://meet.example.com/${id}`, notes: "", attendance: {} })
   }
   for (let n = 1; n <= Math.min(lastWeek, 12); n++) {
     const week = BASE_CURRICULUM.weeks.find((w) => w.number === n)!
     if (n === 11) {
-      add(n, 0, 10, "ceremony", "Sprint planning", lead, 60)
-      add(n, 2, 10, "ceremony", "Mid-sprint check-in", second, 30)
-      add(n, 4, 14, "ceremony", "Sprint review and retrospective", lead, 90)
+      add(n, 0, "ceremony", "Sprint planning", lead)
+      add(n, 1, "class", "Capstone build clinic", second)
+      add(n, 2, "ceremony", "Mid-sprint review", second)
     } else if (n === 12) {
-      add(n, 0, 10, "class", "Certification briefing", lead, 60)
+      add(n, 0, "class", "Certification briefing", lead)
+      add(n, 1, "class", "Revision: scripting and flows", lead)
+      add(n, 2, "class", "Revision: configuration and security", second)
     } else {
-      add(n, 0, 10, "class", `Week ${n}: ${week.title}`, lead, 90)
-      add(n, 2, 10, "class", `Week ${n} lab clinic`, second, 60)
+      add(n, 0, "class", `Week ${n} kickoff: ${week.title}`, lead)
+      add(n, 1, "class", `Guided build: ${week.labs[0]?.title ?? week.title}`, lead)
+      add(n, 2, "class", `Lab clinic and Q&A`, second)
     }
-    add(n, 3, 16, "workshop", WORKSHOPS[n - 1], COACH, 60)
-    if (AMAS[n]) add(n, 4, 15, "ama", AMAS[n].title, AMAS[n].host, 45)
+    add(n, 3, "workshop", WORKSHOPS[n - 1], COACH)
+    if (n === 11) add(n, 4, "ceremony", "Sprint review and retrospective", lead)
+    else if (AMAS[n]) add(n, 4, "ama", AMAS[n].title, AMAS[n].host)
+    else add(n, 4, "class", n === 12 ? "Certification debrief" : `Week ${n} review`, lead)
   }
   return out
 }
@@ -493,7 +559,7 @@ function candidateFrom(
 }
 
 /** The planned cohort's pipeline: name, ability (null before screening) and where they are. */
-const PIPELINE_08: [string, number | null, CandidateStage][] = [
+const PIPELINE_09: [string, number | null, CandidateStage][] = [
   ["Aarav Shah", 0.86, "selected"],
   ["Bhavna Rao", 0.8, "selected"],
   ["Chetan Kumar", 0.74, "selected"],
@@ -518,14 +584,18 @@ const PIPELINE_08: [string, number | null, CandidateStage][] = [
 /** Seed the demo academy once per seed version. */
 export function ensureSeeded(now: number): void {
   const meta = read<{ seedVersion?: number }>(KEYS.meta, {})
-  if (meta.seedVersion === SEED_VERSION && read<Cohort[]>(KEYS.cohorts, []).length) return
+  if (meta.seedVersion === SEED_VERSION && read<Cohort[]>(KEYS.cohorts, []).length) {
+    keepStartingCohortCurrent(now)
+    return
+  }
 
-  const midnight = (ms: number) => Date.parse(`${isoDate(ms)}T00:00:00`)
+  // Cohorts 06, 07 and 09 start on a Monday; Cohort 08 starts today.
+  const monday = mondayOf(now)
   const cohorts: Cohort[] = [
     {
       id: "sn-06",
       name: "ServiceNow Cohort 06",
-      startDate: isoDate(midnight(now) - (12 * 7 + 9) * DAY),
+      startDate: isoDate(shiftDays(monday, -13 * 7)),
       client: CLIENT_ORG,
       location: "Hyderabad",
       trainers: TRAINERS,
@@ -534,16 +604,26 @@ export function ensureSeeded(now: number): void {
     {
       id: CURRENT_COHORT_ID,
       name: "ServiceNow Cohort 07",
-      startDate: isoDate(midnight(now) - (3 * 7 + 2) * DAY),
+      startDate: isoDate(shiftDays(monday, -3 * 7)),
       client: CLIENT_ORG,
       location: "Bangalore",
       trainers: TRAINERS,
       seats: 12,
     },
     {
-      id: PLANNED_COHORT_ID,
+      id: STARTING_COHORT_ID,
       name: "ServiceNow Cohort 08",
-      startDate: isoDate(midnight(now) + 5 * 7 * DAY),
+      // The day of the demo, whatever the weekday: a new joiner opens on week 1, day 1.
+      startDate: isoDate(midnightOf(now)),
+      client: CLIENT_ORG,
+      location: "Chennai",
+      trainers: TRAINERS,
+      seats: 10,
+    },
+    {
+      id: PLANNED_COHORT_ID,
+      name: "ServiceNow Cohort 09",
+      startDate: isoDate(shiftDays(monday, 5 * 7)),
       client: CLIENT_ORG,
       location: "Pune",
       trainers: [TRAINERS[0], TRAINER_DIRECTORY[3].name],
@@ -572,20 +652,34 @@ export function ensureSeeded(now: number): void {
       const applied = Date.parse(`${cohort.startDate}T00:00:00`) - 40 * DAY
       candidates.push(candidateFrom(p.name, t.email, createSeededRng(`candidate:${t.id}`), p.ability, "onboarded", cohort.id, t.id, applied))
     })
-    const cohortSessions = sessionPlan(cohort, Math.min(currentWeek + 1, 12))
+    // The whole program is scheduled up front, so every week of the plan carries its live sessions.
+    const cohortSessions = sessionPlan(cohort, 12)
     markPastSessions(cohortSessions, people, now)
     sessions.push(...cohortSessions)
     assignments.push(...storyAssignmentsFor(cohort, Math.min(currentWeek, 12)))
   }
 
-  const planned = cohorts[2]
-  PIPELINE_08.forEach(([name, ability, stage], i) => {
+  // Cohort 08: profiles and onboarded candidates, no history yet, the whole program's sessions.
+  const starting = cohorts[2]
+  const peers = COHORT_08.map((p, i) => ({ t: syntheticProfile(p.name, starting.id, i, now), p }))
+  for (const { t, p } of peers) {
+    b.trainees.push(t)
+    const applied = Date.parse(`${starting.startDate}T00:00:00`) - 40 * DAY
+    candidates.push(candidateFrom(p.name, t.email, createSeededRng(`candidate:${t.id}`), p.ability, "onboarded", starting.id, t.id, applied))
+  }
+  const startingSessions = sessionPlan(starting, 12)
+  markPastSessions(startingSessions, peers, now)
+  sessions.push(...startingSessions)
+  assignments.push(...storyAssignmentsFor(starting, 1))
+
+  const planned = cohorts[3]
+  PIPELINE_09.forEach(([name, ability, stage], i) => {
     const rng = createSeededRng(`candidate:08:${name}`)
     const email = `${slug(name).replace("-", ".")}@candidate.example`
     const at = now - (40 - i) * DAY
     candidates.push(candidateFrom(name, email, rng, ability, stage, stage === "selected" ? planned.id : null, null, at))
   })
-  sessions.push(...sessionPlan(planned, 1))
+  sessions.push(...sessionPlan(planned, 12))
 
   flush(b, false)
   write(KEYS.candidates, candidates)
@@ -596,36 +690,116 @@ export function ensureSeeded(now: number): void {
 }
 
 /**
- * A newly signed-in trainee's sample history: weeks 1–2 complete, week 3
- * under way with one failed catalog validation to learn from, a client story
- * accepted and another waiting for review, and attendance at past sessions.
+ * Cohort 08 starts on the day of the demo. On the first visit of a later day
+ * it moves to that day: its live sessions and stories are planned again from
+ * today, and its trainees' work is cleared (lessons, exercises, labs, reviews,
+ * assessments, stories, trainer inputs). Profiles and registered instances
+ * stay. So a new joiner always opens on week 1, day 1 with nothing done.
+ */
+export function keepStartingCohortCurrent(now: number): void {
+  const cohorts = read<Cohort[]>(KEYS.cohorts, [])
+  const old = cohorts.find((c) => c.id === STARTING_COHORT_ID)
+  const today = isoDate(midnightOf(now))
+  if (!old || old.startDate === today) return
+  const cohort: Cohort = { ...old, startDate: today }
+  const trainees = read<TraineeProfile[]>(KEYS.trainees, []).filter((t) => t.cohortId === cohort.id)
+  const ids = new Set(trainees.map((t) => t.id))
+  const others = <T extends { traineeId: string }>(key: string) => write(key, read<T[]>(key, []).filter((x) => !ids.has(x.traineeId)))
+  const otherEntries = <T,>(key: string) => write(key, Object.fromEntries(Object.entries(read<Record<string, T>>(key, {})).filter(([k]) => !ids.has(k))))
+
+  write(KEYS.cohorts, cohorts.map((c) => (c.id === cohort.id ? cohort : c)))
+  otherEntries<string[]>(KEYS.lessons)
+  otherEntries<string[]>(KEYS.practicals)
+  otherEntries<TrainerInputs>(KEYS.trainerInputs)
+  others<LabRunRecord>(KEYS.labRuns)
+  others<ReviewRecord>(KEYS.reviews)
+  others<Sitting>(KEYS.sittings)
+  others<PracticeCheck>(KEYS.practiceChecks)
+  others<StorySubmission>(KEYS.storySubmissions)
+  // A new attempt 1 must start a new run, not pick up yesterday's: drop their simulated
+  // request keys, and give live keys a new install id (as "Reset demo data" does).
+  const keys = read<Record<string, unknown>>(SIM_KEYS_KEY, {})
+  write(SIM_KEYS_KEY, Object.fromEntries(Object.entries(keys).filter(([k]) => !ids.has(k.split(":")[0]))))
+  remove(KEYS.installId)
+
+  const people = trainees.filter((t) => t.seeded).map((t) => ({ t, p: COHORT_08.find((p) => p.name === t.name) ?? { name: t.name, ability: 0.8, behind: 0 } }))
+  const sessions = sessionPlan(cohort, 12)
+  markPastSessions(sessions, people, now)
+  write(KEYS.liveSessions, [...read<LiveSession[]>(KEYS.liveSessions, []).filter((s) => s.cohortId !== cohort.id), ...sessions])
+  write(KEYS.storyAssignments, [...read<StoryAssignment[]>(KEYS.storyAssignments, []).filter((a) => a.cohortId !== cohort.id), ...storyAssignmentsFor(cohort, 1)])
+}
+
+/** The address a demo trainee's developer instance is registered under. */
+export function sampleInstanceFor(t: Pick<TraineeProfile, "email">): string {
+  return `https://dev-${slug(t.email.split("@")[0]).slice(0, 30)}.service-now.com`
+}
+
+const SAMPLE_ANSWER = "Answer recorded with the sample history; in a real cohort the trainee writes their own explanation here."
+
+/**
+ * A newly signed-in trainee's sample history, up to yesterday, so today's plan
+ * is ready to work through:
+ *
+ *   earlier weeks   complete: lessons, validated exercises, labs (the week 1
+ *                   incident lab and the week 3 catalog lab each failed once
+ *                   first, so there are failures to learn from), assessments
+ *   this week       the lessons and exercises of the days before today
+ *   alongside       one client story accepted and one waiting for review, and
+ *                   attendance at the sessions already held
+ *
+ * On a weekend "this week" is the coming one, and nothing in it is done yet.
  */
 export function seedSampleHistory(t: TraineeProfile, now: number): void {
   const cohort = read<Cohort[]>(KEYS.cohorts, []).find((c) => c.id === t.cohortId)
   if (!cohort) return
+  const weeks = BASE_CURRICULUM.weeks
+  const today = trainingDayAt(cohort, weeks.length, PROGRAM.timetable, now)
+  const current = today ? today.weekNumber : weeks.length + 1
+  const daysDone = today && !today.upcoming ? today.day - 1 : 0
   const b = emptyBatch()
-  const [w1, w2, w3] = BASE_CURRICULUM.weeks
-  const at = (week: typeof w1, days: number) => Math.min(weekOpensAt(cohort, week) + days * DAY + 10 * HOUR + 23 * 60_000, now - 2 * HOUR)
-  const lab = (id: string) => BASE_CURRICULUM.weeks.flatMap((w) => w.labs).find((l) => l.id === id)!
+  const at = (weekNo: number, day: number, hour: number) =>
+    Math.min(atTime(dayOf(cohort, weekNo, day), `${String(hour).padStart(2, "0")}:23`), now - 2 * HOUR)
   const sample = { ...t, instanceUrl: null }
+  const instanceUrl = t.instanceUrl ?? sampleInstanceFor(t)
 
-  b.lessons[t.id] = [...w1.lessons, ...w2.lessons, ...w3.lessons.slice(0, 2)].map((l) => l.id)
-  b.practicals[t.id] = [...w1.practicals, ...w2.practicals, ...w3.practicals.slice(0, 2)].map((p) => p.id)
+  const lessons: string[] = []
+  const practicals: string[] = []
+  const exercise = (weekNo: number, p: (typeof weeks)[number]["practicals"][number]) => {
+    practicals.push(p.id)
+    b.practiceChecks.push(
+      checkPractical(p, { traineeId: t.id, attempt: 1, instanceUrl, answer: SAMPLE_ANSWER, at: at(weekNo, p.day, 12), outcome: "pass" }),
+    )
+  }
 
-  run(b, sample, lab("lab-w01-incident"), 1, at(w1, 2), "fail")
-  run(b, sample, lab("lab-w01-incident"), 2, at(w1, 3), "pass")
-  review(b, t, lab("lab-w02-config"), at(w2, 3), "verified", 82)
-  run(b, sample, lab("lab-w03-catalog"), 1, at(w3, 2), "fail")
+  for (const week of weeks.filter((w) => w.number < current)) {
+    lessons.push(...week.lessons.map((l) => l.id))
+    for (const p of week.practicals) exercise(week.number, p)
+    week.labs.forEach((lab, i) => {
+      const day = Math.min(5, 3 + i)
+      if (lab.validation.type === "api") {
+        const learnFrom = lab.id === "lab-w01-incident" || lab.id === "lab-w03-catalog"
+        if (learnFrom) run(b, sample, lab, 1, at(week.number, day - 1, 12), "fail")
+        run(b, sample, lab, learnFrom ? 2 : 1, at(week.number, day, 12), "pass")
+      } else review(b, t, lab, at(week.number, day, 12), "verified", 78 + ((week.number * 7) % 13))
+    })
+    const a = week.assessmentId ? ASSESSMENTS.find((x) => x.id === week.assessmentId) : undefined
+    if (a) sitScripted(b, a, t, 1, at(week.number, 5, 16), week.number === 1 ? a.questions.length - 1 : a.questions.length)
+  }
 
-  const a1 = ASSESSMENTS.find((a) => a.id === w1.assessmentId)!
-  const a2 = ASSESSMENTS.find((a) => a.id === w2.assessmentId)!
-  sitScripted(b, a1, t, 1, at(w1, 5), a1.questions.length - 1)
-  sitScripted(b, a2, t, 1, at(w2, 5), a2.questions.length)
+  const thisWeek = weeks.find((w) => w.number === current)
+  if (thisWeek) {
+    thisWeek.lessons.forEach((l, i) => {
+      if (lessonDay(i, thisWeek.lessons.length, PROGRAM.timetable.workingDays) <= daysDone) lessons.push(l.id)
+    })
+    for (const p of thisWeek.practicals.filter((x) => x.day <= daysDone)) exercise(current, p)
+  }
+  b.lessons[t.id] = lessons
+  b.practicals[t.id] = practicals
 
   const reviewer = cohort.trainers[0] ?? TRAINERS[0]
-  const [firstStory, secondStory] = STORIES.filter((s) => s.week <= 3)
-  if (firstStory) storySubmission(b, t, firstStory.id, at(w1, 4), "accepted", 84, reviewer)
-  if (secondStory) storySubmission(b, t, secondStory.id, at(w3, 1), "pending", null, reviewer)
+  const [firstStory, secondStory] = STORIES.filter((s) => s.week <= Math.max(1, current - 1))
+  if (firstStory) storySubmission(b, t, firstStory.id, at(firstStory.week, 4, 15), "accepted", 84, reviewer)
+  if (secondStory) storySubmission(b, t, secondStory.id, at(Math.max(1, current - 1), 4, 15), "pending", null, reviewer)
 
   b.trainerInputs[t.id] = { communication: 76, capstoneDelivery: null, notes: "", updatedAt: now - DAY }
   flush(b, true)

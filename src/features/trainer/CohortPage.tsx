@@ -1,12 +1,13 @@
 import * as React from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { ArrowRight } from "lucide-react"
+import { AlertTriangle, ArrowRight, Award, CircleCheck, Gauge, Users } from "lucide-react"
 import { Page, PageHeader, Panel, PanelTitle, ReadinessBadge, ScoreBar, Stat } from "@/components/wb"
 import { cn } from "@/lib/utils"
 import { fmtDate } from "@/lib/format"
 import { currentWeekNumber } from "@/domain/scoring"
 import { useNow, useStoreVersion } from "@/hooks/use-store"
 import { cohortsForTrainer, getCohorts, getProgram, getReviews, getSession, scorecardFor, traineesOf, type Scorecard } from "@/lib/workbench"
+import { CohortTabs } from "@/components/SectionTabs"
 
 export function CohortPage() {
   const PROGRAM = getProgram()
@@ -76,13 +77,14 @@ export function CohortPage() {
           </div>
         }
       />
+      <CohortTabs />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Stat label="Trainees" value={cards.length} className="bg-card ring-1 ring-foreground/10" />
-        <Stat label="Average readiness" value={avg ?? "—"} className="bg-card ring-1 ring-foreground/10" />
-        <Stat label="On track" value={cards.filter((c) => c.readiness.status === "on_track").length} className="bg-card ring-1 ring-foreground/10" />
-        <Stat label="At risk" value={cards.filter((c) => c.readiness.status === "at_risk").length} className="bg-card ring-1 ring-foreground/10" />
-        <Stat label="Certified" value={cards.filter((c) => c.readiness.certified).length} className="bg-card ring-1 ring-foreground/10" />
+        <Stat icon={Users} tone="blue" label="Trainees" value={cards.length} />
+        <Stat icon={Gauge} tone="violet" label="Average readiness" value={avg ?? "—"} />
+        <Stat icon={CircleCheck} tone="emerald" label="On track" value={cards.filter((c) => c.readiness.status === "on_track").length} />
+        <Stat icon={AlertTriangle} tone="amber" label="At risk" value={cards.filter((c) => c.readiness.status === "at_risk").length} />
+        <Stat icon={Award} tone="sky" label="Certified" value={cards.filter((c) => c.readiness.certified).length} />
       </div>
 
       <Panel>
@@ -136,7 +138,7 @@ export function CohortPage() {
                       <Link to={`/trainer/trainees/${c.profile.id}`} className="font-medium hover:underline">
                         {c.profile.name}
                       </Link>
-                      {!c.profile.seeded && <span className="ml-1.5 text-[11px] text-primary">signed-in trainee</span>}
+                      {!c.profile.seeded && <span className="ml-1.5 text-xs text-primary">signed-in trainee</span>}
                       <div className="text-xs text-muted-foreground">{c.profile.email}</div>
                     </td>
                     <td className="num py-2.5 pr-3">

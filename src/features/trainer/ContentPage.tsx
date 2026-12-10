@@ -13,6 +13,7 @@ import { PLAYABLE_SOURCES, checkLink, resolveMedia } from "@/domain/media"
 import { MediaPlayer, MediaThumb } from "@/components/media"
 import type { Resource, ResourceSource } from "@/domain/types"
 import { getCurriculum, getOverrides, setOverrides } from "@/lib/workbench"
+import { PlanTabs } from "@/components/SectionTabs"
 
 const SOURCES: ResourceSource[] = [
   "YouTube",
@@ -56,13 +57,14 @@ export function ContentPage() {
       <PageHeader
         eyebrow="Trainer"
         title="Content links"
-        description="Attach your theory notes and video tutorials to each lesson, and add public links for further learning. YouTube and Google Drive links play inside the Workbench; anything else opens in a new tab."
+        description="Attach your theory notes and video tutorials to each lesson, and add public links for further learning. YouTube and Google Drive links play inside TalentForge; anything else opens in a new tab."
         actions={
           <Button variant="outline" size="sm" onClick={copyJson}>
             <Copy className="size-3.5" /> Copy changes as JSON
           </Button>
         }
       />
+      <PlanTabs />
 
       <div className="flex flex-wrap items-center gap-3">
         <Label htmlFor="content-week" className="text-sm">
@@ -128,7 +130,7 @@ function LessonLinks({ weekId }: { weekId: string }) {
   return (
     <Panel>
       <PanelTitle
-        hint={`Video lessons must play inside the Workbench: ${PLAYABLE_SOURCES}. Readings can also be a Google Doc, Slides or any web page.`}
+        hint={`Video lessons must play inside TalentForge: ${PLAYABLE_SOURCES}. Readings can also be a Google Doc, Slides or any web page.`}
         action={
           <Button size="sm" onClick={save} disabled={!dirty || blocked}>
             <Save className="size-3.5" /> Save lesson links
@@ -175,7 +177,7 @@ function LessonLinks({ weekId }: { weekId: string }) {
                 {preview === l.id && c.ok && resolveMedia(d.url) && (
                   <div className="max-w-xl space-y-1">
                     <MediaPlayer media={resolveMedia(d.url)!} title={l.title} />
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       If the player says the video is unavailable, its owner does not allow it to be played on other sites; pick another video.
                     </p>
                   </div>
@@ -248,7 +250,7 @@ function ExtraResources({ weekId }: { weekId: string }) {
 
   return (
     <Panel>
-      <PanelTitle hint={`${week.resources.length} links this week. Videos play inside the Workbench; docs and forum threads open in a new tab.`}>
+      <PanelTitle hint={`${week.resources.length} links this week. Videos play inside TalentForge; docs and forum threads open in a new tab.`}>
         Further learning
       </PanelTitle>
       <ul className="divide-y">
@@ -264,7 +266,7 @@ function ExtraResources({ weekId }: { weekId: string }) {
                 <Trash2 className="size-3.5" />
               </Button>
             ) : (
-              <span className="w-7 text-center text-[11px] text-muted-foreground" title="Declared in the curriculum file">
+              <span className="w-7 text-center text-xs text-muted-foreground" title="Declared in the curriculum file">
                 file
               </span>
             )}

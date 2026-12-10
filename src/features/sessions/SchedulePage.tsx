@@ -4,6 +4,7 @@ import { attendanceFor, pastSessions, SESSION_KIND_LABEL, upcomingSessions } fro
 import { getLiveSessions, getProgram } from "@/lib/workbench"
 import { useMe } from "@/features/trainee/useMe"
 import { JoinLink, KindIcon, MarkChip, SessionWhen } from "./sessionBits"
+import { ProgressTabs } from "@/components/SectionTabs"
 
 /** A trainee's live sessions: what is coming up, with join links, and their own attendance. */
 export function SchedulePage() {
@@ -21,9 +22,10 @@ export function SchedulePage() {
     <Page>
       <PageHeader
         eyebrow={cohort.name}
-        title="Schedule"
-        description="Classes with your trainer, AMAs with ServiceNow experts, communication workshops and sprint ceremonies. Your trainer marks attendance after each one."
+        title="Progress"
+        description="Live sessions every working day from 14:00: classes with your trainer, expert AMAs, communication workshops and sprint ceremonies. Your trainer marks attendance after each one."
       />
+      <ProgressTabs />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat

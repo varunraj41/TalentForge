@@ -55,14 +55,14 @@ function CodeBlock({ code, language, caption }: { code: string; language: string
   return (
     <figure className="overflow-hidden rounded-xl bg-neutral-950 ring-1 ring-foreground/10">
       <div className="flex items-center gap-2 border-b border-white/10 px-3 py-1.5">
-        <span className="text-[11px] font-medium tracking-wide text-neutral-400 uppercase">
+        <span className="text-xs font-medium tracking-wide text-neutral-400 uppercase">
           {language === "javascript" ? "JavaScript" : "Example"}
         </span>
-        {caption && <figcaption className="truncate text-[11px] text-neutral-400">· {caption}</figcaption>}
+        {caption && <figcaption className="truncate text-xs text-neutral-400">· {caption}</figcaption>}
         <button
           type="button"
           onClick={copy}
-          className="ml-auto flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-neutral-300 hover:bg-white/10"
+          className="ml-auto flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-neutral-300 hover:bg-white/10"
           aria-label="Copy code"
         >
           {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
@@ -181,7 +181,7 @@ export function DocCover({
         className,
       )}
     >
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-primary uppercase">
+      <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
         <Icon className="size-3.5" />
         {kind === "example" ? "Worked example" : "Reading"}
       </div>
@@ -195,12 +195,12 @@ export function DocCover({
         <div className="h-1.5 w-3/4 rounded-full bg-foreground/8" />
       </div>
       {minutes && (
-        <span className="num absolute right-2 bottom-2 rounded bg-foreground/80 px-1.5 py-0.5 text-[11px] font-medium text-background">
+        <span className="num absolute right-2 bottom-2 rounded bg-foreground/80 px-1.5 py-0.5 text-xs font-medium text-background">
           {minutes} min read
         </span>
       )}
       {done && (
-        <span className="absolute top-2 right-2 rounded bg-success px-1.5 py-0.5 text-[10px] font-semibold text-white">Done</span>
+        <span className="absolute top-2 right-2 rounded bg-success px-1.5 py-0.5 text-xs font-semibold text-white">Done</span>
       )}
     </div>
   )

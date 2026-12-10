@@ -26,6 +26,7 @@ export function ProgressRing({
   size = 72,
   stroke = 6,
   className,
+  figureClassName,
 }: {
   /** 0-100. Clamped, then rounded once, here. */
   value: number
@@ -34,6 +35,8 @@ export function ProgressRing({
   size?: number
   stroke?: number
   className?: string
+  /** Classes for the centred figure (size, colour). */
+  figureClassName?: string
 }) {
   const pct = Math.max(0, Math.min(100, Math.round(value)))
 
@@ -75,7 +78,7 @@ export function ProgressRing({
           className="transition-[stroke-dasharray] duration-500"
         />
       </svg>
-      <span className="num absolute inset-0 grid place-items-center text-sm font-semibold">
+      <span className={cn("num absolute inset-0 grid place-items-center text-sm font-semibold", figureClassName)}>
         <span>
           {pct}%
           <span className="sr-only"> {label}</span>

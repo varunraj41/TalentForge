@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Page, PageHeader, Panel } from "@/components/wb"
 import { MediaPlayer, MediaThumb } from "@/components/media"
 import { cn } from "@/lib/utils"
-import { findWeek, lessonHref, watchItems, type WatchItem } from "@/domain/content"
+import { findWeek, lessonHref, standInFor, watchItems, type WatchItem } from "@/domain/content"
 import { PROVIDER_LABEL, resolveMedia } from "@/domain/media"
 import { getCurriculum, setLessonDone } from "@/lib/workbench"
 import { useMe } from "./useMe"
@@ -32,13 +32,15 @@ export function WatchPage() {
   if (item.lesson && item.lesson.kind !== "video") return <Navigate to={lessonHref(week.id, item.lesson)} replace />
   const prev = items[index - 1]
   const next = items[index + 1]
-  const media = item.url ? resolveMedia(item.url) : null
+  const standIn = item.lesson ? standInFor(week, item.lesson) : undefined
+  const playUrl = item.url || standIn?.url || ""
+  const media = playUrl ? resolveMedia(playUrl) : null
   const isTrainee = session?.role === "trainee"
   const done = (i: WatchItem) => (i.lesson ? (sc?.evidence.lessonsDone.has(i.lesson.id) ?? false) : false)
   const to = (i: WatchItem) => (i.lesson && i.lesson.kind !== "video" ? lessonHref(week.id, i.lesson) : `/weeks/${week.id}/watch/${i.id}`)
 
   return (
-    <Page className="max-w-7xl">
+    <Page>
       <PageHeader
         back={{ to: `/weeks/${week.id}?tab=${item.resource ? "explore" : "learn"}`, label: `Week ${week.number}: ${week.title}` }}
         eyebrow={item.lesson ? `Week ${week.number} · lesson` : `Week ${week.number} · further learning`}
@@ -98,6 +100,13 @@ export function WatchPage() {
               </label>
             )}
           </div>
+          {standIn && (
+            <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+              Hyreo's recording of this lesson is not uploaded yet. Playing the recommended video for this topic:{" "}
+              <span className="font-medium text-foreground">{standIn.title}</span>
+              {standIn.channel && ` (${standIn.channel})`}.
+            </p>
+          )}
           {item.summary && <p className="text-sm text-muted-foreground">{item.summary}</p>}
 
           <div className="flex flex-wrap justify-between gap-2">
@@ -128,7 +137,7 @@ export function WatchPage() {
               return (
                 <li key={i.id}>
                   {first && (
-                    <div className="mt-3 mb-1 text-[11px] font-medium text-muted-foreground">
+                    <div className="mt-3 mb-1 text-xs font-medium text-muted-foreground">
                       {i.resource ? "Further learning" : "Lessons"}
                     </div>
                   )}
@@ -141,7 +150,7 @@ export function WatchPage() {
                     )}
                   >
                     <MediaThumb
-                      url={i.url}
+                      url={i.url || (i.lesson ? standInFor(week, i.lesson)?.url : "") || ""}
                       thumbnail={i.thumbnail}
                       kind={i.lesson?.kind ?? "video"}
                       className="w-28 shrink-0"
@@ -149,7 +158,7 @@ export function WatchPage() {
                     />
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 text-xs font-medium">{i.title}</span>
-                      <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                         {done(i) && <CheckCircle2 className="size-3 text-success" />}
                         {i.minutes ? `${i.minutes} min` : i.resource?.channel ?? ""}
                       </span>

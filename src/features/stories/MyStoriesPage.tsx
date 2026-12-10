@@ -5,6 +5,7 @@ import { assignedTo, isOverdue, storyProgress, type StoryStatus } from "@/domain
 import { findStory, getStoryAssignments, getStorySubmissions } from "@/lib/workbench"
 import { useMe } from "@/features/trainee/useMe"
 import { DueLabel, StoryMeta, StoryStatusBadge } from "./storyBits"
+import { ProgressTabs } from "@/components/SectionTabs"
 
 const GROUPS: { title: string; hint: string; statuses: StoryStatus[] }[] = [
   { title: "To work on", hint: "Build these on your instance, then submit them for review", statuses: ["changes", "todo"] },
@@ -32,6 +33,7 @@ export function MyStoriesPage() {
         title="Client stories"
         description="Requests written the way a customer would raise them. Build each one on your own instance, then submit it; your trainer reviews it like a client sign-off."
       />
+      <ProgressTabs />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Assigned" value={sc.stories.assigned} className="bg-card ring-1 ring-foreground/10" />
         <Stat label="Accepted" value={sc.stories.accepted} className="bg-card ring-1 ring-foreground/10" />

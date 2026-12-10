@@ -83,7 +83,7 @@ export function SittingResultPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-[0.9375rem] font-semibold tracking-tight">Review</h2>
+          <h2 className="text-base font-semibold tracking-tight">Review</h2>
           {rows.map((r, i) => (
             <div key={r.question.id} className="rounded-xl bg-card p-4 ring-1 ring-foreground/10">
               <div className="flex items-start gap-2.5">

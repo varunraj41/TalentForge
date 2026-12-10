@@ -12,7 +12,8 @@ import {
   applyOverrides,
   type ContentOverrides,
 } from "@/domain/content"
-import type { Curriculum, Program, Story } from "@/domain/types"
+import type { Curriculum, Practical, Program, Story } from "@/domain/types"
+import { checkPractical, type PracticeCheck } from "@/domain/practice"
 import {
   EMPTY_TRAINER_INPUTS,
   type AttendanceMark,
@@ -320,12 +321,41 @@ export function saveSitting(s: Sitting): void {
 export function practicalsDone(traineeId: string): Set<string> {
   return new Set(read<Record<string, string[]>>(KEYS.practicals, {})[traineeId] ?? [])
 }
-export function setPracticalDone(traineeId: string, practicalId: string, done: boolean): void {
+function setPracticalDone(traineeId: string, practicalId: string, done: boolean): void {
   const all = read<Record<string, string[]>>(KEYS.practicals, {})
   const mine = new Set(all[traineeId] ?? [])
   if (done) mine.add(practicalId)
   else mine.delete(practicalId)
   write(KEYS.practicals, { ...all, [traineeId]: [...mine] })
+}
+
+/** Every validation of a trainee's daily exercises, oldest first. */
+export function practiceChecks(traineeId: string): PracticeCheck[] {
+  return read<PracticeCheck[]>(KEYS.practiceChecks, []).filter((c) => c.traineeId === traineeId)
+}
+export function latestPracticeCheck(traineeId: string, practicalId: string): PracticeCheck | undefined {
+  return practiceChecks(traineeId)
+    .filter((c) => c.practicalId === practicalId)
+    .sort((a, b) => b.attempt - a.attempt)[0]
+}
+
+/**
+ * Validate a daily exercise against the trainee's instance (and their written
+ * answer, when it asks for one). A pass marks the exercise done.
+ */
+export function validatePractical(traineeId: string, practical: Practical, answer: string, now: number): PracticeCheck {
+  const attempt = practiceChecks(traineeId).filter((c) => c.practicalId === practical.id).length + 1
+  const check = checkPractical(practical, {
+    traineeId,
+    attempt,
+    instanceUrl: getTrainee(traineeId)?.instanceUrl ?? null,
+    answer,
+    at: now,
+    outcome: getSimOutcome(),
+  })
+  write(KEYS.practiceChecks, [...read<PracticeCheck[]>(KEYS.practiceChecks, []), check])
+  if (check.passed) setPracticalDone(traineeId, practical.id, true)
+  return check
 }
 
 /* ----------------------------------------------------------- candidates -- */

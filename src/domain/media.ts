@@ -196,15 +196,15 @@ export function checkLink(kind: "video" | "reading" | "example" | "article" | "f
   const media = resolveMedia(url)
   if (kind === "video") {
     return media?.video
-      ? { ok: true, inApp: true, label: "Plays in the Workbench" }
+      ? { ok: true, inApp: true, label: "Plays in TalentForge" }
       : {
           ok: false,
           inApp: false,
           label: "Won't play inside",
-          problem: `Videos must play inside the Workbench. Use ${PLAYABLE_SOURCES}. A YouTube search or channel page is not a video.`,
+          problem: `Videos must play inside TalentForge. Use ${PLAYABLE_SOURCES}. A YouTube search or channel page is not a video.`,
         }
   }
-  return media ? { ok: true, inApp: true, label: "Opens in the Workbench" } : { ok: true, inApp: false, label: "Opens in a new tab" }
+  return media ? { ok: true, inApp: true, label: "Opens in TalentForge" } : { ok: true, inApp: false, label: "Opens in a new tab" }
 }
 
 /** The same player, asked to start playing as soon as it loads (used after a click, so browsers allow it). */

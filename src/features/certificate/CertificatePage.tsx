@@ -31,7 +31,7 @@ export function CertificatePage() {
   if (!staff && !(session.role === "trainee" && session.userId === traineeId)) return <Navigate to={homeFor(session.role)} replace />
 
   const sc = scorecardFor(traineeId, now)
-  const back = staff ? { to: `/trainer/trainees/${traineeId}`, label: "Trainee" } : { to: "/scorecard", label: "My scorecard" }
+  const back = staff ? { to: `/trainer/trainees/${traineeId}`, label: "Trainee" } : { to: "/scorecard", label: "Progress" }
   const program = getProgram()
 
   if (!sc || !sc.readiness.certified) {
@@ -92,7 +92,7 @@ export function CertificatePage() {
           </div>
 
           <div className="space-y-2 md:space-y-4">
-            <p className="text-[11px] tracking-[0.3em] text-muted-foreground uppercase md:text-xs">Certificate of completion</p>
+            <p className="text-xs tracking-[0.3em] text-muted-foreground uppercase md:text-xs">Certificate of completion</p>
             <h1 className="font-serif text-3xl font-semibold tracking-tight md:text-5xl">{sc.profile.name}</h1>
             <p className="mx-auto max-w-xl text-xs text-muted-foreground md:text-sm">
               completed the {sc.weeks.length}-week ServiceNow developer program with {sc.cohort.name}, passed the final assessment
@@ -101,7 +101,7 @@ export function CertificatePage() {
             </p>
           </div>
 
-          <ul className="grid w-full max-w-2xl grid-cols-5 gap-2 text-[10px] md:text-xs">
+          <ul className="grid w-full max-w-2xl grid-cols-5 gap-2 text-xs md:text-xs">
             {sc.readiness.areas.map((a) => (
               <li key={a.area.id} className="space-y-0.5">
                 <div className="num text-base font-semibold md:text-xl">{a.score ?? "—"}</div>
@@ -110,7 +110,7 @@ export function CertificatePage() {
             ))}
           </ul>
 
-          <div className="grid w-full max-w-2xl grid-cols-3 items-end gap-4 text-[10px] md:text-xs">
+          <div className="grid w-full max-w-2xl grid-cols-3 items-end gap-4 text-xs md:text-xs">
             <div className="text-left">
               <div className="text-muted-foreground">Issued</div>
               <div className="font-medium">{fmtDate(issued)}</div>

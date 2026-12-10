@@ -84,14 +84,14 @@ export function describeError(err: unknown): ErrorMeaning {
     switch (err.status) {
       case 400:
         return {
-          message: `The Workbench sent an invalid request (${err.code}). This has been logged as a defect.`,
+          message: `TalentForge sent an invalid request (${err.code}). This has been logged as a defect.`,
           opsIssue: true,
           retryable: false,
         }
       case 401:
       case 403:
         return {
-          message: "Validation is unavailable: the instance rejected the Workbench's credentials. Your trainer has been notified.",
+          message: "Validation is unavailable: the instance rejected TalentForge's credentials. Your trainer has been notified.",
           opsIssue: true,
           retryable: false,
         }
@@ -109,7 +109,7 @@ export function describeError(err: unknown): ErrorMeaning {
               retryable: true,
             }
           : {
-              message: "That request key was already used for a different run. The Workbench will use a new key.",
+              message: "That request key was already used for a different run. TalentForge will use a new key.",
               opsIssue: true,
               retryable: true,
             }

@@ -44,7 +44,7 @@ export function RunPage() {
   if (!source) {
     return (
       <Page>
-        <PageHeader back={back} title="Run not found" description="This run is not in the Workbench, and there is no live connection to look it up." />
+        <PageHeader back={back} title="Run not found" description="This run is not in TalentForge, and there is no live connection to look it up." />
       </Page>
     )
   }
@@ -192,7 +192,7 @@ function RunBody({ report, focus, setFocus }: { report: RunReport; focus: string
                   <span className="text-muted-foreground">Quality</span>
                   <span className="num text-right font-semibold">{a.quality_score ?? "—"}</span>
                 </div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {passed}/{a.criteria.length} criteria passed{failed ? ` · ${failed} failed` : ""}
                 </div>
               </button>
@@ -226,7 +226,7 @@ function ScoreTile({ label, value, hint }: { label: string; value: number | null
         <span className="text-xs text-muted-foreground">{value === null ? "not yet determined" : "/ 100"}</span>
       </div>
       <ScoreBar value={value} label={`${label} score`} />
-      <div className="text-[11px] text-muted-foreground">{hint}</div>
+      <div className="text-xs text-muted-foreground">{hint}</div>
     </div>
   )
 }

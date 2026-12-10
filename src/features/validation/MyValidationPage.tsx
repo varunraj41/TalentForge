@@ -13,6 +13,7 @@ import type { LabRunRecord } from "@/domain/records"
 import { digestFor, isConnectedInstance, labRuns, liveConnection } from "@/lib/workbench"
 import { useMe } from "@/features/trainee/useMe"
 import { CheckOutcomeBar, ScoreTrend, type TrendPoint } from "./charts"
+import { ProgressTabs } from "@/components/SectionTabs"
 
 interface Row {
   rec: LabRunRecord
@@ -73,6 +74,7 @@ export function MyValidationPage() {
           </Badge>
         }
       />
+      <ProgressTabs />
 
       <ol className="grid gap-2 sm:grid-cols-5" aria-label="How validation works">
         {steps.map((s, i) => (
@@ -91,7 +93,7 @@ export function MyValidationPage() {
             </span>
             <span className="min-w-0">
               <span className="block text-sm leading-tight font-medium">{s.title}</span>
-              <span className="mt-0.5 block text-[11px] text-muted-foreground">{s.text}</span>
+              <span className="mt-0.5 block text-xs text-muted-foreground">{s.text}</span>
             </span>
           </li>
         ))}
@@ -182,7 +184,7 @@ export function MyValidationPage() {
                   <span className="text-sm leading-tight font-medium">{lab.title}</span>
                   <LabStatusBadge status={o.status} />
                 </div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   Week {week.number} · {lab.validation.assignment} · {lab.validation.mode}
                 </div>
                 <div className="grid grid-cols-3 gap-1 text-xs">
@@ -243,7 +245,7 @@ export function RunTable({ rows, now, showTrainee }: { rows: (Row & { trainee?: 
                   <span className="truncate">{lab?.title ?? rec.labId}</span>
                   {rec.source === "live" && <Radio className="size-3 shrink-0 text-success" aria-label="Live run" />}
                 </div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   Attempt {rec.attempt} · {rec.assignment} · {rec.mode}
                 </div>
               </td>

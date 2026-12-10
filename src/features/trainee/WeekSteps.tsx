@@ -51,14 +51,14 @@ export function WeekSteps<Id extends string>({
   }
 
   return (
-    <div role="tablist" aria-label="Week sections" className="grid grid-cols-2 gap-2 md:flex md:items-stretch md:gap-0">
+    <div role="tablist" aria-label="Week sections" className="grid grid-cols-2 gap-2 @2xl:grid-cols-3 @4xl:flex @4xl:items-stretch @4xl:gap-0">
       {steps.map((s, i) => {
         const selected = s.id === current
         const isNext = s.id === nextId
         return (
           <React.Fragment key={s.id}>
             {i > 0 && (
-              <span aria-hidden className="hidden shrink-0 items-center px-1 text-muted-foreground/50 md:flex">
+              <span aria-hidden className="hidden shrink-0 items-center px-1 text-muted-foreground/50 @4xl:flex">
                 <ChevronRight className="size-4" />
               </span>
             )}
@@ -85,10 +85,10 @@ export function WeekSteps<Id extends string>({
                 <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <span className={cn("text-sm font-semibold", selected ? "text-primary" : "text-foreground")}>{s.label}</span>
                   {s.state === "optional" && (
-                    <span className="rounded-full bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">Optional</span>
+                    <span className="rounded-full bg-muted px-1.5 py-px text-xs font-medium text-muted-foreground">Optional</span>
                   )}
                   {isNext && (
-                    <span className="rounded-full bg-primary px-1.5 py-px text-[10px] font-semibold text-primary-foreground">Up next</span>
+                    <span className="rounded-full bg-primary px-1.5 py-px text-xs font-semibold text-primary-foreground">Up next</span>
                   )}
                 </span>
                 <span

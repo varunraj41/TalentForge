@@ -10,6 +10,7 @@ import { cohortPhase } from "@/domain/scoring"
 import type { Trainer } from "@/domain/records"
 import { getCohorts, getCurriculum, getTrainers, upsertCohort, upsertTrainer } from "@/lib/workbench"
 import { PhaseBadge } from "./adminBits"
+import { AcademyTabs } from "@/components/SectionTabs"
 
 /** The academy's trainers and the cohorts each one leads. */
 export function TrainersPage() {
@@ -32,6 +33,7 @@ export function TrainersPage() {
           </Button>
         }
       />
+      <AcademyTabs />
       {editing && (
         <TrainerForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />
       )}

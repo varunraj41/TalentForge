@@ -64,7 +64,7 @@ export function ScorecardView({ sc, audience, now }: { sc: Scorecard; audience: 
                   value={`${sc.stories.accepted}/${sc.stories.assigned}`}
                   hint={sc.stories.averageScore !== null ? `accepted · avg ${sc.stories.averageScore}` : "accepted"}
                 />
-                <Stat label="Daily practice" value={`${sc.evidence.practicalsDone.size}`} hint="tasks done" />
+                <Stat label="Practice exercises" value={`${sc.evidence.practicalsDone.size}`} hint="validated" />
               </>
             )}
           </div>
@@ -103,7 +103,7 @@ export function ScorecardView({ sc, audience, now }: { sc: Scorecard; audience: 
                   <span className="num ml-auto font-semibold">{a.score ?? "—"}</span>
                 </div>
                 <ScoreBar value={a.score} mark={PROGRAM.certification.passMark} label={a.area.label} />
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   {a.items.length
                     ? a.items.map((i) => `${i.label} ${i.score}`).join(" · ")
                     : `No evidence yet. ${a.area.evidence}`}

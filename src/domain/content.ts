@@ -67,6 +67,11 @@ export function lessonHref(weekId: string, l: Lesson): string {
   return l.kind === "video" ? `/weeks/${weekId}?tab=learn&play=${l.id}` : `/weeks/${weekId}/read/${l.id}`
 }
 
+/** A practice exercise, opened in its week's Practice section. */
+export function practiceHref(weekId: string, practicalId: string): string {
+  return `/weeks/${weekId}?tab=practice&item=${practicalId}`
+}
+
 /** What a trainer has changed from the Content screen. Kept apart from the declared files. */
 export interface ContentOverrides {
   /** lessonId -> url */
@@ -140,6 +145,18 @@ export function watchItems(w: Week): WatchItem[] {
       .filter((r) => r.kind === "video")
       .map((r) => ({ id: r.id, title: r.title, url: r.url, thumbnail: r.thumbnail, minutes: r.minutes, resource: r })),
   ]
+}
+
+/**
+ * Until a video lesson has its own recording, the week's matching recommended
+ * video stands in for it: the first video lesson gets the first recommended
+ * video, and so on. Never used once the lesson has a link of its own.
+ */
+export function standInFor(week: Week, lesson: Lesson): Resource | undefined {
+  if (lesson.kind !== "video" || lesson.url) return undefined
+  const videos = week.resources.filter((r) => r.kind === "video")
+  const i = week.lessons.filter((l) => l.kind === "video").findIndex((l) => l.id === lesson.id)
+  return videos[i] ?? videos[0]
 }
 
 /** A plain http(s) URL, or empty. Anything else is refused at the Content screen. */

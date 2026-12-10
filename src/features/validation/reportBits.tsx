@@ -20,10 +20,10 @@ function readable(v: string): string {
 function Value({ label, value, tone }: { label: string; value: string; tone?: "danger" }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd
         className={cn(
-          "num mt-0.5 max-h-48 overflow-auto rounded bg-muted/50 px-2 py-1 text-[11px] break-words whitespace-pre-wrap",
+          "num mt-0.5 max-h-48 overflow-auto rounded bg-muted/50 px-2 py-1 text-xs break-words whitespace-pre-wrap",
           tone === "danger" && "text-danger",
         )}
       >

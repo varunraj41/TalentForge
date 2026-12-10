@@ -30,6 +30,7 @@ import {
   upsertLiveSession,
 } from "@/lib/workbench"
 import { JoinLink, KindIcon, SessionWhen } from "./sessionBits"
+import { ScheduleTabs } from "@/components/SectionTabs"
 
 const MARKS: AttendanceMark[] = ["present", "late", "absent", "excused"]
 
@@ -37,6 +38,9 @@ const MARKS: AttendanceMark[] = ["present", "late", "absent", "excused"]
  * Trainer-led classes, expert AMAs, communication workshops and Agile
  * ceremonies for a cohort: schedule them, then mark who attended.
  */
+/** Upcoming sessions listed here: two working weeks. */
+const UPCOMING_SHOWN = 10
+
 export function TrainerSessionsPage() {
   useStoreVersion()
   const now = useNow(60_000)
@@ -84,6 +88,7 @@ export function TrainerSessionsPage() {
           </>
         }
       />
+      <ScheduleTabs />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Held" value={past.length} className="bg-card ring-1 ring-foreground/10" />
@@ -116,7 +121,7 @@ export function TrainerSessionsPage() {
           <EmptyNote>Nothing scheduled. Use “Schedule a session” to add one.</EmptyNote>
         ) : (
           <ul className="divide-y">
-            {upcoming.map((s) => (
+            {upcoming.slice(0, UPCOMING_SHOWN).map((s) => (
               <li key={s.id} className="flex flex-wrap items-center gap-3 py-2.5">
                 <KindIcon kind={s.kind} />
                 <div className="min-w-0 flex-1">
@@ -136,6 +141,11 @@ export function TrainerSessionsPage() {
               </li>
             ))}
           </ul>
+        )}
+        {upcoming.length > UPCOMING_SHOWN && (
+          <p className="pt-2 text-xs text-muted-foreground">
+            And {upcoming.length - UPCOMING_SHOWN} more through week 12. Each week's sessions are in its schedule in the learning plan.
+          </p>
         )}
       </Panel>
 

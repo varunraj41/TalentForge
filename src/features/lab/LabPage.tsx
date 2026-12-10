@@ -318,8 +318,8 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
               )
             })}
           </ul>
-          <p className="mt-2 text-[11px] text-muted-foreground">
-            Run history is kept by the Workbench; the instance itself lists only its 20 most recent runs.{" "}
+          <p className="mt-2 text-xs text-muted-foreground">
+            Run history is kept by TalentForge; the instance itself lists only its 20 most recent runs.{" "}
             <Link to="/validation" className="text-primary hover:underline">
               All my validations
             </Link>

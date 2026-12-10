@@ -4,6 +4,7 @@ import { useNow, useStoreVersion } from "@/hooks/use-store"
 import { findLab } from "@/domain/content"
 import { getCurriculum, getReviews, getTrainee } from "@/lib/workbench"
 import { ReviewDecision } from "./ReviewDecision"
+import { ReviewTabs } from "@/components/SectionTabs"
 
 export function ReviewsPage() {
   useStoreVersion()
@@ -22,6 +23,7 @@ export function ReviewsPage() {
         title="Lab reviews"
         description="Labs without automated validation are checked by a trainer on the trainee's own instance. Oldest submissions first."
       />
+      <ReviewTabs />
       <Panel>
         <PanelTitle hint={`${pending.length} waiting`}>Waiting for review</PanelTitle>
         {pending.length === 0 ? (

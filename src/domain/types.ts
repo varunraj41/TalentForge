@@ -34,6 +34,27 @@ export interface Program {
   attendanceTarget: number
   /** How candidates are screened and how cohorts are sized. */
   intake: Intake
+  /** The shape of a training day: when trainees learn, build, meet and are assessed. */
+  timetable: Timetable
+}
+
+/** What a block of the training day is for. */
+export type BlockKind = "learning" | "lab" | "break" | "live" | "assessment"
+
+export interface TimetableBlock {
+  kind: BlockKind
+  /** Local start time, HH:MM (24-hour). */
+  start: string
+  minutes: number
+  title: string
+  /** The days of the training week it runs on (1 = the week's first working day); every day when left out. */
+  days?: number[]
+}
+
+export interface Timetable {
+  /** Training days per week: Monday to Friday for five, in the order they fall after the cohort's start. */
+  workingDays: number
+  blocks: TimetableBlock[]
 }
 
 export type ScreeningId = "aptitude" | "javascript" | "communication"
@@ -111,7 +132,10 @@ export interface Lab {
   estimatedHours?: number
 }
 
-/** A short hands-on task for one day of the week, done on the trainee's own instance. */
+/**
+ * A short hands-on exercise for one day of the week, done on the trainee's own
+ * instance and validated before it counts.
+ */
 export interface Practical {
   id: string
   /** 1–5: the working day it belongs to. */
@@ -119,6 +143,10 @@ export interface Practical {
   title: string
   task: string
   minutes: number
+  /** What validation looks for on the trainee's instance. */
+  checks: string[]
+  /** A question the trainee answers in writing; validated for a substantive answer. */
+  answer?: string
 }
 
 export interface Week {

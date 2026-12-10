@@ -87,7 +87,7 @@ export function InstanceCard({ profile, compact = false }: { profile: TraineePro
   )
 }
 
-function InstanceDialog({
+export function InstanceDialog({
   open,
   onOpenChange,
   profile,

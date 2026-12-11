@@ -181,22 +181,96 @@
       ],
       "labs": [
         {
-          "id": "lab-w01-incident",
-          "title": "Route and resolve incidents",
+          "id": "lab-w01-log",
+          "title": "Log and triage an incident",
           "area": "admin",
-          "brief": "The service desk wants network incidents to reach the right team immediately and wants every resolution properly documented. Configure incident routing, priority and resolution rules on your developer instance.",
+          "brief": "Abel Tuter calls the service desk: since this morning he cannot connect to the VPN from home, and two colleagues have the same problem. Log the incident on his behalf, triage it and pass it to the team that can fix it.",
           "tasks": [
-            "Route incidents with category Network to the Network Support group",
-            "Confirm priority is calculated from impact and urgency",
-            "Notify the assignment group's manager when a P1 incident is created",
-            "Require a resolution code and resolution notes before an incident can be resolved"
+            "Create an incident with Abel Tuter as the caller; you are the person who opens it",
+            "Set Category to Network, Impact to 2 - Medium and Urgency to 2 - Medium, and check that Priority calculates to 3 - Moderate",
+            "Write a short description that names the VPN, and a description of the symptoms and who is affected",
+            "Assign the incident to the Network group",
+            "Add a work note with your first findings"
           ],
           "validation": {
             "type": "api",
-            "assignment": "incident",
-            "mode": "full"
+            "assignment": "itsm-log",
+            "mode": "scripts"
           },
-          "estimatedHours": 3
+          "estimatedHours": 1.5
+        },
+        {
+          "id": "lab-w01-resolve",
+          "title": "Work an incident to resolution",
+          "area": "admin",
+          "brief": "The Network team asks you to own Abel's VPN incident until it is fixed. Take it into progress, keep the caller informed while you wait for his reply, and resolve it with notes the next engineer could follow.",
+          "tasks": [
+            "Open your VPN incident from the previous lab, assign it to yourself and set the state to In Progress",
+            "Put it On Hold with the reason Awaiting Caller, and add a customer-visible comment asking Abel to reinstall the VPN client and try again",
+            "When he confirms, set it back to In Progress and add a work note",
+            "Resolve the incident with a resolution code and resolution notes that explain the fix"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "itsm-resolve",
+            "mode": "scripts"
+          },
+          "estimatedHours": 1.5
+        },
+        {
+          "id": "lab-w01-problem",
+          "title": "Open a problem for repeat incidents",
+          "area": "admin",
+          "brief": "More VPN incidents arrive with the same symptom. Open a problem to find the underlying cause, link the incidents to it, and give the service desk a workaround while the fix is planned.",
+          "tasks": [
+            "Create a problem with a clear problem statement, Category Network and the Network assignment group",
+            "Link at least two VPN incidents to it through each incident's Problem field: yours, and another one (log one for a second caller if needed)",
+            "Record the root cause in Cause notes: the VPN gateway's certificate has expired",
+            "Tick Workaround applied and write the workaround the service desk can give callers"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "itsm-problem",
+            "mode": "scripts"
+          },
+          "estimatedHours": 1.5
+        },
+        {
+          "id": "lab-w01-change",
+          "title": "Raise a normal change for the fix",
+          "area": "admin",
+          "brief": "The fix is to renew the VPN gateway's certificate. Raise a normal change so the work is planned, assessed and approved before anyone touches the gateway.",
+          "tasks": [
+            "Open your problem and choose Create Normal Change from the form's menu, so the change is linked to the problem",
+            "Describe the certificate renewal and assign the change to the Network group",
+            "Fill in the justification, implementation plan, backout plan and test plan",
+            "Set the planned start and end dates in the future, with the end after the start",
+            "Add a change task for the Network team, then request approval"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "itsm-change",
+            "mode": "scripts"
+          },
+          "estimatedHours": 1.5
+        },
+        {
+          "id": "lab-w01-knowledge",
+          "title": "Publish a knowledge article",
+          "area": "admin",
+          "brief": "Until the change is complete, the service desk needs to fix VPN calls on first contact. Turn your problem's workaround into a knowledge article and publish it.",
+          "tasks": [
+            "Create an article in the IT knowledge base with a title that names the VPN symptom",
+            "Write the article with Symptoms, Cause and Resolution headings",
+            "Mention your problem number in the article",
+            "Choose a category for the article, then publish it"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "itsm-knowledge",
+            "mode": "scripts"
+          },
+          "estimatedHours": 1.5
         }
       ],
       "assessmentId": "assess-01"

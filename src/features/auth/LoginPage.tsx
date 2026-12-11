@@ -19,7 +19,7 @@ import { Eyebrow } from "@/components/Eyebrow"
 import { useAppearance } from "@/hooks/use-appearance"
 import { cn } from "@/lib/utils"
 import type { Role } from "@/domain/records"
-import { getProgram, getSession, getTrainee, setSession, upsertTrainee } from "@/lib/workbench"
+import { getProgram, getSession, getTrainee, liveConnection, setSession, upsertTrainee } from "@/lib/workbench"
 import {
   ADMIN_NAME,
   CLIENT_ORG,
@@ -108,9 +108,11 @@ export function LoginPage() {
           email: cleanEmail,
           cohortId: joiner ? STARTING_COHORT_ID : CURRENT_COHORT_ID,
           // A demo instance is registered (a new joiner did it on day 1), so today's
-          // exercises validate straight away.
-          instanceUrl: sampleInstanceFor({ email: cleanEmail }),
-          instanceUser: "admin",
+          // exercises validate straight away. Where live validation is set up, a new
+          // joiner's is the connected instance: week 1's labs are done and graded
+          // there, as the ServiceNow user named after their email (aryan.malhotra).
+          instanceUrl: (joiner ? liveConnection()?.instanceUrl : undefined) ?? sampleInstanceFor({ email: cleanEmail }),
+          instanceUser: cleanEmail.split("@")[0].toLowerCase(),
           joinedAt: now,
           seeded: false,
         }

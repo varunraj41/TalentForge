@@ -1,5 +1,5 @@
 {
-  "_note": "SIMULATION ONLY. These criteria let the simulated validation client produce realistic reports while the Workbench runs without a backend. A real run returns the Validation API's own criteria; nothing here is sent to or read from ServiceNow.",
+  "_note": "SIMULATION ONLY for catalog, incident, scripting, policy and rbac: these criteria let the simulated validation client produce realistic reports while the Workbench runs without a backend, and a real run returns the Validation API's own criteria. The five week 1 ITSM labs (itsm-*) are different: scripts/servicenow/deploy-itsm-labs.mjs installs exactly these criteria on the instance, so a live run and a simulated one grade the same rubric.",
   "rubric_version": "sim-2026.12",
   "assignments": {
     "catalog": {
@@ -317,6 +317,382 @@
           "points": 50,
           "checks": [
             { "id": "rbac-q-2", "scenario": "ACL scan", "inputs": "table = asset register", "expected": "no wildcard write ACL", "actualFail": "*.write granted to viewer", "method": "script" }
+          ]
+        }
+      ]
+    },
+    "itsm-log": {
+      "brief": "Abel Tuter calls the service desk: since this morning he cannot connect to the VPN from home, and two colleagues have the same problem. Log the incident on his behalf, triage it and pass it to the team that can fix it.",
+      "criteria": [
+        {
+          "id": "log-caller",
+          "requirement": "Incident logged on behalf of the caller",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "log-caller-1", "scenario": "Caller and opener", "inputs": "your latest VPN incident", "expected": "caller = Abel Tuter; opened by you", "actualFail": "caller = you", "method": "script" }
+          ]
+        },
+        {
+          "id": "log-category",
+          "requirement": "Categorised as Network",
+          "dimension": "functional",
+          "points": 15,
+          "checks": [
+            { "id": "log-category-1", "scenario": "Category", "inputs": "your latest VPN incident", "expected": "category = Network", "actualFail": "category = Inquiry / Help", "method": "script" }
+          ]
+        },
+        {
+          "id": "log-priority",
+          "requirement": "Priority derived from impact and urgency",
+          "dimension": "functional",
+          "points": 25,
+          "checks": [
+            { "id": "log-priority-1", "scenario": "Impact, urgency and priority", "inputs": "your latest VPN incident", "expected": "impact = 2, urgency = 2, priority = 3 - Moderate", "actualFail": "impact = 3, urgency = 3, priority = 5 - Planning", "method": "script" }
+          ]
+        },
+        {
+          "id": "log-group",
+          "requirement": "Assigned to the Network group",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "log-group-1", "scenario": "Assignment group", "inputs": "your latest VPN incident", "expected": "assignment group = Network", "actualFail": "assignment group is empty", "method": "script" }
+          ]
+        },
+        {
+          "id": "log-worknote",
+          "requirement": "First findings recorded as a work note",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "log-worknote-1", "scenario": "Work notes", "inputs": "your latest VPN incident", "expected": "1 or more work notes by you", "actualFail": "0 work notes", "method": "script" }
+          ]
+        },
+        {
+          "id": "log-q-short",
+          "requirement": "Short description is specific",
+          "dimension": "quality",
+          "points": 35,
+          "checks": [
+            { "id": "log-q-short-1", "scenario": "Short description", "inputs": "your latest VPN incident", "expected": "mentions the VPN; 15+ characters; not all capitals", "actualFail": "short description = \"NOT WORKING\"", "method": "script" }
+          ]
+        },
+        {
+          "id": "log-q-desc",
+          "requirement": "Description explains the symptoms",
+          "dimension": "quality",
+          "points": 35,
+          "checks": [
+            { "id": "log-q-desc-1", "scenario": "Description", "inputs": "your latest VPN incident", "expected": "60+ characters", "actualFail": "description is empty", "method": "script" }
+          ]
+        },
+        {
+          "id": "log-q-dup",
+          "requirement": "No duplicate incidents",
+          "dimension": "quality",
+          "points": 30,
+          "checks": [
+            { "id": "log-q-dup-1", "scenario": "Duplicate search", "inputs": "VPN incidents for Abel Tuter opened by you", "expected": "exactly 1", "actualFail": "3 VPN incidents for Abel Tuter", "method": "script" }
+          ]
+        }
+      ]
+    },
+    "itsm-resolve": {
+      "brief": "The Network team asks you to own Abel's VPN incident until it is fixed. Take it into progress, keep the caller informed while you wait for his reply, and resolve it with notes the next engineer could follow.",
+      "criteria": [
+        {
+          "id": "res-owner",
+          "requirement": "Owned by you",
+          "dimension": "functional",
+          "points": 15,
+          "checks": [
+            { "id": "res-owner-1", "scenario": "Assigned to", "inputs": "your VPN incident", "expected": "assigned to = you", "actualFail": "assigned to is empty", "method": "script" }
+          ]
+        },
+        {
+          "id": "res-progress",
+          "requirement": "Taken into progress",
+          "dimension": "functional",
+          "points": 15,
+          "checks": [
+            { "id": "res-progress-1", "scenario": "State history", "inputs": "your VPN incident", "expected": "state changed to In Progress by you", "actualFail": "never In Progress", "method": "script" }
+          ]
+        },
+        {
+          "id": "res-hold",
+          "requirement": "On hold awaiting the caller",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "res-hold-1", "scenario": "State history", "inputs": "your VPN incident", "expected": "On Hold with reason Awaiting Caller, set by you", "actualFail": "On Hold with reason Awaiting Vendor", "method": "script" }
+          ]
+        },
+        {
+          "id": "res-comment",
+          "requirement": "Caller kept informed",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "res-comment-1", "scenario": "Additional comments", "inputs": "your VPN incident", "expected": "1 or more customer-visible comments by you", "actualFail": "0 comments", "method": "script" }
+          ]
+        },
+        {
+          "id": "res-resolved",
+          "requirement": "Resolved with a code and notes",
+          "dimension": "functional",
+          "points": 30,
+          "checks": [
+            { "id": "res-resolved-1", "scenario": "Resolution", "inputs": "your VPN incident", "expected": "state Resolved or Closed; resolution code and notes set; resolved by you", "actualFail": "state = In Progress", "method": "script" }
+          ]
+        },
+        {
+          "id": "res-q-notes",
+          "requirement": "Resolution notes explain the fix",
+          "dimension": "quality",
+          "points": 40,
+          "checks": [
+            { "id": "res-q-notes-1", "scenario": "Resolution notes", "inputs": "your VPN incident", "expected": "40+ characters and 6+ words; more than \"fixed\" or \"done\"", "actualFail": "resolution notes = \"Fixed\"", "method": "script" }
+          ]
+        },
+        {
+          "id": "res-q-resume",
+          "requirement": "Work resumed before resolving",
+          "dimension": "quality",
+          "points": 30,
+          "checks": [
+            { "id": "res-q-resume-1", "scenario": "State history", "inputs": "your VPN incident", "expected": "On Hold, then In Progress, then Resolved", "actualFail": "resolved straight from On Hold", "method": "script" }
+          ]
+        },
+        {
+          "id": "res-q-journal",
+          "requirement": "Work notes and comments kept apart",
+          "dimension": "quality",
+          "points": 30,
+          "checks": [
+            { "id": "res-q-journal-1", "scenario": "Journal", "inputs": "your VPN incident", "expected": "a work note and a comment by you, with different text", "actualFail": "the same text in both", "method": "script" }
+          ]
+        }
+      ]
+    },
+    "itsm-problem": {
+      "brief": "More VPN incidents arrive with the same symptom. Open a problem to find the underlying cause, link the incidents to it, and give the service desk a workaround while the fix is planned.",
+      "criteria": [
+        {
+          "id": "prb-opened",
+          "requirement": "Problem logged by you, categorised as Network",
+          "dimension": "functional",
+          "points": 15,
+          "checks": [
+            { "id": "prb-opened-1", "scenario": "Problem record", "inputs": "your latest VPN problem", "expected": "opened by you; category = Network", "actualFail": "category = Software", "method": "script" }
+          ]
+        },
+        {
+          "id": "prb-linked",
+          "requirement": "Repeat incidents linked",
+          "dimension": "functional",
+          "points": 30,
+          "checks": [
+            { "id": "prb-linked-1", "scenario": "Linked incidents", "inputs": "your latest VPN problem", "expected": "2 or more incidents linked", "actualFail": "1 linked incident", "method": "script" }
+          ]
+        },
+        {
+          "id": "prb-group",
+          "requirement": "Assigned to the Network group",
+          "dimension": "functional",
+          "points": 15,
+          "checks": [
+            { "id": "prb-group-1", "scenario": "Assignment group", "inputs": "your latest VPN problem", "expected": "assignment group = Network", "actualFail": "assignment group is empty", "method": "script" }
+          ]
+        },
+        {
+          "id": "prb-workaround",
+          "requirement": "Workaround documented",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "prb-workaround-1", "scenario": "Workaround", "inputs": "your latest VPN problem", "expected": "30+ characters", "actualFail": "workaround is empty", "method": "script" }
+          ]
+        },
+        {
+          "id": "prb-applied",
+          "requirement": "Workaround marked as applied",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "prb-applied-1", "scenario": "Workaround applied", "inputs": "your latest VPN problem", "expected": "workaround applied = true", "actualFail": "workaround applied = false", "method": "script" }
+          ]
+        },
+        {
+          "id": "prb-q-statement",
+          "requirement": "Clear problem statement",
+          "dimension": "quality",
+          "points": 30,
+          "checks": [
+            { "id": "prb-q-statement-1", "scenario": "Problem statement", "inputs": "your latest VPN problem", "expected": "mentions the VPN; 15+ characters", "actualFail": "problem statement = \"Network issue\"", "method": "script" }
+          ]
+        },
+        {
+          "id": "prb-q-related",
+          "requirement": "Linked incidents share the symptom",
+          "dimension": "quality",
+          "points": 35,
+          "checks": [
+            { "id": "prb-q-related-1", "scenario": "Linked incidents", "inputs": "your latest VPN problem", "expected": "every linked incident mentions the VPN or is categorised Network", "actualFail": "a linked incident is about email", "method": "script" }
+          ]
+        },
+        {
+          "id": "prb-q-cause",
+          "requirement": "Root cause recorded",
+          "dimension": "quality",
+          "points": 35,
+          "checks": [
+            { "id": "prb-q-cause-1", "scenario": "Cause notes", "inputs": "your latest VPN problem", "expected": "30+ characters", "actualFail": "cause notes are empty", "method": "script" }
+          ]
+        }
+      ]
+    },
+    "itsm-change": {
+      "brief": "The fix is to renew the VPN gateway's certificate. Raise a normal change so the work is planned, assessed and approved before anyone touches the gateway.",
+      "criteria": [
+        {
+          "id": "chg-type",
+          "requirement": "Normal change raised by you",
+          "dimension": "functional",
+          "points": 15,
+          "checks": [
+            { "id": "chg-type-1", "scenario": "Change record", "inputs": "your latest change", "expected": "type = Normal; opened by you", "actualFail": "type = Standard", "method": "script" }
+          ]
+        },
+        {
+          "id": "chg-plans",
+          "requirement": "Plans complete",
+          "dimension": "functional",
+          "points": 30,
+          "checks": [
+            { "id": "chg-plans-1", "scenario": "Planning fields", "inputs": "your latest change", "expected": "justification, implementation, backout and test plans filled in", "actualFail": "backout plan is empty", "method": "script" }
+          ]
+        },
+        {
+          "id": "chg-schedule",
+          "requirement": "Scheduled in the future",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "chg-schedule-1", "scenario": "Planned dates", "inputs": "your latest change", "expected": "start after the change was raised; end after start", "actualFail": "planned end is before planned start", "method": "script" }
+          ]
+        },
+        {
+          "id": "chg-task",
+          "requirement": "Work split into a change task",
+          "dimension": "functional",
+          "points": 15,
+          "checks": [
+            { "id": "chg-task-1", "scenario": "Change tasks", "inputs": "your latest change", "expected": "1 or more change tasks", "actualFail": "0 change tasks", "method": "script" }
+          ]
+        },
+        {
+          "id": "chg-state",
+          "requirement": "Approval requested",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "chg-state-1", "scenario": "State", "inputs": "your latest change", "expected": "Assess or later; not New or Canceled", "actualFail": "state = New", "method": "script" }
+          ]
+        },
+        {
+          "id": "chg-q-problem",
+          "requirement": "Raised from the problem",
+          "dimension": "quality",
+          "points": 40,
+          "checks": [
+            { "id": "chg-q-problem-1", "scenario": "Problem link", "inputs": "your latest change", "expected": "one of your problems has this change as its change request (Create Normal Change on the problem)", "actualFail": "no problem points to this change", "method": "script" }
+          ]
+        },
+        {
+          "id": "chg-q-backout",
+          "requirement": "Backout plan is a real rollback",
+          "dimension": "quality",
+          "points": 30,
+          "checks": [
+            { "id": "chg-q-backout-1", "scenario": "Backout plan", "inputs": "your latest change", "expected": "30+ characters; different from the implementation plan", "actualFail": "copied from the implementation plan", "method": "script" }
+          ]
+        },
+        {
+          "id": "chg-q-owners",
+          "requirement": "Change and tasks have owners",
+          "dimension": "quality",
+          "points": 30,
+          "checks": [
+            { "id": "chg-q-owners-1", "scenario": "Assignment groups", "inputs": "your latest change", "expected": "the change and every change task have an assignment group", "actualFail": "a change task has no assignment group", "method": "script" }
+          ]
+        }
+      ]
+    },
+    "itsm-knowledge": {
+      "brief": "Until the change is complete, the service desk needs to fix VPN calls on first contact. Turn your problem's workaround into a knowledge article and publish it.",
+      "criteria": [
+        {
+          "id": "kb-base",
+          "requirement": "Article in the IT knowledge base",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "kb-base-1", "scenario": "Knowledge base", "inputs": "your latest VPN article", "expected": "knowledge base = IT; author = you", "actualFail": "knowledge base = Knowledge", "method": "script" }
+          ]
+        },
+        {
+          "id": "kb-sections",
+          "requirement": "Structured as Symptoms, Cause and Resolution",
+          "dimension": "functional",
+          "points": 30,
+          "checks": [
+            { "id": "kb-sections-1", "scenario": "Article text", "inputs": "your latest VPN article", "expected": "Symptoms, Cause and Resolution headings", "actualFail": "no Cause heading", "method": "script" }
+          ]
+        },
+        {
+          "id": "kb-problem",
+          "requirement": "Cites your problem",
+          "dimension": "functional",
+          "points": 20,
+          "checks": [
+            { "id": "kb-problem-1", "scenario": "Problem reference", "inputs": "your latest VPN article", "expected": "mentions one of your problem numbers", "actualFail": "no problem number in the text", "method": "script" }
+          ]
+        },
+        {
+          "id": "kb-state",
+          "requirement": "Published",
+          "dimension": "functional",
+          "points": 30,
+          "checks": [
+            { "id": "kb-state-1", "scenario": "Workflow state", "inputs": "your latest VPN article", "expected": "Published, or In review where the knowledge base needs approval", "actualFail": "workflow state = Draft", "method": "script" }
+          ]
+        },
+        {
+          "id": "kb-q-title",
+          "requirement": "Searchable title",
+          "dimension": "quality",
+          "points": 30,
+          "checks": [
+            { "id": "kb-q-title-1", "scenario": "Title", "inputs": "your latest VPN article", "expected": "mentions the VPN; 15+ characters", "actualFail": "title = \"Fix\"", "method": "script" }
+          ]
+        },
+        {
+          "id": "kb-q-detail",
+          "requirement": "Enough detail to act on",
+          "dimension": "quality",
+          "points": 40,
+          "checks": [
+            { "id": "kb-q-detail-1", "scenario": "Article length", "inputs": "your latest VPN article", "expected": "300+ characters of text", "actualFail": "120 characters", "method": "script" }
+          ]
+        },
+        {
+          "id": "kb-q-category",
+          "requirement": "Filed under a category",
+          "dimension": "quality",
+          "points": 30,
+          "checks": [
+            { "id": "kb-q-category-1", "scenario": "Category", "inputs": "your latest VPN article", "expected": "a knowledge category is set", "actualFail": "category is empty", "method": "script" }
           ]
         }
       ]

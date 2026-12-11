@@ -147,9 +147,13 @@ export class LiveValidationClient implements ValidationClient {
     return json
   }
 
-  /** The proxy holds the account, so the instance and username arguments are ignored here. */
-  async startRun(_instanceUrl: string, _username: string, req: StartRunRequest): Promise<RunAccepted> {
-    return normalizeAccepted(await this.call("/runs", req))
+  /**
+   * The proxy holds the API account, so the instance argument is ignored. The
+   * username goes along as `candidate`: the ServiceNow user whose own records
+   * the week 1 ITSM labs grade (the API's other assessments ignore it).
+   */
+  async startRun(_instanceUrl: string, username: string, req: StartRunRequest): Promise<RunAccepted> {
+    return normalizeAccepted(await this.call("/runs", { ...req, candidate: username }))
   }
 
   async getRun(_instanceUrl: string, runId: string): Promise<RunReport> {

@@ -114,8 +114,15 @@ export interface Resource {
   minutes?: number
 }
 
-/** The Validation API's assessment ids (integration guide, "Available assessments"). */
-export type Assignment = "catalog" | "incident" | "scripting" | "policy" | "rbac" | "all"
+/** The Validation API's own assessments (integration guide, "Available assessments"); `all` runs these five. */
+export type CoreAssignment = "catalog" | "incident" | "scripting" | "policy" | "rbac"
+/**
+ * TalentForge's week 1 ITSM labs, installed on the instance by
+ * servicenow/deploy-itsm-labs.mjs. Each grades one named candidate's own
+ * records, and none is part of `all`.
+ */
+export type ItsmAssignment = "itsm-log" | "itsm-resolve" | "itsm-problem" | "itsm-change" | "itsm-knowledge"
+export type Assignment = CoreAssignment | ItsmAssignment | "all"
 export type RunMode = "full" | "scripts"
 
 export type LabValidation =

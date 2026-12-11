@@ -57,7 +57,19 @@ export function runState(v: unknown, fallback: RunState = "error"): RunState {
   return (STATES as readonly string[]).includes(s) ? (s as RunState) : fallback
 }
 
-const ASSIGNMENTS: readonly Assignment[] = ["catalog", "incident", "scripting", "policy", "rbac", "all"]
+const ASSIGNMENTS: readonly Assignment[] = [
+  "catalog",
+  "incident",
+  "scripting",
+  "policy",
+  "rbac",
+  "itsm-log",
+  "itsm-resolve",
+  "itsm-problem",
+  "itsm-change",
+  "itsm-knowledge",
+  "all",
+]
 const assignmentOf = (v: unknown): Assignment => {
   const s = str(v).toLowerCase()
   return (ASSIGNMENTS as readonly string[]).includes(s) ? (s as Assignment) : "all"

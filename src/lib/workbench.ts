@@ -212,9 +212,10 @@ export function normalizeInstanceUrl(raw: string): string | null {
   return `https://${u.hostname.toLowerCase()}`
 }
 
-export function setInstance(traineeId: string, url: string | null): void {
+/** Register the trainee's instance and, when given, the ServiceNow user they work as there. */
+export function setInstance(traineeId: string, url: string | null, user?: string): void {
   const t = getTrainee(traineeId)
-  if (t) upsertTrainee({ ...t, instanceUrl: url })
+  if (t) upsertTrainee({ ...t, instanceUrl: url, instanceUser: user?.trim() || t.instanceUser })
 }
 
 /* --------------------------------------------------------------- content -- */

@@ -14,7 +14,7 @@ import {
   findAssessment,
   isAcceptableUrl,
 } from "@/domain/content"
-import { SIM_ASSIGNMENTS } from "@/domain/validation/mock"
+import { CORE_ASSIGNMENTS, ITSM_ASSIGNMENTS, SIM_ASSIGNMENTS } from "@/domain/validation/mock"
 import { checkLink, isPlayableVideo, resolveMedia, thumbnailFor } from "@/domain/media"
 import criteria from "@/content/simulated-criteria.json"
 import { isCodeQuestion, type ChoiceQuestion } from "@/domain/types"
@@ -87,9 +87,10 @@ describe("curriculum", () => {
     }
   })
 
-  it("exercises every one of the API's five assessments somewhere in the curriculum", () => {
+  it("exercises every one of the API's five assessments (directly or in an `all` lab) and every ITSM lab", () => {
     const used = new Set(allLabs(BASE_CURRICULUM).flatMap((l) => (l.validation.type === "api" ? [l.validation.assignment] : [])))
-    for (const a of SIM_ASSIGNMENTS) expect(used.has(a), a).toBe(true)
+    for (const a of CORE_ASSIGNMENTS) expect(used.has(a) || used.has("all"), a).toBe(true)
+    for (const a of ITSM_ASSIGNMENTS) expect(used.has(a), a).toBe(true)
   })
 
   it("has evidence for every framework area somewhere", () => {

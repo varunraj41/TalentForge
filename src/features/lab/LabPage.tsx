@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Link, Navigate, useParams } from "react-router-dom"
-import { AlertTriangle, ArrowRight, Clock, Loader2, Play, Radio, Send } from "lucide-react"
+import { AlertTriangle, ArrowRight, Clock, ExternalLink, Loader2, Play, Radio, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -31,7 +31,7 @@ import type { TraineeProfile } from "@/domain/records"
 import type { LabOutcome } from "@/domain/scoring"
 import { describeError, type ErrorMeaning } from "@/domain/validation/outcome"
 import { isTerminal } from "@/domain/validation/types"
-import type { SimOutcome } from "@/domain/validation/mock"
+import { isItsmAssignment, type SimOutcome } from "@/domain/validation/mock"
 import {
   addLabRun,
   clientForInstance,
@@ -39,6 +39,7 @@ import {
   getProgram,
   getReviews,
   getSimOutcome,
+  isConnectedInstance,
   labRuns,
   labTasksDone,
   liveConnection,
@@ -99,6 +100,7 @@ export function LabPage() {
             </PanelTitle>
             <p className="text-sm leading-relaxed">{lab.brief}</p>
             <TaskList lab={lab} traineeId={sc.profile.id} />
+            {lab.validation.type === "api" && isItsmAssignment(lab.validation.assignment) && <WhereToWork profile={sc.profile} />}
           </Panel>
 
           {lab.validation.type === "api" ? (
@@ -162,6 +164,46 @@ function TaskList({ lab, traineeId }: { lab: Lab; traineeId: string }) {
 }
 
 /* ----------------------------------------------------------- validation -- */
+
+/**
+ * Week 1's ITSM labs are done in ServiceNow as the trainee's own user: the
+ * checks grade only the records that user opened, worked on or wrote.
+ */
+function WhereToWork({ profile }: { profile: TraineeProfile }) {
+  const url = profile.instanceUrl
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-muted/60 px-3 py-2.5 text-sm">
+      <p className="min-w-56 flex-1">
+        {url ? (
+          <>
+            Do this lab on <span className="num font-medium">{url.replace("https://", "")}</span>, signed in as{" "}
+            <span className="num font-medium">{profile.instanceUser}</span>. The checks grade only records this user opened, worked on or
+            wrote.
+          </>
+        ) : (
+          "Register your developer instance and ServiceNow user name to start this lab."
+        )}
+      </p>
+      {url && (
+        <span className="flex gap-1.5">
+          <Button asChild size="sm" variant="outline">
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="size-3.5" />
+              Open ServiceNow
+            </a>
+          </Button>
+          {isConnectedInstance(url) && (
+            <Button asChild size="sm" variant="ghost">
+              <a href={`${url}/sp?id=training_validation`} target="_blank" rel="noopener noreferrer">
+                Lab console
+              </a>
+            </Button>
+          )}
+        </span>
+      )}
+    </div>
+  )
+}
 
 function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: TraineeProfile; outcome: LabOutcome; now: number }) {
   const toast = useToast()

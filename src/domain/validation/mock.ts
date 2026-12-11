@@ -18,7 +18,7 @@
  */
 import criteriaJson from "@/content/simulated-criteria.json"
 import { createSeededRng, type SeededRng } from "@/lib/seededRng"
-import type { Assignment, RunMode } from "@/domain/types"
+import type { Assignment, ItsmAssignment, RunMode } from "@/domain/types"
 import { isValidRequestKey } from "./requestKey"
 import {
   ValidationApiError,
@@ -42,7 +42,12 @@ export interface KeyValueStore {
 }
 
 export type SimAssignment = Exclude<Assignment, "all">
-export const SIM_ASSIGNMENTS: readonly SimAssignment[] = ["catalog", "incident", "scripting", "policy", "rbac"]
+/** The API's own five assessments: what `all` runs, on the instance and here. */
+export const CORE_ASSIGNMENTS: readonly SimAssignment[] = ["catalog", "incident", "scripting", "policy", "rbac"]
+/** TalentForge's week 1 ITSM labs (servicenow/deploy-itsm-labs.mjs installs the same criteria). Not part of `all`. */
+export const ITSM_ASSIGNMENTS: readonly SimAssignment[] = ["itsm-log", "itsm-resolve", "itsm-problem", "itsm-change", "itsm-knowledge"]
+export const SIM_ASSIGNMENTS: readonly SimAssignment[] = [...CORE_ASSIGNMENTS, ...ITSM_ASSIGNMENTS]
+export const isItsmAssignment = (a: Assignment): a is ItsmAssignment => (ITSM_ASSIGNMENTS as readonly Assignment[]).includes(a)
 const ALL_ASSIGNMENTS: readonly Assignment[] = [...SIM_ASSIGNMENTS, "all"]
 
 interface SimCheckDef {
@@ -106,7 +111,7 @@ export const SIM_KEYS_KEY = "snwb.sim.keys"
 type TaggedCriterion = SimCriterionDef & { assignment: SimAssignment }
 
 function assignmentsOf(a: Assignment): readonly SimAssignment[] {
-  return a === "all" ? SIM_ASSIGNMENTS : [a]
+  return a === "all" ? CORE_ASSIGNMENTS : [a]
 }
 
 function criteriaOf(a: Assignment): TaggedCriterion[] {

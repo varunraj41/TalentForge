@@ -8,7 +8,8 @@
  *
  *   lessons      one per day from day 1; a day without one is for revision
  *   exercises    each practical on its declared day
- *   labs         spread over days 2 to 5, one block of days per lab
+ *   labs         spread over days 2 to 5, one block of days per lab; a week
+ *                with a lab for every day (week 1) has one lab a day from day 1
  *   live         the cohort's scheduled sessions for that date, at their own
  *                times (the timetable's live slot when none is scheduled)
  *   assessment   on the days the timetable's assessment block names
@@ -95,9 +96,13 @@ export function lessonDay(index: number, count: number, workingDays: number): nu
   return Math.floor((index * workingDays) / count) + 1
 }
 
-/** The days a lab is worked on: labs share day 2 onwards in turn, the first lab first. */
+/**
+ * The days a lab is worked on: labs share day 2 onwards in turn, the first lab
+ * first. When there are at least as many labs as working days, they start on
+ * day 1, one a day.
+ */
 export function labDays(index: number, count: number, workingDays: number): { from: number; to: number } {
-  const first = Math.min(2, workingDays)
+  const first = count >= workingDays ? 1 : Math.min(2, workingDays)
   const span = workingDays - first + 1
   return {
     from: first + Math.floor((index * span) / count),

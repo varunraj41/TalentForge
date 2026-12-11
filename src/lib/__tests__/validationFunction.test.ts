@@ -72,10 +72,10 @@ describe("validation function: forwarding", () => {
   it("lists runs with the API account, and passes back no cookie or login prompt", async () => {
     const fetchMock = upstream(200, { result: [{ run_id: RUN }] })
     const res = await call("/api/validation")
-    const [url, init] = fetchMock.mock.calls[0]
+    const [url, init = {}] = fetchMock.mock.calls[0]
     expect(url).toBe("https://dev000001.service-now.com/api/now/training_validation/runs")
-    expect(init?.method).toBe("GET")
-    expect((init?.headers as Record<string, string>).Authorization).toBe(`Basic ${Buffer.from("api.user:s3cret").toString("base64")}`)
+    expect(init.method).toBe("GET")
+    expect((init.headers as Record<string, string>).Authorization).toBe(`Basic ${Buffer.from("api.user:s3cret").toString("base64")}`)
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ result: [{ run_id: RUN }] })
     expect(res.headers.get("set-cookie")).toBeNull()
@@ -92,10 +92,10 @@ describe("validation function: forwarding", () => {
     const fetchMock = upstream(202, { result: { run_id: RUN } })
     const body = JSON.stringify({ assignment: "itsm-log", candidate: "aryan.malhotra" })
     const res = await call("/api/validation", { method: "POST", body })
-    const [, init] = fetchMock.mock.calls[0]
-    expect(init?.method).toBe("POST")
-    expect(init?.body).toBe(body)
-    expect((init?.headers as Record<string, string>)["Content-Type"]).toBe("application/json")
+    const [, init = {}] = fetchMock.mock.calls[0]
+    expect(init.method).toBe("POST")
+    expect(init.body).toBe(body)
+    expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json")
     expect(res.status).toBe(202)
   })
 

@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Link, Navigate, useParams } from "react-router-dom"
-import { AlertTriangle, ArrowRight, Clock, ExternalLink, Loader2, Play, Radio, Send } from "lucide-react"
+import { AlertTriangle, ArrowRight, Clock, ExternalLink, Loader2, Radio, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -29,12 +29,9 @@ import { findLab } from "@/domain/content"
 import type { Lab } from "@/domain/types"
 import type { TraineeProfile } from "@/domain/records"
 import type { LabOutcome } from "@/domain/scoring"
-import { describeError, type ErrorMeaning } from "@/domain/validation/outcome"
 import { isTerminal } from "@/domain/validation/types"
 import { isItsmAssignment, type SimOutcome } from "@/domain/validation/mock"
 import {
-  addLabRun,
-  clientForInstance,
   getCurriculum,
   getProgram,
   getReviews,
@@ -43,9 +40,9 @@ import {
   labRuns,
   labTasksDone,
   liveConnection,
-  nextAttempt,
+  openValidationRequests,
   reportFor,
-  requestKeyFor,
+  requestValidation,
   setSimOutcome,
   sourceForInstance,
   submitForReview,
@@ -157,7 +154,7 @@ function TaskList({ lab, traineeId }: { lab: Lab; traineeId: string }) {
         ))}
       </ul>
       <p className="mt-2 text-xs text-muted-foreground">
-        This checklist is yours. {lab.validation.type === "api" ? "Validation checks your instance itself." : "Your trainer checks your instance itself."}
+        This checklist is yours. {lab.validation.type === "api" ? "Validation, which your trainer runs, checks your instance itself." : "Your trainer checks your instance itself."}
       </p>
     </div>
   )
@@ -213,51 +210,23 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const selected = records.find((r) => r.runId === selectedId) ?? records[0]
   const { report, error: pollError, offline } = useRunReport(selected?.runId, selected?.source, selected?.instanceUrl)
-  const [starting, setStarting] = React.useState(false)
-  const [startError, setStartError] = React.useState<ErrorMeaning | null>(null)
   if (lab.validation.type !== "api") return null
   const { assignment, mode } = lab.validation
   const source = sourceForInstance(profile.instanceUrl)
   const live = liveConnection()
+  const passed = outcome.status === "passed"
+  const request = openValidationRequests(profile.id).find((r) => r.labId === lab.id)
 
   const activeRun = records.find((r) => {
     const rep = reportFor(r.runId)
     return rep && !isTerminal(rep.state)
   })
-  const blocked = !profile.instanceUrl ? "Register your developer instance first." : activeRun ? "A validation is already running for this lab." : null
+  const blocked = !profile.instanceUrl ? "Register your developer instance first." : activeRun ? "Your trainer is validating this lab now." : null
 
-  const start = async () => {
-    if (!profile.instanceUrl) return
-    setStarting(true)
-    setStartError(null)
-    const attempt = nextAttempt(profile.id, lab.id)
-    const requestKey = requestKeyFor(profile.id, lab.id, mode, attempt, source)
-    try {
-      const accepted = await clientForInstance(profile.instanceUrl).startRun(profile.instanceUrl, profile.instanceUser, {
-        assignment,
-        mode,
-        request_key: requestKey,
-      })
-      addLabRun({
-        traineeId: profile.id,
-        labId: lab.id,
-        attempt,
-        requestKey,
-        runId: accepted.run_id,
-        instanceUrl: profile.instanceUrl,
-        assignment,
-        mode,
-        createdAt: Date.now(),
-        source,
-      })
-      setSelectedId(accepted.run_id)
-      // 202 means accepted, not completed.
-      toast(accepted.recovered ? "Recovered your earlier run" : "Validation started", "info")
-    } catch (e) {
-      setStartError(describeError(e))
-    } finally {
-      setStarting(false)
-    }
+  // Trainees don't run validation: they ask, and a trainer or admin runs it.
+  const ask = () => {
+    requestValidation(profile.id, lab.id, Date.now())
+    toast("Your trainer has been asked to validate this lab", "success")
   }
 
   return (
@@ -265,13 +234,13 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
       <PanelTitle
         hint={
           mode === "full" && (assignment === "catalog" || assignment === "all")
-            ? "Full runs include native ATF. Keep a Scheduled Client Test Runner open on your instance."
-            : "Runs the assessment's checks against your instance and scores the evidence."
+            ? "Your trainer runs validation. Full runs include native ATF: keep a Scheduled Client Test Runner open on your instance until the result is in."
+            : "Your trainer runs the assessment's checks against your instance and scores the evidence."
         }
         action={
-          <Button onClick={start} disabled={!!blocked || starting || outcome.status === "passed"}>
-            {starting ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
-            {outcome.status === "passed" ? "Passed" : records.length ? "Validate again" : "Validate my work"}
+          <Button onClick={ask} disabled={!!blocked || !!request || passed}>
+            <Send className="size-4" />
+            {passed ? "Passed" : request ? "Asked" : records.length ? "Ask to validate again" : "Ask for validation"}
           </Button>
         }
       >
@@ -282,20 +251,19 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
         {source === "live" ? (
           <>
             <Radio className="size-3.5 text-success" />
-            Live: runs go to <span className="font-medium text-foreground">{live?.instanceUrl.replace("https://", "")}</span>
+            Live: your trainer's runs go to <span className="font-medium text-foreground">{live?.instanceUrl.replace("https://", "")}</span>
           </>
         ) : (
           <>Simulated: your instance is not connected to the live Validation API{live ? `, which is set up for ${live.instanceUrl.replace("https://", "")}` : ""}.</>
         )}
       </p>
 
-      {blocked && outcome.status !== "passed" && <p className="mb-3 text-sm text-muted-foreground">{blocked}</p>}
-      {startError && (
-        <p className="mb-3 flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          {startError.message}
+      {request && !passed && (
+        <p className="mb-3 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
+          You asked for validation {fmtAgo(request.requestedAt, now)}. Your trainer runs it, and the result appears here.
         </p>
       )}
+      {blocked && !passed && <p className="mb-3 text-sm text-muted-foreground">{blocked}</p>}
       {pollError && (
         <p className="mb-3 flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
@@ -321,7 +289,7 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
           <Loader2 className="size-4 animate-spin" /> Loading run…
         </p>
       ) : (
-        <EmptyNote>No runs yet. Build the lab on your instance, then validate it here.</EmptyNote>
+        <EmptyNote>No runs yet. Build the lab on your instance, then ask your trainer to validate it.</EmptyNote>
       )}
 
       {records.length > 0 && (
@@ -348,6 +316,7 @@ function ValidationPanel({ lab, profile, outcome, now }: { lab: Lab; profile: Tr
                     )}
                     <span className="flex-1 text-xs text-muted-foreground" title={fmtDateTime(r.createdAt)}>
                       {fmtAgo(r.createdAt, now)}
+                      {r.startedBy ? ` · by ${r.startedBy}` : ""}
                     </span>
                     {rep && rep.functional_score !== null && (
                       <span className="num text-xs">

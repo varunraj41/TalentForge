@@ -5,13 +5,14 @@ import { TextArea } from "@/components/wb"
 import { useToast } from "@/components/Toaster"
 import { cn } from "@/lib/utils"
 import { fmtDateTime, plural } from "@/lib/format"
-import { answerProblem, needsInstance } from "@/domain/practice"
+import { answerProblem, needsInstance, type PracticeCheck } from "@/domain/practice"
+import { describeError } from "@/domain/validation/outcome"
 import type { Practical } from "@/domain/types"
 import type { TraineeProfile } from "@/domain/records"
-import { latestPracticeCheck, validatePractical } from "@/lib/workbench"
+import { latestPracticeCheck, practiceSource, settlePracticeRun, startPracticeRun, validatePractical } from "@/lib/workbench"
 import { InstanceDialog } from "@/features/lab/InstanceCard"
 
-/** How long a check appears to take: long enough to read as work being done, short enough for a demo. */
+/** How long a simulated check appears to take: long enough to read as work being done, short enough for a demo. */
 const CHECK_MS = 1400
 
 /**
@@ -19,6 +20,10 @@ const CHECK_MS = 1400
  * developer instance, then validates here: the checks run against the
  * instance (and their written answer, when the exercise asks a question), and
  * only a pass marks the exercise done.
+ *
+ * Exercises the instance grades run live on the connected instance (a
+ * Validation API run, about 15 seconds); a run still going when the page
+ * closes is picked up again on the next visit. Everything else is simulated.
  *
  * Without a trainee (trainer preview) it shows the task and what is checked.
  */
@@ -42,9 +47,51 @@ export function PracticeItem({
   const [answerError, setAnswerError] = React.useState("")
 
   const missingInstance = !!profile && needsInstance(practical) && !profile.instanceUrl
-  const failed = latest && !latest.passed ? latest : undefined
+  const failed = latest && !latest.passed && !latest.pending ? latest : undefined
+  const source = practiceSource(profile, practical)
 
-  const validate = () => {
+  const report = React.useCallback(
+    (r: PracticeCheck) => {
+      if (r.pending) toast("Your instance is still checking. The result appears here when it finishes.", "info")
+      else if (r.passed) {
+        toast(`${practical.title}: validated`, "success")
+        setOpen(false)
+      } else toast(`${plural(r.lines.filter((l) => !l.passed).length, "check")} to fix before this exercise counts`, "warning")
+    },
+    [practical.title, toast],
+  )
+
+  // A live run not finished yet (started here, or on an earlier visit): follow it to its result.
+  // The effect is keyed on the run's id alone; it reads everything else through
+  // `follow`, so the re-renders the run itself causes never restart the polling.
+  const pendingRun = latest?.pending ? latest : undefined
+  const pendingId = pendingRun?.id
+  const follow = React.useRef({ pendingRun, practical, report, toast })
+  React.useEffect(() => {
+    follow.current = { pendingRun, practical, report, toast }
+  })
+  /** A pending run whose follow-up failed or timed out: Validate is offered again. */
+  const [stalledId, setStalledId] = React.useState<string | null>(null)
+  React.useEffect(() => {
+    const f = follow.current
+    if (!pendingId || !f.pendingRun) return
+    const stop = new AbortController()
+    settlePracticeRun(f.pendingRun, f.practical, { signal: stop.signal })
+      .then((r) => {
+        if (stop.signal.aborted) return
+        if (r.pending) setStalledId(r.id)
+        follow.current.report(r)
+      })
+      .catch((e) => {
+        if (stop.signal.aborted) return
+        setStalledId(pendingId)
+        follow.current.toast(`Could not get the result: ${describeError(e).message}`, "error")
+      })
+    return () => stop.abort()
+  }, [pendingId])
+  const busy = checking || (!!pendingId && pendingId !== stalledId)
+
+  const validate = async () => {
     if (!profile) return
     if (practical.answer) {
       const problem = answerProblem(answer)
@@ -54,14 +101,22 @@ export function PracticeItem({
       }
     }
     setChecking(true)
-    window.setTimeout(() => {
-      const r = validatePractical(profile.id, practical, answer, Date.now())
+    if (source === "simulated") {
+      window.setTimeout(() => {
+        const r = validatePractical(profile.id, practical, answer, Date.now())
+        setChecking(false)
+        report(r)
+      }, CHECK_MS)
+      return
+    }
+    try {
+      // Saved as pending: the effect above follows it to the result, here or on a later visit.
+      await startPracticeRun(profile.id, practical, answer, Date.now())
+    } catch (e) {
+      toast(describeError(e).message, "error")
+    } finally {
       setChecking(false)
-      if (r.passed) {
-        toast(`${practical.title}: validated`, "success")
-        setOpen(false)
-      } else toast(`${plural(r.lines.filter((l) => !l.passed).length, "check")} to fix before this exercise counts`, "warning")
-    }, CHECK_MS)
+    }
   }
 
   return (
@@ -157,12 +212,15 @@ export function PracticeItem({
                   </>
                 ) : (
                   <>
-                    <Button size="sm" onClick={validate} disabled={checking}>
-                      {checking ? <Loader2 className="size-3.5 animate-spin" /> : <ShieldCheck className="size-3.5" />}
-                      {checking ? "Checking your instance…" : "Validate"}
+                    <Button size="sm" onClick={validate} disabled={busy}>
+                      {busy ? <Loader2 className="size-3.5 animate-spin" /> : <ShieldCheck className="size-3.5" />}
+                      {busy ? "Checking your instance…" : "Validate"}
                     </Button>
                     {profile.instanceUrl && needsInstance(practical) && (
-                      <span className="num truncate text-xs text-muted-foreground">{profile.instanceUrl.replace("https://", "")}</span>
+                      <span className="num truncate text-xs text-muted-foreground">
+                        {profile.instanceUrl.replace("https://", "")} ·{" "}
+                        {source === "live" ? `live check of ${profile.instanceUser}'s work` : "simulated check"}
+                      </span>
                     )}
                   </>
                 )}

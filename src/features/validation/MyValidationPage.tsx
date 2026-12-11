@@ -50,7 +50,7 @@ export function MyValidationPage() {
   const steps = [
     { icon: Server, title: "Register your instance", text: "Your own developer instance, on the dashboard.", done: !!profile.instanceUrl || rows.length > 0 },
     { icon: Wrench, title: "Build the lab there", text: "Follow the brief and tick off the tasks.", done: rows.length > 0 },
-    { icon: FlaskConical, title: "Validate", text: "The runner checks your instance: scripts, then native ATF.", done: rows.length > 0 },
+    { icon: FlaskConical, title: "Ask for validation", text: "Your trainer runs the checks on your instance: scripts, then native ATF.", done: rows.length > 0 },
     { icon: ShieldCheck, title: "Read the report", text: "Two scores, every criterion, expected against actual.", done: finished.length > 0 },
     { icon: CheckCircle2, title: "Pass: lab complete", text: "Your best passing run counts on your scorecard.", done: passedLabs > 0 },
   ]
@@ -210,7 +210,7 @@ export function MyValidationPage() {
       <Panel>
         <PanelTitle hint="Newest first. The same numbers as the chart above.">Run history</PanelTitle>
         {rows.length === 0 ? (
-          <EmptyNote>No runs yet. Open a lab, build it on your instance, then select “Validate my work”.</EmptyNote>
+          <EmptyNote>No runs yet. Open a lab, build it on your instance, then select “Ask for validation”. Your trainer runs it.</EmptyNote>
         ) : (
           <RunTable rows={[...rows].reverse()} now={now} />
         )}

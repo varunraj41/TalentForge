@@ -1,12 +1,14 @@
 /* global Class, gs, GlideRecord, GlideAggregate, GlideDateTime */
 /* exported TrainingDemoItsmLabs */
 /*
- * TalentForge week 1 ITSM labs: what each lab asks for, and the checks that
- * grade it. Installed on the instance as the Global script include
- * TrainingDemoItsmLabs by servicenow/deploy-itsm-labs.mjs, which fills in
- * LABS from TalentForge's own content (curriculum.json and
- * simulated-criteria.json). The labs a trainee reads in TalentForge and the
- * rubric this instance grades are therefore the same text.
+ * TalentForge week 1 ITSM labs, and the daily practice exercises the instance
+ * grades: what each asks for, and the checks that grade it. Installed on the
+ * instance as the Global script include TrainingDemoItsmLabs by
+ * servicenow/deploy-itsm-labs.mjs, which fills in LABS from TalentForge's own
+ * content (curriculum.json, and simulated-criteria.json for the labs). The
+ * work a trainee reads in TalentForge and the rubric this instance grades are
+ * therefore the same text. Exercises (kind 'practice') are graded like labs
+ * but not listed on the console.
  *
  * Each check reads only records the named candidate opened, worked on or
  * wrote, so candidates sharing one instance are graded on their own work.
@@ -24,17 +26,24 @@ TrainingDemoItsmLabs.ARTIFACTS = {
   'itsm-resolve': [{ label: 'Incidents assigned to you', url: '/incident_list.do?sysparm_query=assigned_to%3Djavascript%3Ags.getUserID()%5EORDERBYDESCsys_created_on' }],
   'itsm-problem': [{ label: 'Problems you opened', url: '/problem_list.do?sysparm_query=opened_by%3Djavascript%3Ags.getUserID()%5EORDERBYDESCsys_created_on' }],
   'itsm-change': [{ label: 'Changes you opened', url: '/change_request_list.do?sysparm_query=opened_by%3Djavascript%3Ags.getUserID()%5EORDERBYDESCsys_created_on' }],
-  'itsm-knowledge': [{ label: 'Articles you wrote', url: '/kb_knowledge_list.do?sysparm_query=author%3Djavascript%3Ags.getUserID()%5EORDERBYDESCsys_created_on' }]
+  'itsm-knowledge': [{ label: 'Articles you wrote', url: '/kb_knowledge_list.do?sysparm_query=author%3Djavascript%3Ags.getUserID()%5EORDERBYDESCsys_created_on' }],
+  'practice-w01-p5': [{ label: 'Incidents where you are the caller', url: '/incident_list.do?sysparm_query=caller_id%3Djavascript%3Ags.getUserID()%5EORDERBYDESCsys_created_on' }]
 };
 
-/** Which method grades which lab. */
+/** Which method grades which lab or exercise. */
 TrainingDemoItsmLabs.GRADERS = {
   'itsm-log': 'gradeLog',
   'itsm-resolve': 'gradeResolve',
   'itsm-problem': 'gradeProblem',
   'itsm-change': 'gradeChange',
-  'itsm-knowledge': 'gradeKnowledge'
+  'itsm-knowledge': 'gradeKnowledge',
+  'practice-w01-p1': 'gradeFavourites',
+  'practice-w01-p2': 'gradeSavedFilter',
+  'practice-w01-p5': 'gradeCallerIncident'
 };
+
+/** The lists day 1's exercise adds to favourites, by table. */
+TrainingDemoItsmLabs.ITSM_LISTS = { incident: 'Incident', problem: 'Problem', change_request: 'Change' };
 
 TrainingDemoItsmLabs.HOLD_REASONS = { '1': 'Awaiting Caller', '2': 'Awaiting Evidence', '3': 'Awaiting Problem', '4': 'Awaiting Vendor', '5': 'Awaiting Change' };
 TrainingDemoItsmLabs.INCIDENT_STATES = { '1': 'New', '2': 'In Progress', '3': 'On Hold', '6': 'Resolved', '7': 'Closed', '8': 'Canceled' };
@@ -61,12 +70,16 @@ TrainingDemoItsmLabs.prototype = {
     return null;
   },
 
-  /** In the registry's shape; every lab when `selection` is empty or not one of these labs' ids. */
+  /**
+   * In the registry's shape: the named lab or exercise alone, or every lab
+   * when `selection` names none of them. Exercises are left out of that list,
+   * so the console shows a candidate their labs only.
+   */
   definitions: function (selection) {
     var out = [], one = this.has(selection);
     for (var i = 0; i < TrainingDemoItsmLabs.LABS.length; i++) {
       var lab = TrainingDemoItsmLabs.LABS[i];
-      if (one && lab.id !== String(selection)) continue;
+      if (one ? lab.id !== String(selection) : lab.kind === 'practice') continue;
       out.push({
         id: lab.id,
         name: lab.name,
@@ -426,6 +439,131 @@ TrainingDemoItsmLabs.prototype = {
     this.record('kb-q-detail-1', text.length >= 300, { text_characters: text.length }, num, ev);
 
     this.record('kb-q-category-1', !!kb.getValue('kb_category'), { category: kb.getDisplayValue('kb_category') || '(empty)' }, num, ev);
+  },
+
+  /* ------------------------------------------------ practice: helpers -- */
+
+  /** A URL with its percent-encoding undone; Next Experience nests the classic URL, encoded, inside its own. */
+  decoded: function (v) {
+    var s = String(v || '');
+    for (var i = 0; i < 3 && s.indexOf('%') >= 0; i++) {
+      try {
+        s = decodeURIComponent(s);
+      } catch (e) {
+        break;
+      }
+    }
+    return s;
+  },
+
+  /** The table of a navigator module, or '' when there is no such module. */
+  moduleTable: function (id) {
+    var m = new GlideRecord('sys_app_module');
+    return id && m.get(String(id)) ? String(m.getValue('name') || '') : '';
+  },
+
+  /** The table whose list a favourite opens, or '' when it opens something else. */
+  favouriteTable: function (b) {
+    var fromModule = this.moduleTable(b.getValue('module'));
+    if (fromModule) return fromModule;
+    var url = this.decoded(b.getValue('url'));
+    var list = /(?:^|[\/=?&])([a-z0-9_]+)_list\.do/i.exec(url);
+    if (list) return list[1].toLowerCase();
+    var ids = url.match(/[0-9a-f]{32}/gi) || [];
+    for (var i = 0; i < ids.length; i++) {
+      var t = this.moduleTable(ids[i]);
+      if (t) return t;
+    }
+    return '';
+  },
+
+  /** The candidate's favourites, newest first. */
+  favourites: function () {
+    var out = [], b = new GlideRecord('sys_ui_bookmark');
+    b.addQuery('user', this.who.sys_id);
+    b.orderByDesc('sys_created_on');
+    b.query();
+    while (b.next()) out.push({ title: String(b.getValue('title') || ''), table: this.favouriteTable(b), url: this.decoded(b.getValue('url')) });
+    return out;
+  },
+
+  /** The encoded query in a list URL, or ''. */
+  urlQuery: function (url) {
+    var m = /[?&]sysparm_query=([^&]*)/.exec(String(url || ''));
+    return m ? m[1] : '';
+  },
+
+  /** Which parts of day 2's filter an encoded query holds: active, priority 1 or 2, an assignment group. */
+  dayTwoFilter: function (query) {
+    var q = '^' + String(query || '') + '^';
+    return {
+      active: q.indexOf('^active=true^') >= 0,
+      priority_1_or_2: /\^(?:priorityIN(?:1,2|2,1)|priority=1\^ORpriority=2|priority=2\^ORpriority=1|priority<=2|priority<3)\^/.test(q),
+      assignment_group_set: q.indexOf('^assignment_groupISNOTEMPTY^') >= 0
+    };
+  },
+
+  /* ---------------------------- practice, day 1: find the ITSM applications -- */
+
+  gradeFavourites: function () {
+    var favs = this.favourites(), lists = TrainingDemoItsmLabs.ITSM_LISTS, found = {}, missing = [];
+    favs.forEach(function (f) { if (lists.hasOwnProperty(f.table)) found[f.table] = true; });
+    for (var t in lists) if (lists.hasOwnProperty(t) && !found[t]) missing.push(lists[t]);
+    this.record('practice-w01-p1-1', missing.length === 0,
+      missing.length ? { missing_from_favourites: missing, your_favourites: favs.map(function (f) { return f.title; }) } : { in_favourites: 'Incident, Problem and Change lists' }, '', []);
+
+    var incident = favs.filter(function (f) { return f.table === 'incident'; });
+    var renamed = incident.filter(function (f) { return f.title.replace(/^\s+|\s+$/g, '').toLowerCase() === 'my incidents'; });
+    this.record('practice-w01-p1-2', renamed.length > 0, { incident_favourites: incident.map(function (f) { return f.title; }) }, '', []);
+  },
+
+  /* ------------------------------ practice, day 2: filter, group, save a list -- */
+
+  gradeSavedFilter: function () {
+    var self = this, saved = [], f = new GlideRecord('sys_filter');
+    f.addQuery('user', this.who.sys_id);
+    f.addQuery('table', 'incident');
+    f.orderByDesc('sys_created_on');
+    f.query();
+    while (f.next()) saved.push({ title: String(f.getValue('title') || '(untitled filter)'), query: String(f.getValue('filter') || '') });
+    var favs = this.favourites()
+      .filter(function (x) { return x.table === 'incident'; })
+      .map(function (x) { return { title: x.title + ' (favourite)', query: self.urlQuery(x.url) }; });
+    var all = saved.concat(favs);
+
+    this.record('practice-w01-p2-1', saved.length > 0,
+      saved.length ? { saved_filters: saved.map(function (s) { return s.title; }) } : 'No filter saved on the Incident list by ' + this.who.user_name + ' yet.', '', []);
+
+    var best = null, bestParts = -1;
+    all.forEach(function (s) {
+      var r = self.dayTwoFilter(s.query), parts = (r.active ? 1 : 0) + (r.priority_1_or_2 ? 1 : 0) + (r.assignment_group_set ? 1 : 0);
+      if (parts > bestParts) {
+        best = { filter: s.title, active: r.active, priority_1_or_2: r.priority_1_or_2, assignment_group_set: r.assignment_group_set };
+        bestParts = parts;
+      }
+    });
+    this.record('practice-w01-p2-2', bestParts === 3, best || 'No saved filter or favourite on the Incident list yet.', '', []);
+
+    var grouped = all.filter(function (s) { return /(^|\^)GROUPBYassignment_group(\^|$)/.test(s.query); });
+    this.record('practice-w01-p2-3', grouped.length > 0,
+      grouped.length ? { grouped_by_assignment_group: grouped.map(function (s) { return s.title; }) } : { saved_filters_and_favourites_checked: all.length, grouped_by_assignment_group: false }, '', []);
+  },
+
+  /* ----------------------------- practice, day 5: log and close an incident -- */
+
+  gradeCallerIncident: function () {
+    var me = this.who.sys_id;
+    var inc = this.latest('incident', 'caller_id=' + me + '^opened_by=' + me, 'state=7') || this.latest('incident', 'caller_id=' + me);
+    if (!inc) return this.rest('failed', 'No incident with ' + this.who.user_name + ' as the caller yet.');
+    var num = String(inc.getValue('number')), ev = this.link(inc);
+
+    this.record('practice-w01-p5-1', inc.getValue('opened_by') === me && !!inc.getValue('assignment_group'),
+      { incident: num, caller: inc.getDisplayValue('caller_id'), opened_by: inc.getDisplayValue('opened_by') || '(empty)', assignment_group: inc.getDisplayValue('assignment_group') || '(empty)' }, num, ev);
+
+    var notes = this.journal(inc, 'work_notes'), comments = this.journal(inc, 'comments');
+    this.record('practice-w01-p5-2', notes.length > 0 && comments.length > 0, { incident: num, work_notes_by_you: notes.length, comments_by_you: comments.length }, num, ev);
+
+    this.record('practice-w01-p5-3', String(inc.getValue('state')) === '7', { incident: num, state: inc.getDisplayValue('state') }, num, ev);
   },
 
   type: 'TrainingDemoItsmLabs'

@@ -1,0 +1,192 @@
+{
+  "result": {
+    "run_id": "f14a291e83c55b10f2c798a6feaad311",
+    "state": "failed",
+    "mode": "scripts",
+    "assignment": "practice-w01-p1",
+    "started": "2026-12-11 09:56:54",
+    "finished": "2026-12-11 09:57:08",
+    "message": "Selected assignment has functional gaps. Functional and quality scores are independent.",
+    "checks": [
+      {
+        "id": "practice-w01-p1-1",
+        "criterion_id": "practice-w01-p1-c1",
+        "assignment_id": "practice-w01-p1",
+        "dimension": "functional",
+        "label": "Incident, Problem and Change lists are in your favourites",
+        "scenario": "Incident, Problem and Change lists are in your favourites",
+        "inputs": "",
+        "expected": "Incident, Problem and Change lists are in your favourites",
+        "status": "failed",
+        "actual": "{\"missing_from_favourites\":[\"Incident\",\"Problem\",\"Change\"],\"your_favourites\":[\"Home\"]}",
+        "method": "Server check of records by aryan.malhotra",
+        "evidence": [],
+        "points": 0
+      },
+      {
+        "id": "practice-w01-p1-2",
+        "criterion_id": "practice-w01-p1-c2",
+        "assignment_id": "practice-w01-p1",
+        "dimension": "functional",
+        "label": "The Incident favourite is renamed 'My incidents'",
+        "scenario": "The Incident favourite is renamed 'My incidents'",
+        "inputs": "",
+        "expected": "The Incident favourite is renamed 'My incidents'",
+        "status": "failed",
+        "actual": "{\"incident_favourites\":[]}",
+        "method": "Server check of records by aryan.malhotra",
+        "evidence": [],
+        "points": 0
+      }
+    ],
+    "atf": {
+      "state": "not_requested"
+    },
+    "status_url": "/api/now/training_validation/runs/f14a291e83c55b10f2c798a6feaad311",
+    "portal_url": "/sp?id=training_validation&run_id=f14a291e83c55b10f2c798a6feaad311",
+    "candidate": "aryan.malhotra",
+    "rubric_version": "3.0",
+    "assignments": [
+      {
+        "id": "practice-w01-p1",
+        "name": "Find the ITSM applications",
+        "brief": "Use the All menu, favourites and history to move between the Incident, Problem and Change lists. Open Incident > All, Problem > All and Change > All, add each list to your favourites, then rename the Incident favourite to 'My incidents'.",
+        "artifacts": [],
+        "criteria": [
+          {
+            "id": "practice-w01-p1-c1",
+            "dimension": "functional",
+            "title": "Incident, Problem and Change lists are in your favourites",
+            "points": 50,
+            "expected": "Incident, Problem and Change lists are in your favourites",
+            "earned": 0,
+            "status": "failed",
+            "checks": [
+              {
+                "id": "practice-w01-p1-1",
+                "criterion_id": "practice-w01-p1-c1",
+                "assignment_id": "practice-w01-p1",
+                "dimension": "functional",
+                "label": "Incident, Problem and Change lists are in your favourites",
+                "scenario": "Incident, Problem and Change lists are in your favourites",
+                "inputs": "",
+                "expected": "Incident, Problem and Change lists are in your favourites",
+                "status": "failed",
+                "actual": "{\"missing_from_favourites\":[\"Incident\",\"Problem\",\"Change\"],\"your_favourites\":[\"Home\"]}",
+                "method": "Server check of records by aryan.malhotra",
+                "evidence": [],
+                "points": 0
+              }
+            ],
+            "missing_checks": []
+          },
+          {
+            "id": "practice-w01-p1-c2",
+            "dimension": "functional",
+            "title": "The Incident favourite is renamed 'My incidents'",
+            "points": 50,
+            "expected": "The Incident favourite is renamed 'My incidents'",
+            "earned": 0,
+            "status": "failed",
+            "checks": [
+              {
+                "id": "practice-w01-p1-2",
+                "criterion_id": "practice-w01-p1-c2",
+                "assignment_id": "practice-w01-p1",
+                "dimension": "functional",
+                "label": "The Incident favourite is renamed 'My incidents'",
+                "scenario": "The Incident favourite is renamed 'My incidents'",
+                "inputs": "",
+                "expected": "The Incident favourite is renamed 'My incidents'",
+                "status": "failed",
+                "actual": "{\"incident_favourites\":[]}",
+                "method": "Server check of records by aryan.malhotra",
+                "evidence": [],
+                "points": 0
+              }
+            ],
+            "missing_checks": []
+          }
+        ],
+        "functional": {
+          "earned": 0,
+          "max": 100,
+          "assessed_points": 100,
+          "complete": true,
+          "score": 0,
+          "verdict": "failed"
+        },
+        "quality": {
+          "earned": 0,
+          "max": 100,
+          "assessed_points": 0,
+          "complete": true,
+          "score": 0,
+          "verdict": "passed"
+        }
+      }
+    ],
+    "functional_score": 0,
+    "functional_earned": 0,
+    "functional_assessed": 100,
+    "functional_complete": true,
+    "functional_verdict": "failed",
+    "quality_score": 0,
+    "quality_earned": 0,
+    "quality_assessed": 0,
+    "quality_complete": true,
+    "quality_verdict": "passed",
+    "assessment_complete": true,
+    "score": 0,
+    "score_deprecated": true,
+    "progress": {
+      "run_id": "f14a291e83c55b10f2c798a6feaad311",
+      "scope": "Find the ITSM applications",
+      "pending": false,
+      "state": "failed",
+      "title": "Validation complete - findings to review",
+      "message": "Selected assignment has functional gaps. Functional and quality scores are independent.",
+      "checks": 2,
+      "stages": [
+        {
+          "id": "scripts",
+          "label": "Script checks",
+          "state": "complete",
+          "detail": "Server checks recorded",
+          "status": "Complete"
+        },
+        {
+          "id": "catalog",
+          "label": "Catalog lifecycle",
+          "state": "skipped",
+          "detail": "Not part of this assignment",
+          "status": "Not needed"
+        },
+        {
+          "id": "atf",
+          "label": "Native ATF",
+          "state": "skipped",
+          "detail": "Not requested in script mode",
+          "status": "Not needed"
+        },
+        {
+          "id": "report",
+          "label": "Final report",
+          "state": "complete",
+          "detail": "Scores and evidence saved",
+          "status": "Complete"
+        }
+      ],
+      "labs": [
+        {
+          "id": "practice-w01-p1",
+          "name": "Find the ITSM applications",
+          "assessed": 2,
+          "total": 2,
+          "state": "findings",
+          "status": "Functional findings"
+        }
+      ]
+    }
+  }
+}

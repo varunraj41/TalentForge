@@ -10,10 +10,11 @@ import {
   PROGRAM,
   STORIES,
   applyOverrides,
+  findLab,
   type ContentOverrides,
 } from "@/domain/content"
 import type { Curriculum, Practical, Program, Story } from "@/domain/types"
-import { checkPractical, type PracticeCheck } from "@/domain/practice"
+import { checkPractical, practiceCheckFromReport, type PracticeCheck } from "@/domain/practice"
 import {
   EMPTY_TRAINER_INPUTS,
   type AttendanceMark,
@@ -28,6 +29,7 @@ import {
   type TraineeProfile,
   type Trainer,
   type TrainerInputs,
+  type ValidationRequest,
 } from "@/domain/records"
 import { applySettings, type ProgramSettings } from "@/domain/program"
 import { attendanceFor, type AttendanceSummary } from "@/domain/attendance"
@@ -45,7 +47,7 @@ import {
   type WeekProgress,
 } from "@/domain/scoring"
 import { MockValidationClient, type SimOutcome } from "@/domain/validation/mock"
-import type { RunReport, ValidationClient } from "@/domain/validation/types"
+import { isTerminal, type RunReport, type ValidationClient } from "@/domain/validation/types"
 import { digest, type RunDigest } from "@/domain/validation/digest"
 import { buildRequestKey } from "@/domain/validation/requestKey"
 import type { RunMode } from "@/domain/types"
@@ -277,6 +279,70 @@ export function nextAttempt(traineeId: string, labId: string): number {
   return labRuns(traineeId).filter((r) => r.labId === labId).length + 1
 }
 
+/**
+ * Start a validation run of a trainee's API-validated lab, graded on their
+ * instance and ServiceNow user. Trainers and admins call this; trainees ask
+ * for it with `requestValidation`. `startedBy` is the trainer's name.
+ */
+export async function startLabValidation(
+  traineeId: string,
+  labId: string,
+  startedBy: string,
+): Promise<{ record: LabRunRecord; recovered: boolean }> {
+  const profile = getTrainee(traineeId)
+  const lab = findLab(getCurriculum(), labId)?.lab
+  if (!profile || !lab || lab.validation.type !== "api") throw new Error("This lab is not validated automatically.")
+  if (!profile.instanceUrl) throw new Error(`${profile.name} has not registered a developer instance yet.`)
+  const { assignment, mode } = lab.validation
+  const source = sourceForInstance(profile.instanceUrl)
+  const attempt = nextAttempt(traineeId, labId)
+  const requestKey = requestKeyFor(traineeId, labId, mode, attempt, source)
+  const accepted = await clientForInstance(profile.instanceUrl).startRun(profile.instanceUrl, profile.instanceUser, {
+    assignment,
+    mode,
+    request_key: requestKey,
+  })
+  const record: LabRunRecord = {
+    traineeId,
+    labId,
+    attempt,
+    requestKey,
+    runId: accepted.run_id,
+    instanceUrl: profile.instanceUrl,
+    assignment,
+    mode,
+    createdAt: Date.now(),
+    source,
+    startedBy,
+  }
+  addLabRun(record)
+  return { record, recovered: !!accepted.recovered }
+}
+
+/* --------------------------------------------------- validation requests -- */
+
+export function validationRequests(traineeId?: string): ValidationRequest[] {
+  const all = read<ValidationRequest[]>(KEYS.validationRequests, [])
+  return traineeId ? all.filter((r) => r.traineeId === traineeId) : all
+}
+/** A trainee's request to validate a lab, if no run of that lab has started since: oldest first. */
+export function openValidationRequests(traineeId?: string): ValidationRequest[] {
+  const runs = labRuns(traineeId)
+  const latest = new Map<string, ValidationRequest>()
+  for (const r of validationRequests(traineeId)) {
+    const k = `${r.traineeId}|${r.labId}`
+    if ((latest.get(k)?.requestedAt ?? -1) < r.requestedAt) latest.set(k, r)
+  }
+  return [...latest.values()]
+    .filter((q) => !runs.some((r) => r.traineeId === q.traineeId && r.labId === q.labId && r.createdAt >= q.requestedAt))
+    .sort((a, b) => a.requestedAt - b.requestedAt)
+}
+export function requestValidation(traineeId: string, labId: string, now: number): void {
+  if (openValidationRequests(traineeId).some((r) => r.labId === labId)) return
+  const rec: ValidationRequest = { id: `vr-${traineeId}-${labId}-${now}`, traineeId, labId, requestedAt: now }
+  write(KEYS.validationRequests, [...validationRequests(), rec])
+}
+
 /* --------------------------------------------------------------- reviews -- */
 
 export function getReviews(): ReviewRecord[] {
@@ -357,6 +423,81 @@ export function validatePractical(traineeId: string, practical: Practical, answe
   write(KEYS.practiceChecks, [...read<PracticeCheck[]>(KEYS.practiceChecks, []), check])
   if (check.passed) setPracticalDone(traineeId, practical.id, true)
   return check
+}
+
+/**
+ * Where an exercise's instance checks run: live when the instance grades this
+ * exercise and the trainee works on the connected instance; otherwise
+ * simulated (`validatePractical`).
+ */
+export function practiceSource(profile: Pick<TraineeProfile, "instanceUrl"> | null | undefined, practical: Practical): RunSource {
+  return !!practical.validation && !!liveValidation && isConnectedInstance(profile?.instanceUrl) ? "live" : "simulated"
+}
+
+/**
+ * Validate a daily exercise live: start a run of its checks on the trainee's
+ * instance, graded on their own records, and save it as a pending
+ * validation. `settlePracticeRun` follows it to the result.
+ */
+export async function startPracticeRun(traineeId: string, practical: Practical, answer: string, now: number): Promise<PracticeCheck> {
+  const profile = getTrainee(traineeId)
+  if (!profile || practiceSource(profile, practical) !== "live" || !liveValidation || !practical.validation || !profile.instanceUrl) {
+    throw new Error("This exercise is not graded live on this trainee's instance.")
+  }
+  const attempt = practiceChecks(traineeId).filter((c) => c.practicalId === practical.id).length + 1
+  const accepted = await liveValidation.startRun(profile.instanceUrl, profile.instanceUser, {
+    assignment: practical.validation.assignment,
+    mode: "scripts",
+    request_key: requestKeyFor(traineeId, practical.id, "scripts", attempt, "live"),
+  })
+  const pending: PracticeCheck = {
+    id: `pc-${traineeId}-${practical.id}-${attempt}`,
+    traineeId,
+    practicalId: practical.id,
+    attempt,
+    instanceUrl: profile.instanceUrl,
+    at: now,
+    passed: false,
+    lines: [],
+    runId: accepted.run_id,
+    pending: true,
+    ...(practical.answer ? { answer: answer.trim() } : {}),
+  }
+  write(KEYS.practiceChecks, [...read<PracticeCheck[]>(KEYS.practiceChecks, []), pending])
+  return pending
+}
+
+/** A pending live validation's run, polled until it ends; then its result replaces the pending entry. */
+export async function settlePracticeRun(
+  pending: PracticeCheck,
+  practical: Practical,
+  { timeoutMs = 180_000, signal }: { timeoutMs?: number; signal?: AbortSignal } = {},
+): Promise<PracticeCheck> {
+  if (!pending.pending || !pending.runId || !liveValidation) return pending
+  const client = liveValidation
+  const runId = pending.runId
+  const deadline = Date.now() + timeoutMs
+  let report: RunReport | null = null
+  while (!signal?.aborted && Date.now() < deadline) {
+    report = await client.getRun(pending.instanceUrl ?? "", runId)
+    if (isTerminal(report.state)) break
+    await new Promise<void>((resolve) => {
+      const t = setTimeout(resolve, client.pollMs)
+      signal?.addEventListener("abort", () => (clearTimeout(t), resolve()), { once: true })
+    })
+  }
+  if (!report || !isTerminal(report.state)) return pending
+
+  const done = practiceCheckFromReport(practical, report, { ...pending, at: Date.now() })
+  const all = read<PracticeCheck[]>(KEYS.practiceChecks, [])
+  // Another tab, or a reset, may have settled or removed it already.
+  if (!all.some((c) => c.id === pending.id && c.pending)) return all.find((c) => c.id === pending.id) ?? done
+  write(
+    KEYS.practiceChecks,
+    all.map((c) => (c.id === pending.id ? done : c)),
+  )
+  if (done.passed) setPracticalDone(pending.traineeId, practical.id, true)
+  return done
 }
 
 /* ----------------------------------------------------------- candidates -- */

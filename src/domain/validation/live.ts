@@ -70,9 +70,11 @@ const ASSIGNMENTS: readonly Assignment[] = [
   "itsm-knowledge",
   "all",
 ]
+/** A practice exercise's assignment: `practice-` and the exercise id (see PracticeAssignment). */
+export const PRACTICE_ASSIGNMENT = /^practice-[a-z0-9]+(?:-[a-z0-9]+)*$/
 const assignmentOf = (v: unknown): Assignment => {
   const s = str(v).toLowerCase()
-  return (ASSIGNMENTS as readonly string[]).includes(s) ? (s as Assignment) : "all"
+  return (ASSIGNMENTS as readonly string[]).includes(s) || PRACTICE_ASSIGNMENT.test(s) ? (s as Assignment) : "all"
 }
 const modeOf = (v: unknown): RunMode => (str(v).toLowerCase() === "scripts" ? "scripts" : "full")
 

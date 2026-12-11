@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Installs TalentForge's week 1 ITSM labs on the ServiceNow instance that
- * runs the Training Validation API, so a trainee does the labs there and
- * TalentForge validates them live.
+ * Installs TalentForge's week 1 ITSM labs, and the daily practice exercises
+ * the instance grades, on the ServiceNow instance that runs the Training
+ * Validation API, so a trainee does them there and TalentForge validates
+ * them live.
  *
  *   node servicenow/deploy-itsm-labs.mjs [--dry-run] [--env .env.local]
  *        [--candidate user.name:"First Last":email ...]
@@ -10,15 +11,19 @@
  * What it does, each step safe to repeat:
  *   1. builds the five lab definitions from src/content (curriculum.json
  *      for title, brief and tasks; simulated-criteria.json for the graded
- *      criteria) and installs them, with their checks, as the Global script
- *      include TrainingDemoItsmLabs (source: servicenow/TrainingDemoItsmLabs.js)
+ *      criteria), and one for each practice exercise with a `validation`
+ *      (curriculum.json: one criterion per listed check), and installs them,
+ *      with their checks, as the Global script include TrainingDemoItsmLabs
+ *      (source: servicenow/TrainingDemoItsmLabs.js)
  *   2. connects the instance's validation app to it with small additive edits:
  *      TrainingDemoLabRegistry, TrainingDemoValidationRunner, the
  *      "Start validation" REST operation and the "Training validation
  *      console" widget. Each edit is applied only where its anchor text
- *      occurs exactly once; an edit already in place is skipped.
+ *      occurs exactly once; an edit already in place is skipped. Only
+ *      administrators and the validation API role may start a run: trainers
+ *      run validation, candidates never do.
  *   3. creates the role training_demo.candidate (itil + knowledge) and opens
- *      the console page to it
+ *      the console page to it, to read the labs and its own runs
  *   4. creates each --candidate user (no password: set it in ServiceNow) and
  *      grants them the role
  *
@@ -53,7 +58,39 @@ const MARK = "tf-itsm"
 
 /* ------------------------------------------------------------ definitions -- */
 
-/** The five labs in the registry's shape, built from TalentForge's content. */
+/** Points for `n` equal criteria that add up to 100: 50/50, 34/33/33. */
+export function splitPoints(n) {
+  return Array.from({ length: n }, (_, i) => Math.floor(100 / n) + (i < 100 % n ? 1 : 0))
+}
+
+/**
+ * The practice exercises the instance grades, in the registry's shape: one
+ * functional criterion per listed check, each with one check whose id is the
+ * assignment and the check's position (practice-w01-p1-1, -2, ...), which is
+ * what the script include's graders record.
+ */
+export function buildPractice(curriculum) {
+  return curriculum.weeks
+    .flatMap((w) => w.practicals ?? [])
+    .filter((p) => p.validation?.assignment)
+    .map((p) => {
+      const id = p.validation.assignment
+      if (!/^practice-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw new Error(`Bad practice assignment id: ${id}`)
+      if (!p.checks?.length) throw new Error(`${id} lists no checks to grade`)
+      const points = splitPoints(p.checks.length)
+      return {
+        id,
+        kind: "practice",
+        name: p.title,
+        brief: p.task,
+        tasks: [],
+        criteria: p.checks.map((text, i) => [`${id}-c${i + 1}`, "functional", text, points[i], text, [`${id}-${i + 1}`]]),
+        checks: Object.fromEntries(p.checks.map((text, i) => [`${id}-${i + 1}`, { scenario: text }])),
+      }
+    })
+}
+
+/** The five labs and the graded exercises, in the registry's shape, built from TalentForge's content. */
 export function buildLabs(root = ROOT) {
   const read = (p) => JSON.parse(readFileSync(path.join(root, p), "utf8"))
   const curriculum = read("src/content/curriculum.json")
@@ -62,11 +99,12 @@ export function buildLabs(root = ROOT) {
     .flatMap((w) => w.labs)
     .filter((l) => l.validation?.type === "api" && String(l.validation.assignment).startsWith("itsm-"))
   if (labs.length === 0) throw new Error("No itsm-* labs in curriculum.json")
-  return labs.map((lab) => {
+  const built = labs.map((lab) => {
     const def = criteria[lab.validation.assignment]
     if (!def) throw new Error(`simulated-criteria.json has no entry for ${lab.validation.assignment}`)
     return {
       id: lab.validation.assignment,
+      kind: "lab",
       name: lab.title,
       brief: lab.brief,
       tasks: lab.tasks,
@@ -82,6 +120,7 @@ export function buildLabs(root = ROOT) {
       checks: Object.fromEntries(def.criteria.flatMap((c) => c.checks.map((k) => [k.id, { scenario: k.scenario }]))),
     }
   })
+  return [...built, ...buildPractice(curriculum)]
 }
 
 /** The script include's source with the definitions filled in. */
@@ -145,6 +184,12 @@ export const PATCHES = [
         "portal_url:'/sp?id=training_validation&run_id='+r.sys_id};",
         "portal_url:'/sp?id=training_validation&run_id='+r.sys_id,candidate:p.candidate?p.candidate.user_name:''};",
       ],
+      // Trainers and admins run validation, never the candidate: the candidate
+      // role may read its own runs (allowed) but not start one.
+      [
+        "lab=itsm.has(assignment),who=null;",
+        "lab=itsm.has(assignment),who=null;if(!gs.hasRole('admin')&&!gs.hasRole('training_demo.validation_api'))throw new Error('FORBIDDEN');/*tf-graders-run*/",
+      ],
     ],
   },
   {
@@ -152,7 +197,14 @@ export const PATCHES = [
     table: "sys_ws_operation",
     query: "web_service_definition.service_id=training_validation^http_method=POST^relative_path=/runs",
     field: "operation_script",
-    edits: [["String(body.assignment||'all'));", "String(body.assignment||'all'),String(body.candidate||''));/*tf-itsm*/"]],
+    edits: [
+      ["String(body.assignment||'all'));", "String(body.assignment||'all'),String(body.candidate||''));/*tf-itsm*/"],
+      // Only trainers' and admins' accounts may start a run; candidates get 403.
+      [
+        "if(!(new TrainingDemoValidationRunner()).allowed()){response.setStatus(403);",
+        "if(!gs.hasRole('admin')&&!gs.hasRole('training_demo.validation_api')){/*tf-graders-run*/response.setStatus(403);",
+      ],
+    ],
   },
   {
     what: "Console widget (server): candidates see their labs and runs",
@@ -270,7 +322,7 @@ async function main() {
       active: "true",
       client_callable: "false",
       access: "public",
-      description: "TalentForge week 1 ITSM labs: definitions and checks. Installed by servicenow/deploy-itsm-labs.mjs in the TalentForge repo; edit there, not here.",
+      description: "TalentForge week 1 ITSM labs and graded practice exercises: definitions and checks. Installed by servicenow/deploy-itsm-labs.mjs in the TalentForge repo; edit there, not here.",
     },
     "Script include TrainingDemoItsmLabs",
   )

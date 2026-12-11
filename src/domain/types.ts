@@ -122,7 +122,13 @@ export type CoreAssignment = "catalog" | "incident" | "scripting" | "policy" | "
  * records, and none is part of `all`.
  */
 export type ItsmAssignment = "itsm-log" | "itsm-resolve" | "itsm-problem" | "itsm-change" | "itsm-knowledge"
-export type Assignment = CoreAssignment | ItsmAssignment | "all"
+/**
+ * A daily practice exercise the instance grades, installed alongside the ITSM
+ * labs: `practice-` and the exercise's id, e.g. practice-w01-p1. Like the
+ * labs, it grades one named candidate's own records.
+ */
+export type PracticeAssignment = `practice-${string}`
+export type Assignment = CoreAssignment | ItsmAssignment | PracticeAssignment | "all"
 export type RunMode = "full" | "scripts"
 
 export type LabValidation =
@@ -154,6 +160,11 @@ export interface Practical {
   checks: string[]
   /** A question the trainee answers in writing; validated for a substantive answer. */
   answer?: string
+  /**
+   * Set when the instance grades `checks` for real (one criterion per check,
+   * in order). Without it, or off the connected instance, they are simulated.
+   */
+  validation?: { assignment: PracticeAssignment }
 }
 
 export interface Week {

@@ -15,6 +15,7 @@ export const KEYS = {
   lessons: "snwb.lessons",
   labRuns: "snwb.labRuns",
   reviews: "snwb.reviews",
+  validationRequests: "snwb.validationRequests",
   sittings: "snwb.sittings",
   trainerInputs: "snwb.trainerInputs",
   content: "snwb.content",
@@ -37,7 +38,7 @@ export const KEYS = {
 
 /** Data keys cleared by "Reset demo data". Appearance keys (theme, accent, rail) survive. */
 export const DATA_KEY_PREFIXES = ["snwb.session", "snwb.cohorts", "snwb.trainees", "snwb.lessons", "snwb.labRuns",
-  "snwb.reviews", "snwb.sittings", "snwb.trainerInputs", "snwb.content", "snwb.labTasks", "snwb.sim.", "snwb.meta",
+  "snwb.reviews", "snwb.validationRequests", "snwb.sittings", "snwb.trainerInputs", "snwb.content", "snwb.labTasks", "snwb.sim.", "snwb.meta",
   "snwb.program", "snwb.trainers", "snwb.candidates", "snwb.liveSessions", "snwb.practicals", "snwb.practiceChecks", "snwb.customStories",
   "snwb.storyAssignments", "snwb.storySubmissions", "snwb.validation."]
 

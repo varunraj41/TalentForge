@@ -45,24 +45,26 @@
           "id": "w01-p1",
           "day": 1,
           "title": "Find the ITSM applications",
-          "task": "Use the application navigator, favourites and history to open the Incident, Problem and Change lists. Add each list to your favourites and rename one favourite.",
+          "task": "Use the All menu, favourites and history to move between the Incident, Problem and Change lists. Open Incident > All, Problem > All and Change > All, add each list to your favourites, then rename the Incident favourite to 'My incidents'.",
           "minutes": 25,
           "checks": [
             "Incident, Problem and Change lists are in your favourites",
-            "One favourite has been renamed"
-          ]
+            "The Incident favourite is renamed 'My incidents'"
+          ],
+          "validation": { "assignment": "practice-w01-p1" }
         },
         {
           "id": "w01-p2",
           "day": 2,
           "title": "Filter, group and save a list",
-          "task": "On the Incident list, build a filter for active P1 and P2 incidents assigned to a group, group the list by Assignment group, and save it as a personal list view.",
+          "task": "Open Incident > All and build a filter for active P1 and P2 incidents that have an assignment group. Group the list by Assignment group, save the filter for yourself (Save, visible to Me), then add the grouped list to your favourites.",
           "minutes": 30,
           "checks": [
-            "Personal list view saved on the Incident list",
+            "Filter saved on the Incident list, visible to you",
             "Filter: active, priority 1 or 2, assignment group set",
             "List grouped by Assignment group"
-          ]
+          ],
+          "validation": { "assignment": "practice-w01-p2" }
         },
         {
           "id": "w01-p3",
@@ -88,13 +90,14 @@
           "id": "w01-p5",
           "day": 5,
           "title": "Log and close an incident",
-          "task": "Raise an incident as a caller, assign it to a group, add work notes and a customer-visible comment, then resolve and close it. Check the activity stream records every step.",
+          "task": "Raise an incident with yourself as the caller and assign it to a group. Add a work note and a customer-visible comment, then resolve it. As its caller, you can then Close the resolved incident. Check the activity stream records every step.",
           "minutes": 35,
           "checks": [
             "Incident raised with you as the caller and assigned to a group",
             "Work note and customer-visible comment recorded",
             "Incident is Closed"
-          ]
+          ],
+          "validation": { "assignment": "practice-w01-p5" }
         }
       ],
       "resources": [

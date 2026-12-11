@@ -247,11 +247,11 @@ export function WeekPage() {
                   e.preventDefault()
                   weekDialog.current?.focus()
                 }}
-                className="max-h-[90dvh] gap-5 overflow-y-auto p-6 sm:max-w-6xl"
+                className="max-h-[90dvh] gap-4 overflow-y-auto p-6 sm:max-w-5xl"
               >
                 <DialogHeader className="flex-row flex-wrap items-end justify-between gap-x-6 gap-y-1 pr-8">
                   <div className="space-y-1">
-                    <DialogTitle className="text-xl font-semibold tracking-tight">
+                    <DialogTitle className="text-lg font-semibold tracking-tight">
                       Week {week.number} · {week.title}
                     </DialogTitle>
                     <DialogDescription>{isTrainer && cohort ? `${dates} · as scheduled for ${cohort.name}` : dates}</DialogDescription>

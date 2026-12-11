@@ -23,6 +23,7 @@ import {
   getSittings,
   getStoryAssignments,
   getStorySubmissions,
+  openValidationRequests,
   scorecardFor,
   setTrainerInputs,
 } from "@/lib/workbench"
@@ -33,6 +34,7 @@ import { DueLabel, StoryStatusBadge } from "@/features/stories/storyBits"
 import type { TrainerInputs } from "@/domain/records"
 import { ScorecardView } from "@/features/scorecard/ScorecardView"
 import { ReviewDecision } from "./ReviewDecision"
+import { TraineeLabValidation, ValidationRequestItem } from "./LabValidation"
 
 export function TraineePage() {
   useStoreVersion()
@@ -41,6 +43,7 @@ export function TraineePage() {
   const sc = scorecardFor(traineeId, now)
   if (!sc) return <Navigate to="/trainer" replace />
   const pending = getReviews().filter((r) => r.traineeId === traineeId && r.status === "pending")
+  const toValidate = openValidationRequests(traineeId)
   const submissions = getStorySubmissions()
   const storyPending = submissions.filter((x) => x.traineeId === traineeId && x.status === "pending")
   const stories = assignedTo(traineeId, sc.cohort.id, getStoryAssignments()).map((a) => ({
@@ -75,11 +78,14 @@ export function TraineePage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
         <TrainerInputsPanel key={traineeId} traineeId={traineeId} inputs={sc.evidence.trainer} />
         <Panel>
-          <PanelTitle hint="Labs and client stories this trainee submitted for your review">Waiting for review</PanelTitle>
-          {pending.length + storyPending.length === 0 ? (
+          <PanelTitle hint="Labs to validate, and labs and client stories submitted for your review">Waiting for you</PanelTitle>
+          {toValidate.length + pending.length + storyPending.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing waiting.</p>
           ) : (
             <div className="space-y-3">
+              {toValidate.map((r) => (
+                <ValidationRequestItem key={r.id} request={r} now={now} showTrainee={false} />
+              ))}
               {pending.map((r) => (
                 <ReviewDecision key={r.id} review={r} now={now} showTrainee={false} />
               ))}
@@ -90,6 +96,11 @@ export function TraineePage() {
           )}
         </Panel>
       </div>
+
+      <Panel>
+        <PanelTitle hint="You run the validation; the trainee sees the result on the lab page">Lab validation</PanelTitle>
+        <TraineeLabValidation sc={sc} now={now} />
+      </Panel>
 
       <ScorecardView sc={sc} audience="trainer" now={now} />
 

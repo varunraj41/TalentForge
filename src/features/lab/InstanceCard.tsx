@@ -49,10 +49,10 @@ export function InstanceCard({ profile, compact = false }: { profile: TraineePro
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               {isConnectedInstance(url) ? (
                 <>
-                  <Radio className="size-3 text-success" /> Live validation, as {liveConnection()?.username}
+                  <Radio className="size-3 text-success" /> Live validation · you work as {profile.instanceUser}
                 </>
               ) : (
-                <>Simulated validation (not connected)</>
+                <>Simulated validation (not connected) · you work as {profile.instanceUser}</>
               )}
             </div>
           </div>
@@ -98,7 +98,9 @@ export function InstanceDialog({
 }) {
   const toast = useToast()
   const [value, setValue] = React.useState(profile.instanceUrl ?? "")
+  const [user, setUser] = React.useState(profile.instanceUser)
   const [error, setError] = React.useState("")
+  const [userError, setUserError] = React.useState("")
 
   const live = liveConnection()
   const save = (e: React.FormEvent) => {
@@ -108,7 +110,11 @@ export function InstanceDialog({
       setError("Enter your instance address, like https://dev123456.service-now.com")
       return
     }
-    setInstance(profile.id, url)
+    if (!/^[A-Za-z0-9._@-]{1,80}$/.test(user.trim())) {
+      setUserError("Enter the user name you sign in to ServiceNow with, like aryan.malhotra")
+      return
+    }
+    setInstance(profile.id, url, user)
     toast("Instance registered", "success")
     onOpenChange(false)
   }
@@ -140,6 +146,30 @@ export function InstanceDialog({
             {error && (
               <p id="instance-error" className="text-xs text-danger">
                 {error}
+              </p>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="instance-user">Your ServiceNow user name</Label>
+            <Input
+              id="instance-user"
+              placeholder="aryan.malhotra"
+              autoComplete="username"
+              value={user}
+              onChange={(e) => {
+                setUser(e.target.value)
+                setUserError("")
+              }}
+              aria-invalid={!!userError}
+              aria-describedby={userError ? "instance-user-error" : "instance-user-hint"}
+            />
+            {userError ? (
+              <p id="instance-user-error" className="text-xs text-danger">
+                {userError}
+              </p>
+            ) : (
+              <p id="instance-user-hint" className="text-xs text-muted-foreground">
+                The user you sign in to ServiceNow with. Week 1&apos;s labs grade the records this user creates.
               </p>
             )}
           </div>

@@ -38,14 +38,14 @@ import type {
 import { isCodeQuestion, type Assessment, type Lab, type Question, type ScreeningId } from "@/domain/types"
 import { buildRequestKey } from "@/domain/validation/requestKey"
 import { weekOpensAt } from "@/domain/scoring"
-import { atTime, isWorkingDate, lessonDay, trainingDayAt, weekDates } from "@/domain/schedule"
+import { atTime, isWorkingDate, labDays, lessonDay, trainingDayAt, weekDates } from "@/domain/schedule"
 import { checkPractical, type PracticeCheck } from "@/domain/practice"
 import { createSeededRng, shuffleSeeded, type SeededRng } from "@/lib/seededRng"
 import { KEYS, read, remove, write } from "@/lib/storage"
 import { SIM_KEYS_KEY } from "@/domain/validation/mock"
 import { mockValidation } from "@/lib/workbench"
 
-export const SEED_VERSION = 9
+export const SEED_VERSION = 10
 const DAY = 24 * 60 * 60 * 1000
 const HOUR = 60 * 60 * 1000
 /** Sample sittings answer one question every 40 seconds. */
@@ -749,6 +749,9 @@ export function ensureSeeded(now: number): void {
   write(KEYS.liveSessions, sessions)
   write(KEYS.storyAssignments, assignments)
   write(KEYS.customStories, [])
+  // A trainee signed in before this seed no longer has a profile: sign them out, so they sign in afresh.
+  const session = read<{ role?: string; userId?: string } | null>(KEYS.session, null)
+  if (session?.role === "trainee" && !b.trainees.some((t) => t.id === session.userId)) write(KEYS.session, null)
   write(KEYS.meta, { seedVersion: SEED_VERSION })
 }
 
@@ -849,10 +852,11 @@ export function seedSampleHistory(t: TraineeProfile, now: number): void {
     lessons.push(...week.lessons.map((l) => l.id))
     for (const p of week.practicals) exercise(week.number, p)
     week.labs.forEach((lab, i) => {
-      const day = Math.min(5, 3 + i)
+      const span = labDays(i, week.labs.length, PROGRAM.timetable.workingDays)
+      const day = span.to
       if (lab.validation.type === "api") {
-        const learnFrom = lab.id === "lab-w01-incident" || lab.id === "lab-w03-catalog"
-        if (learnFrom) run(b, sample, lab, 1, at(week.number, day - 1, 12), "fail")
+        const learnFrom = lab.id === "lab-w01-resolve" || lab.id === "lab-w03-catalog"
+        if (learnFrom) run(b, sample, lab, 1, day > span.from ? at(week.number, day - 1, 12) : at(week.number, day, 11), "fail")
         run(b, sample, lab, learnFrom ? 2 : 1, at(week.number, day, 12), "pass")
       } else review(b, t, lab, at(week.number, day, 12), "verified", 78 + ((week.number * 7) % 13))
     })
@@ -866,6 +870,13 @@ export function seedSampleHistory(t: TraineeProfile, now: number): void {
       if (lessonDay(i, thisWeek.lessons.length, PROGRAM.timetable.workingDays) <= daysDone) lessons.push(l.id)
     })
     for (const p of thisWeek.practicals.filter((x) => x.day <= daysDone)) exercise(current, p)
+    // Labs whose days are over (week 1 has one a day), passed with the sample history.
+    thisWeek.labs.forEach((lab, i) => {
+      const { to } = labDays(i, thisWeek.labs.length, PROGRAM.timetable.workingDays)
+      if (to > daysDone) return
+      if (lab.validation.type === "api") run(b, sample, lab, 1, at(current, to, 12), "pass")
+      else review(b, t, lab, at(current, to, 12), "verified", 80)
+    })
   }
   b.lessons[t.id] = lessons
   b.practicals[t.id] = practicals

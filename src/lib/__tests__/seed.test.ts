@@ -147,7 +147,7 @@ describe("demo seed", () => {
     expect(practiceChecks(t.id)).toHaveLength(16)
     expect(practiceChecks(t.id).every((c) => c.passed)).toBe(true)
     // Two labs failed once before passing: failures to learn from.
-    expect(sc.evidence.labs["lab-w01-incident"]).toMatchObject({ status: "passed", attempts: 2 })
+    expect(sc.evidence.labs["lab-w01-resolve"]).toMatchObject({ status: "passed", attempts: 2 })
     expect(sc.evidence.labs["lab-w03-catalog"]).toMatchObject({ status: "passed", attempts: 2 })
     expect(sc.readiness.status).toBe("on_track")
     expect(sc.stories.accepted).toBe(1)

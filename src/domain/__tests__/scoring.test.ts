@@ -135,7 +135,7 @@ describe("readiness", () => {
       {
         "lab-w03-catalog": outcome("lab-w03-catalog", 80),
         "lab-w03-scripting": outcome("lab-w03-scripting", 90),
-        "lab-w01-incident": outcome("lab-w01-incident", 70),
+        "lab-w01-log": outcome("lab-w01-log", 70),
       },
       [],
       { ...EMPTY_TRAINER_INPUTS, communication: 60 },

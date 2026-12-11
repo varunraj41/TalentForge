@@ -2,14 +2,16 @@ import { Page, PageHeader, Panel, PanelTitle, EmptyNote, LabStatusBadge } from "
 import { fmtAgo } from "@/lib/format"
 import { useNow, useStoreVersion } from "@/hooks/use-store"
 import { findLab } from "@/domain/content"
-import { getCurriculum, getReviews, getTrainee } from "@/lib/workbench"
+import { getCurriculum, getReviews, getTrainee, openValidationRequests } from "@/lib/workbench"
 import { ReviewDecision } from "./ReviewDecision"
+import { RecentValidations, ValidationQueue } from "./LabValidation"
 import { ReviewTabs } from "@/components/SectionTabs"
 
 export function ReviewsPage() {
   useStoreVersion()
   const now = useNow(60_000)
   const all = getReviews()
+  const toValidate = openValidationRequests().length
   const pending = all.filter((r) => r.status === "pending").sort((a, b) => a.submittedAt - b.submittedAt)
   const recent = all
     .filter((r) => r.status !== "pending" && r.reviewedAt !== null)
@@ -21,9 +23,19 @@ export function ReviewsPage() {
       <PageHeader
         eyebrow="Trainer"
         title="Lab reviews"
-        description="Labs without automated validation are checked by a trainer on the trainee's own instance. Oldest submissions first."
+        description="Trainers and admins run every lab's validation, not the trainee. Labs with automated checks are validated here when a trainee asks; the rest are checked by hand on the trainee's own instance. Oldest first."
       />
       <ReviewTabs />
+      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <Panel>
+          <PanelTitle hint={`${toValidate} waiting`}>Waiting for validation</PanelTitle>
+          <ValidationQueue now={now} />
+        </Panel>
+        <Panel>
+          <PanelTitle hint="Runs started by trainers and admins">Recent validations</PanelTitle>
+          <RecentValidations now={now} />
+        </Panel>
+      </div>
       <Panel>
         <PanelTitle hint={`${pending.length} waiting`}>Waiting for review</PanelTitle>
         {pending.length === 0 ? (

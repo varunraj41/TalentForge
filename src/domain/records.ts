@@ -149,6 +149,20 @@ export interface LabRunRecord {
   createdAt: number
   /** Which API ran it. Absent on older records, which were all simulated. */
   source?: "live" | "simulated"
+  /** The trainer or admin who started it. Absent on runs from before validation moved to trainers. */
+  startedBy?: string
+}
+
+/**
+ * A trainee's request that a trainer validate one of their API-validated
+ * labs. Trainees don't start validation runs; trainers and admins do. A
+ * request is open until a run of that lab starts after it.
+ */
+export interface ValidationRequest {
+  id: string
+  traineeId: string
+  labId: string
+  requestedAt: number
 }
 
 /** A trainer-reviewed lab submission. */

@@ -75,7 +75,7 @@ export function WeekBoard({
 }) {
   const startOfToday = new Date(now).setHours(0, 0, 0, 0)
   const rows = rowsOf(days)
-  const cols = { gridTemplateColumns: `5.5rem repeat(${days.length}, minmax(0, 1fr))` }
+  const cols = { gridTemplateColumns: `6.25rem repeat(${days.length}, minmax(0, 1fr))` }
 
   return (
     <div className="space-y-3">
@@ -212,15 +212,18 @@ function Chip({
       </Link>
     )
   return (
-    <div title={label} className={cn(cls, "flex-wrap")}>
-      {body}
-      {joinable && (
-        <Button asChild size="xs" className="mt-1 w-full">
-          <a href={session!.joinUrl} target="_blank" rel="noopener noreferrer">
-            Join
-          </a>
-        </Button>
-      )}
+    <div title={label} className={cls}>
+      {done && <Check aria-hidden className="mt-px size-3.5 shrink-0 text-success" />}
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2">{v.title}</span>
+        {joinable && (
+          <Button asChild size="xs" className="mt-1 w-full">
+            <a href={session!.joinUrl} target="_blank" rel="noopener noreferrer">
+              Join
+            </a>
+          </Button>
+        )}
+      </span>
     </div>
   )
 }

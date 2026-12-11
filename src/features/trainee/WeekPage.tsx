@@ -135,6 +135,8 @@ export function WeekPage() {
   const stepsRef = React.useRef<HTMLDivElement>(null)
   const [weekOpen, setWeekOpen] = React.useState(false)
   const weekDialog = React.useRef<HTMLDivElement>(null)
+  // Set when the week dialog closes because a task was picked from it.
+  const pickedTask = React.useRef(false)
   // Arriving with a section named (from Home's plan, or back from a lesson or
   // lab): show that section, and the exercise asked for, not the page's top.
   const arrival = React.useRef(params.has("tab") ? (params.get("item") ?? "") : null)
@@ -247,6 +249,12 @@ export function WeekPage() {
                   e.preventDefault()
                   weekDialog.current?.focus()
                 }}
+                // Closed by picking a task: stay where that task scrolled to, rather than
+                // jumping back to the button. Closed any other way: focus returns as usual.
+                onCloseAutoFocus={(e) => {
+                  if (pickedTask.current) e.preventDefault()
+                  pickedTask.current = false
+                }}
                 className="max-h-[90dvh] gap-4 overflow-y-auto p-6 sm:max-w-5xl"
               >
                 <DialogHeader className="flex-row flex-wrap items-end justify-between gap-x-6 gap-y-1 pr-8">
@@ -274,6 +282,7 @@ export function WeekPage() {
                     sc={sc}
                     now={now}
                     onOpenHere={(t) => {
+                      pickedTask.current = true
                       setWeekOpen(false)
                       openHere(t)
                     }}

@@ -131,7 +131,11 @@
           "answer": "b",
           "points": 1
         }
-      ]
+      ],
+      "proctoring": {
+        "camera": true,
+        "fullscreen": true
+      }
     },
     {
       "id": "assess-02",
@@ -262,7 +266,11 @@
           "answer": "d",
           "points": 1
         }
-      ]
+      ],
+      "proctoring": {
+        "camera": true,
+        "fullscreen": true
+      }
     },
     {
       "id": "assess-03",
@@ -456,7 +464,11 @@
           "seconds": 480,
           "explanation": "The default matrix is impact + urgency − 1. Validate both inputs first so a bad value never produces a priority."
         }
-      ]
+      ],
+      "proctoring": {
+        "camera": true,
+        "fullscreen": true
+      }
     },
     {
       "id": "assess-04",
@@ -586,7 +598,11 @@
           "answer": "a",
           "points": 1
         }
-      ]
+      ],
+      "proctoring": {
+        "camera": true,
+        "fullscreen": true
+      }
     },
     {
       "id": "assess-05",
@@ -811,7 +827,11 @@
           "seconds": 720,
           "explanation": "Split on ^, then match the two-character operators (!=, <=, >=) before the one-character ones, so that <= is not read as <."
         }
-      ]
+      ],
+      "proctoring": {
+        "camera": true,
+        "fullscreen": true
+      }
     },
     {
       "id": "assess-06",
@@ -941,7 +961,11 @@
           "answer": "c",
           "points": 1
         }
-      ]
+      ],
+      "proctoring": {
+        "camera": true,
+        "fullscreen": true
+      }
     },
     {
       "id": "assess-07",
@@ -1072,7 +1096,11 @@
           "points": 1,
           "explanation": "gs.addInfoMessage() is server-side and shows a message at the top of the form."
         }
-      ]
+      ],
+      "proctoring": {
+        "camera": true,
+        "fullscreen": true
+      }
     },
     {
       "id": "assess-08",
@@ -1203,7 +1231,11 @@
           "answer": "b",
           "points": 1
         }
-      ]
+      ],
+      "proctoring": {
+        "camera": true,
+        "fullscreen": true
+      }
     },
     {
       "id": "assess-09",
@@ -1333,7 +1365,11 @@
           "answer": "a",
           "points": 1
         }
-      ]
+      ],
+      "proctoring": {
+        "camera": true,
+        "fullscreen": true
+      }
     },
     {
       "id": "assess-10",
@@ -1463,7 +1499,11 @@
           "answer": "a",
           "points": 1
         }
-      ]
+      ],
+      "proctoring": {
+        "camera": true,
+        "fullscreen": true
+      }
     },
     {
       "id": "assess-12",

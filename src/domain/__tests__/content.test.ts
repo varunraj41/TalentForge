@@ -169,6 +169,9 @@ describe("assessments", () => {
   it("proctors the final assessment", () => {
     expect(findAssessment(PROGRAM.certification.finalAssessmentId)?.proctoring).toEqual({ camera: true, fullscreen: true })
   })
+  it("proctors every weekly assessment", () => {
+    for (const a of ASSESSMENTS) expect(a.proctoring, a.id).toEqual({ camera: true, fullscreen: true })
+  })
 })
 
 describe("daily practicals", () => {

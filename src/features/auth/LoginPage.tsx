@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { BrandLockup, Logo } from "@/components/Logo"
+import { BrandLockup, HyreoLogo, Logo } from "@/components/Logo"
 import { Eyebrow } from "@/components/Eyebrow"
 import { useAppearance } from "@/hooks/use-appearance"
 import { cn } from "@/lib/utils"
@@ -46,10 +46,10 @@ const HIGHLIGHTS = [
   { icon: Video, label: "Live sessions every afternoon" },
 ]
 
-/** The two demo trainees: a new joiner whose week 1 starts today, or one mid-program with sample progress. */
+/** The two demo trainees: a new joiner on week 1, day 3 (ITSM), or one mid-program; each has their work up to yesterday done. */
 type Start = "new" | "sample"
 const STARTS: { id: Start; label: string; hint: string; name: string; email: string }[] = [
-  { id: "new", label: "New joiner", hint: "Week 1 starts today", ...NEW_JOINER },
+  { id: "new", label: "New joiner", hint: "Week 1, day 3 · ITSM", ...NEW_JOINER },
   { id: "sample", label: "Mid-program", hint: "Week 4, sample progress", name: "Riya Sen", email: "riya.sen@trainee.example" },
 ]
 
@@ -98,24 +98,25 @@ export function LoginPage() {
     const cleanEmail = email.trim() || who.email
     if (role === "trainee") {
       const id = `t-u-${slug(cleanEmail)}`.slice(0, 40)
-      const fresh = start === "new"
-      // Cohort 08 starts today; if the page was opened yesterday, move it now.
+      const joiner = start === "new"
+      // Cohort 08 is on week 1, day 3 today; if the page was opened yesterday, move it now.
       keepStartingCohortCurrent(now)
       if (!getTrainee(id)) {
         const profile = {
           id,
           name: cleanName,
           email: cleanEmail,
-          cohortId: fresh ? STARTING_COHORT_ID : CURRENT_COHORT_ID,
-          // A new joiner registers their own instance on day 1. Mid-program, a demo
-          // instance is registered so today's exercises validate straight away.
-          instanceUrl: fresh ? null : sampleInstanceFor({ email: cleanEmail }),
+          cohortId: joiner ? STARTING_COHORT_ID : CURRENT_COHORT_ID,
+          // A demo instance is registered (a new joiner did it on day 1), so today's
+          // exercises validate straight away.
+          instanceUrl: sampleInstanceFor({ email: cleanEmail }),
           instanceUser: "admin",
           joinedAt: now,
           seeded: false,
         }
         upsertTrainee(profile)
-        if (!fresh) seedSampleHistory(profile, now)
+        // Their work up to yesterday: days 1 and 2 for a new joiner, weeks 1 to 3 and more mid-program.
+        seedSampleHistory(profile, now)
       }
       setSession({ role, userId: id, name: cleanName, email: cleanEmail })
     } else {
@@ -134,11 +135,16 @@ export function LoginPage() {
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="relative hidden flex-col justify-between overflow-hidden bg-primary p-10 text-primary-foreground lg:flex">
         <div aria-hidden className="absolute -top-24 -right-24 size-96 rounded-full bg-primary-foreground/10 blur-3xl" />
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-8 place-items-center rounded-lg bg-primary-foreground p-0.5">
-            <Logo />
+        {/* Set like the brand lockup: Hyreo, a rule, then the TalentForge mark and name. */}
+        <div className="flex items-center gap-3.5">
+          <HyreoLogo className="h-7" />
+          <span aria-hidden className="h-8 w-px bg-primary-foreground/35" />
+          <span className="flex items-center gap-2.5">
+            <span className="grid size-8 place-items-center rounded-lg bg-primary-foreground p-0.5">
+              <Logo />
+            </span>
+            <span className="text-lg font-semibold tracking-tight">TalentForge</span>
           </span>
-          <span className="text-lg font-semibold tracking-tight">{PROGRAM.name}</span>
         </div>
 
         <div className="relative max-w-xl space-y-6">

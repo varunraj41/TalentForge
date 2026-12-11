@@ -72,7 +72,7 @@ function midnightOf(ms: number): number {
 }
 
 /** Monday to the timetable's last working weekday (Friday for five working days). */
-function isWorkingDate(midnight: number, workingDays: number): boolean {
+export function isWorkingDate(midnight: number, workingDays: number): boolean {
   const weekday = new Date(midnight).getDay() // 0 = Sunday
   return workingDays >= 7 || (weekday >= 1 && weekday <= workingDays)
 }

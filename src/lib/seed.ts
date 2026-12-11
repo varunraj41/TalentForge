@@ -4,9 +4,10 @@
  *
  *   Cohort 06: finished all twelve weeks; most associates certified.
  *   Cohort 07: in week 4 of twelve.
- *   Cohort 08: starts on the day of the demo; everyone is on week 1, day 1.
- *              It moves to the current day on every new day (see
- *              keepStartingCohortCurrent), so a new joiner always starts fresh.
+ *   Cohort 08: started two working days before the day of the demo, so
+ *              everyone is on week 1, day 3 (ITSM), with days 1 and 2 done.
+ *              It moves along on every new day (see keepStartingCohortCurrent),
+ *              so the demo always opens on that day.
  *   Cohort 09: planned; candidates being screened and allocated.
  *
  * Around them: the academy's trainers, the candidate pipeline (every trainee
@@ -18,7 +19,7 @@
  * never hard-coded. All names and instances are synthetic.
  */
 import { ASSESSMENTS, BASE_CURRICULUM, PROGRAM, STORIES } from "@/domain/content"
-import { respond, respondCode, scoreSitting, startSitting, type Sitting } from "@/domain/assessment"
+import { respond, respondCode, scoreSitting, startSitting, type ProctorEvent, type ProctorEventKind, type Sitting } from "@/domain/assessment"
 import type {
   AttendanceMark,
   Candidate,
@@ -37,16 +38,18 @@ import type {
 import { isCodeQuestion, type Assessment, type Lab, type Question, type ScreeningId } from "@/domain/types"
 import { buildRequestKey } from "@/domain/validation/requestKey"
 import { weekOpensAt } from "@/domain/scoring"
-import { atTime, lessonDay, trainingDayAt, weekDates } from "@/domain/schedule"
+import { atTime, isWorkingDate, lessonDay, trainingDayAt, weekDates } from "@/domain/schedule"
 import { checkPractical, type PracticeCheck } from "@/domain/practice"
-import { createSeededRng, type SeededRng } from "@/lib/seededRng"
+import { createSeededRng, shuffleSeeded, type SeededRng } from "@/lib/seededRng"
 import { KEYS, read, remove, write } from "@/lib/storage"
 import { SIM_KEYS_KEY } from "@/domain/validation/mock"
 import { mockValidation } from "@/lib/workbench"
 
-export const SEED_VERSION = 8
+export const SEED_VERSION = 9
 const DAY = 24 * 60 * 60 * 1000
 const HOUR = 60 * 60 * 1000
+/** Sample sittings answer one question every 40 seconds. */
+const ANSWER_EVERY = 40_000
 
 export const CLIENT_ORG = "Northwind IT Services"
 export const TRAINERS = ["Neha Kapoor", "Imran Sheikh"]
@@ -114,7 +117,7 @@ function answerCode(s: Sitting, q: Question, passed: number, at: number): Sittin
 function sit(b: Batch, a: Assessment, t: TraineeProfile, attempt: number, at: number, accuracy: number, rng: SeededRng) {
   let s = startSitting(a, t.id, attempt, at, `sit-${t.id}-${a.id}-${attempt}`)
   a.questions.forEach((q, i) => {
-    const when = at + (i + 1) * 40_000
+    const when = at + (i + 1) * ANSWER_EVERY
     if (isCodeQuestion(q)) {
       s = answerCode(s, q, Math.round(q.tests.length * Math.min(1, accuracy + (rng.next() - 0.4) * 0.3)), when)
       return
@@ -124,23 +127,63 @@ function sit(b: Batch, a: Assessment, t: TraineeProfile, attempt: number, at: nu
     const pick = roll < accuracy ? q.answer : roll < accuracy + 0.06 ? null : wrong[rng.int(wrong.length)].id
     s = respond(s, q.id, pick, when)
   })
-  s = {
+  // Proctoring draws from its own generator, so which assessments are proctored does not reshuffle the rest of the demo.
+  const proctorRng = createSeededRng(`proctor:${s.id}`)
+  s = withSampleEvents({
     ...s,
     integrity: {
       hidden: rng.next() < 0.15 ? 1 + rng.int(3) : 0,
       blur: rng.next() < 0.2 ? 1 + rng.int(4) : 0,
-      ...(a.proctoring ? { fullscreenExits: rng.next() < 0.2 ? 1 : 0, cameraOff: rng.next() < 0.1 ? 1 : 0 } : {}),
+      ...(a.proctoring ? { fullscreenExits: proctorRng.next() < 0.2 ? 1 : 0, cameraOff: proctorRng.next() < 0.1 ? 1 : 0 } : {}),
     },
-  }
+  })
   b.sittings.push(s)
   return scoreSitting(s, a).passed
+}
+
+const BACK_FROM: Record<ProctorEventKind, ProctorEventKind> = {
+  hidden: "returned",
+  blur: "returned",
+  fullscreenExit: "fullscreenEnter",
+  cameraOff: "cameraOn",
+  returned: "returned",
+  fullscreenEnter: "fullscreenEnter",
+  cameraOn: "cameraOn",
+}
+
+/**
+ * The proctoring log behind a sample sitting's counts: each lapse at its own
+ * point in the sitting, on the question then on screen, put right a few
+ * seconds later.
+ */
+function withSampleEvents(s: Sitting): Sitting {
+  const i = s.integrity
+  const lapses = [
+    ...Array<ProctorEventKind>(i.hidden).fill("hidden"),
+    ...Array<ProctorEventKind>(i.blur).fill("blur"),
+    ...Array<ProctorEventKind>(i.fullscreenExits ?? 0).fill("fullscreenExit"),
+    ...Array<ProctorEventKind>(i.cameraOff ?? 0).fill("cameraOff"),
+  ]
+  if (!lapses.length || s.finishedAt === null) return s
+  const rng = createSeededRng(`events:${s.id}`)
+  const slot = (s.finishedAt - s.startedAt) / lapses.length
+  const question = (t: number) => Math.min(s.questionIds.length - 1, Math.floor((t - s.startedAt) / ANSWER_EVERY))
+  const events: ProctorEvent[] = shuffleSeeded(lapses, rng).flatMap((kind, n) => {
+    const at = Math.round(s.startedAt + slot * (n + 0.2 + rng.next() * 0.4))
+    const back = at + 2_000 + Math.round(rng.next() * Math.min(20_000, slot * 0.3))
+    return [
+      { at, kind, question: question(at) },
+      { at: back, kind: BACK_FROM[kind], question: question(back) },
+    ]
+  })
+  return { ...s, events }
 }
 
 /** A sitting with exactly `correct` right answers (the rest wrong), for predictable sample history. */
 function sitScripted(b: Batch, a: Assessment, t: TraineeProfile, attempt: number, at: number, correct: number) {
   let s = startSitting(a, t.id, attempt, at, `sit-${t.id}-${a.id}-${attempt}`)
   a.questions.forEach((q, i) => {
-    const when = at + (i + 1) * 40_000
+    const when = at + (i + 1) * ANSWER_EVERY
     if (isCodeQuestion(q)) {
       s = answerCode(s, q, i < correct ? q.tests.length : 0, when)
       return
@@ -328,6 +371,25 @@ const COHORT_08: Persona[] = [
 export const CURRENT_COHORT_ID = "sn-07"
 export const STARTING_COHORT_ID = "sn-08"
 export const PLANNED_COHORT_ID = "sn-09"
+
+/** The day of week 1 the demo opens on for Cohort 08: day 3, in the middle of ITSM. */
+const DEMO_DAY = 3
+
+/**
+ * Cohort 08's start date: DEMO_DAY - 1 working days before the day of the
+ * demo, so the demo always opens on week 1, day DEMO_DAY. On a weekend the
+ * coming working day stands in for the day of the demo.
+ */
+export function startingCohortStart(now: number): string {
+  const working = (ms: number) => isWorkingDate(ms, PROGRAM.timetable.workingDays)
+  let d = midnightOf(now)
+  while (!working(d)) d = shiftDays(d, 1)
+  for (let n = 1; n < DEMO_DAY; ) {
+    d = shiftDays(d, -1)
+    if (working(d)) n++
+  }
+  return isoDate(d)
+}
 
 /** The new joiner the sign-in page offers. Their profile is made at first sign-in, in Cohort 08. */
 export const NEW_JOINER = { name: "Aryan Malhotra", email: "aryan.malhotra@trainee.example" }
@@ -589,7 +651,7 @@ export function ensureSeeded(now: number): void {
     return
   }
 
-  // Cohorts 06, 07 and 09 start on a Monday; Cohort 08 starts today.
+  // Cohorts 06, 07 and 09 start on a Monday; Cohort 08 is on its day 3 today.
   const monday = mondayOf(now)
   const cohorts: Cohort[] = [
     {
@@ -613,8 +675,8 @@ export function ensureSeeded(now: number): void {
     {
       id: STARTING_COHORT_ID,
       name: "ServiceNow Cohort 08",
-      // The day of the demo, whatever the weekday: a new joiner opens on week 1, day 1.
-      startDate: isoDate(midnightOf(now)),
+      // Whatever the weekday, the demo opens on week 1, day 3.
+      startDate: startingCohortStart(now),
       client: CLIENT_ORG,
       location: "Chennai",
       trainers: TRAINERS,
@@ -659,11 +721,12 @@ export function ensureSeeded(now: number): void {
     assignments.push(...storyAssignmentsFor(cohort, Math.min(currentWeek, 12)))
   }
 
-  // Cohort 08: profiles and onboarded candidates, no history yet, the whole program's sessions.
+  // Cohort 08: profiles and onboarded candidates, their first days' work, the whole program's sessions.
   const starting = cohorts[2]
   const peers = COHORT_08.map((p, i) => ({ t: syntheticProfile(p.name, starting.id, i, now), p }))
   for (const { t, p } of peers) {
     b.trainees.push(t)
+    generateHistory(b, t, starting, p, 1, now)
     const applied = Date.parse(`${starting.startDate}T00:00:00`) - 40 * DAY
     candidates.push(candidateFrom(p.name, t.email, createSeededRng(`candidate:${t.id}`), p.ability, "onboarded", starting.id, t.id, applied))
   }
@@ -690,18 +753,20 @@ export function ensureSeeded(now: number): void {
 }
 
 /**
- * Cohort 08 starts on the day of the demo. On the first visit of a later day
- * it moves to that day: its live sessions and stories are planned again from
- * today, and its trainees' work is cleared (lessons, exercises, labs, reviews,
- * assessments, stories, trainer inputs). Profiles and registered instances
- * stay. So a new joiner always opens on week 1, day 1 with nothing done.
+ * Cohort 08 is on week 1, day 3 on the day of the demo. On the first visit of
+ * a later day it moves along so that day is day 3 again: its live sessions and
+ * stories are planned again from the new start, its trainees' work is cleared
+ * (lessons, exercises, labs, reviews, assessments, stories, trainer inputs),
+ * and their first two days are done again as of the new dates. Profiles stay;
+ * a signed-in demo trainee without an instance gets the sample one, which a
+ * new joiner registers on day 1.
  */
 export function keepStartingCohortCurrent(now: number): void {
   const cohorts = read<Cohort[]>(KEYS.cohorts, [])
   const old = cohorts.find((c) => c.id === STARTING_COHORT_ID)
-  const today = isoDate(midnightOf(now))
-  if (!old || old.startDate === today) return
-  const cohort: Cohort = { ...old, startDate: today }
+  const start = startingCohortStart(now)
+  if (!old || old.startDate === start) return
+  const cohort: Cohort = { ...old, startDate: start }
   const trainees = read<TraineeProfile[]>(KEYS.trainees, []).filter((t) => t.cohortId === cohort.id)
   const ids = new Set(trainees.map((t) => t.id))
   const others = <T extends { traineeId: string }>(key: string) => write(key, read<T[]>(key, []).filter((x) => !ids.has(x.traineeId)))
@@ -727,6 +792,14 @@ export function keepStartingCohortCurrent(now: number): void {
   markPastSessions(sessions, people, now)
   write(KEYS.liveSessions, [...read<LiveSession[]>(KEYS.liveSessions, []).filter((s) => s.cohortId !== cohort.id), ...sessions])
   write(KEYS.storyAssignments, [...read<StoryAssignment[]>(KEYS.storyAssignments, []).filter((a) => a.cohortId !== cohort.id), ...storyAssignmentsFor(cohort, 1)])
+
+  // The days before today, done again: the sample trainees' from their personas, a signed-in demo trainee's in full.
+  const b = emptyBatch()
+  for (const { t, p } of people) generateHistory(b, t, cohort, p, 1, now)
+  flush(b, true)
+  const signedIn = trainees.filter((t) => !t.seeded).map((t) => ({ ...t, instanceUrl: t.instanceUrl ?? sampleInstanceFor(t) }))
+  write(KEYS.trainees, read<TraineeProfile[]>(KEYS.trainees, []).map((t) => signedIn.find((x) => x.id === t.id) ?? t))
+  for (const t of signedIn) seedSampleHistory(t, now)
 }
 
 /** The address a demo trainee's developer instance is registered under. */
@@ -747,7 +820,8 @@ const SAMPLE_ANSWER = "Answer recorded with the sample history; in a real cohort
  *   alongside       one client story accepted and one waiting for review, and
  *                   attendance at the sessions already held
  *
- * On a weekend "this week" is the coming one, and nothing in it is done yet.
+ * On a weekend the coming working day counts as today: the days of its week
+ * before it are done, and when it is a new week's day 1, nothing in it is.
  */
 export function seedSampleHistory(t: TraineeProfile, now: number): void {
   const cohort = read<Cohort[]>(KEYS.cohorts, []).find((c) => c.id === t.cohortId)
@@ -755,7 +829,7 @@ export function seedSampleHistory(t: TraineeProfile, now: number): void {
   const weeks = BASE_CURRICULUM.weeks
   const today = trainingDayAt(cohort, weeks.length, PROGRAM.timetable, now)
   const current = today ? today.weekNumber : weeks.length + 1
-  const daysDone = today && !today.upcoming ? today.day - 1 : 0
+  const daysDone = today ? today.day - 1 : 0
   const b = emptyBatch()
   const at = (weekNo: number, day: number, hour: number) =>
     Math.min(atTime(dayOf(cohort, weekNo, day), `${String(hour).padStart(2, "0")}:23`), now - 2 * HOUR)

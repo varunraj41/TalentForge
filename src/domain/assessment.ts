@@ -38,6 +38,12 @@ export interface Sitting {
    * Counted, never scored, and nothing else is kept.
    */
   integrity: Integrity
+  /**
+   * The proctoring log: each of those lapses, and each return from one, with
+   * its time and the question on screen. Missing on sittings saved before the
+   * log was kept, which have the counts only.
+   */
+  events?: ProctorEvent[]
 }
 
 export interface Integrity {
@@ -49,6 +55,55 @@ export interface Integrity {
 
 export function integrityTotal(i: Integrity): number {
   return i.hidden + i.blur + (i.fullscreenExits ?? 0) + (i.cameraOff ?? 0)
+}
+
+/** Lapses (counted in `Integrity`) and the returns that put them right. */
+export type ProctorEventKind = "hidden" | "blur" | "returned" | "fullscreenExit" | "fullscreenEnter" | "cameraOff" | "cameraOn"
+
+export interface ProctorEvent {
+  at: number
+  kind: ProctorEventKind
+  /** Index of the question on screen when it happened. */
+  question: number
+}
+
+const LAPSE_COUNT: Partial<Record<ProctorEventKind, keyof Integrity>> = {
+  hidden: "hidden",
+  blur: "blur",
+  fullscreenExit: "fullscreenExits",
+  cameraOff: "cameraOff",
+}
+
+/** Each return, and the lapses it puts right. */
+const RETURN_FROM: Partial<Record<ProctorEventKind, ProctorEventKind[]>> = {
+  returned: ["hidden", "blur"],
+  fullscreenEnter: ["fullscreenExit"],
+  cameraOn: ["cameraOff"],
+}
+
+/** A lapse is noted for the trainer; the other kinds are returns from one. */
+export function isLapse(kind: ProctorEventKind): boolean {
+  return kind in LAPSE_COUNT
+}
+
+/**
+ * Log a proctoring event on an unfinished sitting, counting it when it is a
+ * lapse. A return is logged only when it puts right a lapse still open, so
+ * entering full screen to begin, say, is not a "back in full screen".
+ */
+export function recordEvent(s: Sitting, kind: ProctorEventKind, at: number): Sitting {
+  if (isFinished(s)) return s
+  const from = RETURN_FROM[kind]
+  if (from) {
+    const last = (s.events ?? []).findLast((e) => e.kind === kind || from.includes(e.kind))
+    if (!last || last.kind === kind) return s
+  }
+  const field = LAPSE_COUNT[kind]
+  return {
+    ...s,
+    integrity: field ? { ...s.integrity, [field]: (s.integrity[field] ?? 0) + 1 } : s.integrity,
+    events: [...(s.events ?? []), { at, kind, question: s.cursor }],
+  }
 }
 
 /** A question's time allowance: its own, or the assessment's default. */
@@ -85,6 +140,7 @@ export function startSitting(a: Assessment, traineeId: string, attempt: number, 
     finishedAt: null,
     endedBy: null,
     integrity: { hidden: 0, blur: 0 },
+    events: [],
   }
 }
 

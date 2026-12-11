@@ -7,6 +7,9 @@ import {
   canStart,
   currentQuestion,
   expire,
+  integrityTotal,
+  isLapse,
+  recordEvent,
   remainingSeconds,
   respond,
   respondCode,
@@ -171,5 +174,42 @@ describe("coding questions", () => {
     let s = startSitting(c, "t1", 1, T0, "c")
     while (s.questionIds[s.cursor] !== code.id) s = respond(s, s.questionIds[s.cursor], null, T0 + 1)
     expect(() => respond(s, code.id, "a", T0 + 2)).toThrow()
+  })
+})
+
+describe("the proctoring log", () => {
+  it("logs each lapse with its time and question, and counts it", () => {
+    let s = startSitting(a, "t1", 1, T0, "s")
+    s = recordEvent(s, "hidden", T0 + 1_000)
+    s = respond(s, s.questionIds[0], correct(s.questionIds[0]), T0 + 2_000)
+    s = recordEvent(s, "fullscreenExit", T0 + 3_000)
+    s = recordEvent(s, "cameraOff", T0 + 4_000)
+    expect(s.events).toEqual([
+      { at: T0 + 1_000, kind: "hidden", question: 0 },
+      { at: T0 + 3_000, kind: "fullscreenExit", question: 1 },
+      { at: T0 + 4_000, kind: "cameraOff", question: 1 },
+    ])
+    expect(s.integrity).toEqual({ hidden: 1, blur: 0, fullscreenExits: 1, cameraOff: 1 })
+    expect(integrityTotal(s.integrity)).toBe(3)
+  })
+
+  it("logs a return only when it puts right an open lapse, and never counts it", () => {
+    let s = startSitting(a, "t1", 1, T0, "s")
+    // Entering full screen to begin, or the camera coming on, is not a return.
+    expect(recordEvent(s, "fullscreenEnter", T0 + 1)).toBe(s)
+    expect(recordEvent(s, "cameraOn", T0 + 1)).toBe(s)
+    s = recordEvent(s, "blur", T0 + 1_000)
+    s = recordEvent(s, "returned", T0 + 2_000)
+    expect(recordEvent(s, "returned", T0 + 2_500)).toBe(s)
+    s = recordEvent(s, "fullscreenExit", T0 + 3_000)
+    s = recordEvent(s, "fullscreenEnter", T0 + 4_000)
+    expect(s.events?.map((e) => e.kind)).toEqual(["blur", "returned", "fullscreenExit", "fullscreenEnter"])
+    expect(s.events?.filter((e) => isLapse(e.kind))).toHaveLength(2)
+    expect(integrityTotal(s.integrity)).toBe(2)
+  })
+
+  it("logs nothing once the sitting is finished", () => {
+    const done = answerAll(startSitting(a, "t1", 1, T0, "s"), correct)
+    expect(recordEvent(done, "hidden", T0 + 999_999)).toBe(done)
   })
 })

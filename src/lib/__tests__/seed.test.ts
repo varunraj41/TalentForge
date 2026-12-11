@@ -5,7 +5,9 @@ import {
   STARTING_COHORT_ID,
   ensureSeeded,
   keepStartingCohortCurrent,
+  sampleInstanceFor,
   seedSampleHistory,
+  startingCohortStart,
 } from "@/lib/seed"
 import {
   getCandidates,
@@ -13,6 +15,7 @@ import {
   getCohorts,
   getCurriculum,
   getLiveSessions,
+  getSittings,
   getProgram,
   getStoryAssignments,
   getTrainees,
@@ -23,12 +26,12 @@ import {
   setLessonDone,
   traineesOf,
   upsertTrainee,
-  validatePractical,
 } from "@/lib/workbench"
 import { cohortFill, seatsProblem } from "@/domain/intake"
 import { needsMarking, pastSessions } from "@/domain/attendance"
 import { clearData } from "@/lib/storage"
 import { trainingDayAt } from "@/domain/schedule"
+import { integrityTotal, isLapse } from "@/domain/assessment"
 
 /** Runs against the in-memory fallback storage (no localStorage in node). */
 describe("demo seed", () => {
@@ -102,6 +105,21 @@ describe("demo seed", () => {
     expect(cards.every((c) => c.weeks[3].open && !c.weeks[4].open)).toBe(true)
   })
 
+  it("gives every sample sitting a proctoring log that matches its counts, inside the sitting", () => {
+    const sittings = getSittings().filter((s) => s.finishedAt !== null)
+    expect(sittings.some((s) => integrityTotal(s.integrity) > 0)).toBe(true)
+    for (const s of sittings) {
+      const events = s.events ?? []
+      expect(events.filter((e) => isLapse(e.kind)), s.id).toHaveLength(integrityTotal(s.integrity))
+      for (const e of events) {
+        expect(e.at, s.id).toBeGreaterThan(s.startedAt)
+        expect(e.at, s.id).toBeLessThanOrEqual(s.finishedAt!)
+        expect(e.question, s.id).toBeLessThan(s.questionIds.length)
+      }
+      expect(events.map((e) => e.at), s.id).toEqual([...events.map((e) => e.at)].sort((x, y) => x - y))
+    }
+  })
+
   it("is idempotent", () => {
     const before = getTrainees().length
     ensureSeeded(now)
@@ -150,56 +168,75 @@ describe("demo seed", () => {
     expect([...byDay.values()].every((n) => n === 1)).toBe(true)
   })
 
-  it("starts Cohort 08 on the day of the demo, with nobody past day 1", () => {
-    // 8 December 2026 is a Tuesday: week 1 runs Tuesday to the next Monday.
+  it("starts Cohort 08 two working days before the day of the demo, so the demo opens on day 3", () => {
+    expect(startingCohortStart(Date.parse("2026-12-11T10:00:00"))).toBe("2026-12-09") // Friday: from Wednesday
+    expect(startingCohortStart(Date.parse("2026-12-14T10:00:00"))).toBe("2026-12-10") // Monday: from the Thursday before
+    expect(startingCohortStart(Date.parse("2026-12-12T10:00:00"))).toBe("2026-12-10") // Saturday: Monday is day 3
+  })
+
+  it("puts Cohort 08 on week 1, day 3, with its first two days' sessions held and work under way", () => {
+    // 8 December 2026 is a Tuesday: week 1 runs Friday the 4th, Monday, Tuesday (day 3), Wednesday, Thursday.
     const cohort = getCohort(STARTING_COHORT_ID)!
-    expect(cohort.startDate).toBe("2026-12-08")
+    expect(cohort.startDate).toBe("2026-12-04")
     const T = getProgram().timetable
-    expect(trainingDayAt(cohort, 12, T, now)).toMatchObject({ weekNumber: 1, day: 1, upcoming: false })
+    expect(trainingDayAt(cohort, 12, T, now)).toMatchObject({ weekNumber: 1, day: 3, upcoming: false })
     const sessions = getLiveSessions(STARTING_COHORT_ID)
     expect(sessions).toHaveLength(60)
-    expect(sessions[0]).toMatchObject({ startsAt: Date.parse("2026-12-08T14:00:00"), title: "Week 1 kickoff: Platform, ITIL & ITSM" })
+    expect(sessions[0]).toMatchObject({ startsAt: Date.parse("2026-12-04T14:00:00"), title: "Week 1 kickoff: Platform, ITIL & ITSM" })
     for (const s of sessions) expect([1, 2, 3, 4, 5], s.id).toContain(new Date(s.startsAt).getDay())
-    for (const t of traineesOf(STARTING_COHORT_ID)) {
+    const peers = traineesOf(STARTING_COHORT_ID)
+    const held = sessions.filter((s) => s.startsAt < now)
+    expect(held).toHaveLength(2)
+    for (const s of held) expect(Object.keys(s.attendance), s.id).toHaveLength(peers.length)
+    for (const t of peers) {
       const sc = scorecardFor(t.id, now)!
-      expect(sc.weeks[0], t.id).toMatchObject({ lessonsDone: 0, practicalsDone: 0, open: true })
+      expect(sc.weeks[0], t.id).toMatchObject({ open: true, complete: false })
+      expect(sc.weeks[0].lessonsDone, t.id).toBeGreaterThan(0)
       expect(sc.weeks[1].open, t.id).toBe(false)
     }
   })
 
-  it("moves Cohort 08 to the current day and clears its work, so a new joiner always starts fresh", () => {
+  it("moves Cohort 08 along each day, so a new joiner always opens on day 3 with days 1 and 2 done", () => {
     const joiner = {
       id: "t-u-new-joiner",
       name: "New Joiner",
       email: "new.joiner@trainee.example",
       cohortId: STARTING_COHORT_ID,
-      instanceUrl: "https://dev-new-joiner.service-now.com",
+      instanceUrl: null,
       instanceUser: "admin",
       joinedAt: now,
       seeded: false,
     }
     upsertTrainee(joiner)
+    seedSampleHistory(joiner, now)
     const week1 = getCurriculum().weeks[0]
-    setLessonDone(joiner.id, week1.lessons[0].id, true)
-    validatePractical(joiner.id, week1.practicals[0], "", now)
+    const firstTwo = new Set([week1.lessons[0].id, week1.lessons[1].id])
+    // Days 1 and 2: their lessons, and their exercises validated. Day 3's are today's to do.
+    expect(lessonsDone(joiner.id)).toEqual(firstTwo)
+    expect(practiceChecks(joiner.id).map((c) => c.practicalId).sort()).toEqual(["w01-p1", "w01-p2"])
+    expect(practiceChecks(joiner.id).every((c) => c.passed && c.at < now)).toBe(true)
+    setLessonDone(joiner.id, week1.lessons[2].id, true)
 
-    // The same day: nothing moves, the work stays.
+    // The same day: nothing moves, today's work stays.
     keepStartingCohortCurrent(now + 3 * 60 * 60 * 1000)
-    expect(getCohort(STARTING_COHORT_ID)!.startDate).toBe("2026-12-08")
-    expect(lessonsDone(joiner.id).size).toBe(1)
+    expect(getCohort(STARTING_COHORT_ID)!.startDate).toBe("2026-12-04")
+    expect(lessonsDone(joiner.id).size).toBe(3)
 
-    // Two days later (Thursday): week 1 starts that day, the work is gone, the sessions follow.
+    // Two days later (Thursday): week 1 began on Tuesday, so Thursday is day 3 again, with days 1 and 2 done as of the new dates.
     const thursday = Date.parse("2026-12-10T09:30:00")
     keepStartingCohortCurrent(thursday)
     const cohort = getCohort(STARTING_COHORT_ID)!
-    expect(cohort.startDate).toBe("2026-12-10")
-    expect(trainingDayAt(cohort, 12, getProgram().timetable, thursday)).toMatchObject({ weekNumber: 1, day: 1, upcoming: false })
-    expect(lessonsDone(joiner.id).size).toBe(0)
-    expect(practiceChecks(joiner.id)).toHaveLength(0)
-    expect(getTrainees().find((t) => t.id === joiner.id)?.instanceUrl).toBe(joiner.instanceUrl)
+    expect(cohort.startDate).toBe("2026-12-08")
+    expect(trainingDayAt(cohort, 12, getProgram().timetable, thursday)).toMatchObject({ weekNumber: 1, day: 3, upcoming: false })
+    expect(lessonsDone(joiner.id)).toEqual(firstTwo)
+    expect(practiceChecks(joiner.id).map((c) => c.practicalId).sort()).toEqual(["w01-p1", "w01-p2"])
+    expect(practiceChecks(joiner.id).every((c) => c.at >= Date.parse("2026-12-08T00:00:00") && c.at < thursday)).toBe(true)
+    // The instance a new joiner registers on day 1.
+    expect(getTrainees().find((t) => t.id === joiner.id)?.instanceUrl).toBe(sampleInstanceFor(joiner))
     const sessions = getLiveSessions(STARTING_COHORT_ID)
     expect(sessions).toHaveLength(60)
-    expect(Math.min(...sessions.map((s) => s.startsAt))).toBe(Date.parse("2026-12-10T14:00:00"))
+    expect(Math.min(...sessions.map((s) => s.startsAt))).toBe(Date.parse("2026-12-08T14:00:00"))
+    for (const s of sessions.filter((x) => x.startsAt < thursday)) expect(s.attendance[joiner.id], s.id).toBeDefined()
     // The other cohorts are untouched.
     expect(getCohort(CURRENT_COHORT_ID)!.startDate).toBe("2026-11-16")
   })

@@ -4,7 +4,7 @@
  * full-week board so both read the same.
  */
 import { ClipboardCheck, FileText, FlaskConical, Library, PlayCircle, Video, Wrench, type LucideIcon } from "lucide-react"
-import { findAssessment } from "@/domain/content"
+import { findAssessment, findReading, readingMinutes } from "@/domain/content"
 import type { DayPlan, PlanItem } from "@/domain/schedule"
 import type { Week } from "@/domain/types"
 
@@ -23,6 +23,8 @@ export interface TaskView {
   tile: string
   title: string
   label: string
+  /** One more line of fact: its length, the host, the questions. */
+  detail?: string
   /** The action's wording: Watch, Read, Start... */
   verb: string
   /** Another page (a reading, a lab). */
@@ -45,35 +47,75 @@ export function planTasks(plan: DayPlan): PlannedTask[] {
 const SKY = "bg-sky-500/10 text-sky-700 dark:text-sky-300"
 const EMERALD = "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
 
+const mins = (m: number | undefined) => (m ? `${m} min` : undefined)
+
 export function taskView(item: PlanItem, week: Week): TaskView {
   switch (item.type) {
-    case "lesson":
-      return item.lesson.kind === "video"
-        ? { icon: PlayCircle, tile: SKY, title: item.lesson.title, label: "Video lesson", verb: "Watch", here: { tab: "learn", play: item.lesson.id } }
-        : {
-            icon: FileText,
-            tile: SKY,
-            title: item.lesson.title,
-            label: item.lesson.kind === "example" ? "Worked example" : "Reading",
-            verb: "Read",
-            href: `/weeks/${week.id}/read/${item.lesson.id}`,
-          }
+    case "lesson": {
+      const l = item.lesson
+      if (l.kind === "video")
+        return { icon: PlayCircle, tile: SKY, title: l.title, label: "Video lesson", detail: mins(l.minutes), verb: "Watch", here: { tab: "learn", play: l.id } }
+      const reading = findReading(l.id)
+      return {
+        icon: FileText,
+        tile: SKY,
+        title: l.title,
+        label: l.kind === "example" ? "Worked example" : "Reading",
+        detail: mins(reading ? readingMinutes(reading) : l.minutes),
+        verb: "Read",
+        href: `/weeks/${week.id}/read/${l.id}`,
+      }
+    }
     case "practical":
-      return { icon: Wrench, tile: EMERALD, title: item.practical.title, label: "Practice exercise", verb: "Start", here: { tab: "practice", item: item.practical.id } }
+      return {
+        icon: Wrench,
+        tile: EMERALD,
+        title: item.practical.title,
+        label: "Practice exercise",
+        detail: [mins(item.practical.minutes), "validated on your instance"].filter(Boolean).join(" · "),
+        verb: "Start",
+        here: { tab: "practice", item: item.practical.id },
+      }
     case "lab":
-      return { icon: FlaskConical, tile: EMERALD, title: item.lab.title, label: "Lab", verb: "Open lab", href: `/labs/${item.lab.id}` }
-    case "assessment":
+      return {
+        icon: FlaskConical,
+        tile: EMERALD,
+        title: item.lab.title,
+        label: "Lab",
+        detail: item.lab.validation.type === "api" ? "Automated validation" : "Trainer review",
+        verb: "Open lab",
+        href: `/labs/${item.lab.id}`,
+      }
+    case "assessment": {
+      const a = findAssessment(item.assessmentId)
       return {
         icon: ClipboardCheck,
         tile: "bg-amber-500/12 text-amber-800 dark:text-amber-300",
-        title: findAssessment(item.assessmentId)?.title ?? "Weekly assessment",
+        title: a?.title ?? "Weekly assessment",
         label: "Assessment",
+        detail: a ? `${a.questions.length} questions · pass mark ${a.passMark}%` : undefined,
         verb: "Go to assessment",
         here: { tab: "assessment" },
       }
+    }
     case "revision":
-      return { icon: Library, tile: SKY, title: "Revision and additional resources", label: "Self-paced", verb: "Open resources", here: { tab: "explore" } }
+      return {
+        icon: Library,
+        tile: SKY,
+        title: "Revision and additional resources",
+        label: "Self-paced",
+        detail: "Revise the week and go deeper",
+        verb: "Open resources",
+        here: { tab: "explore" },
+      }
     case "session":
-      return { icon: Video, tile: "bg-violet-500/10 text-violet-700 dark:text-violet-300", title: item.session.title, label: "Live session", verb: "Join" }
+      return {
+        icon: Video,
+        tile: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
+        title: item.session.title,
+        label: "Live session",
+        detail: item.session.host,
+        verb: "Join",
+      }
   }
 }

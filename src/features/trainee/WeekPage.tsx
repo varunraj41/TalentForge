@@ -134,6 +134,7 @@ export function WeekPage() {
   const { session, sc, now } = useMe()
   const stepsRef = React.useRef<HTMLDivElement>(null)
   const [weekOpen, setWeekOpen] = React.useState(false)
+  const weekDialog = React.useRef<HTMLDivElement>(null)
   // Arriving with a section named (from Home's plan, or back from a lesson or
   // lab): show that section, and the exercise asked for, not the page's top.
   const arrival = React.useRef(params.has("tab") ? (params.get("item") ?? "") : null)
@@ -178,6 +179,7 @@ export function WeekPage() {
   const unfinished = sc ? days.find((d) => dayProgress(d, sc).done < dayProgress(d, sc).total)?.day : undefined
   const focus = days.length ? days[(todayHere ?? unfinished ?? 1) - 1] : undefined
   const focusProgress = focus && sc ? dayProgress(focus, sc) : null
+  const weekTasks = sc ? days.map((d) => dayProgress(d, sc)).reduce((a, p) => ({ done: a.done + p.done, total: a.total + p.total }), { done: 0, total: 0 }) : null
   const dates = days.length ? `${fmtDateShort(days[0].date)} – ${RANGE_END.format(new Date(days[days.length - 1].date))}` : ""
 
   // From the foot of a section: switch, then bring the path back into view so
@@ -238,12 +240,32 @@ export function WeekPage() {
                   <CalendarDays className="size-4" /> Full week schedule
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-6xl">
-                <DialogHeader>
-                  <DialogTitle className="text-lg font-semibold">Week {week.number} schedule</DialogTitle>
-                  <DialogDescription>
-                    {isTrainer && cohort ? `As scheduled for ${cohort.name}` : dates} · each day's lesson, practice, lab and live session, in order
-                  </DialogDescription>
+              <DialogContent
+                ref={weekDialog}
+                // Open on the dialog itself, not its first task, so nothing starts out ringed.
+                onOpenAutoFocus={(e) => {
+                  e.preventDefault()
+                  weekDialog.current?.focus()
+                }}
+                className="max-h-[90dvh] gap-5 overflow-y-auto p-6 sm:max-w-6xl"
+              >
+                <DialogHeader className="flex-row flex-wrap items-end justify-between gap-x-6 gap-y-1 pr-8">
+                  <div className="space-y-1">
+                    <DialogTitle className="text-xl font-semibold tracking-tight">
+                      Week {week.number} · {week.title}
+                    </DialogTitle>
+                    <DialogDescription>{isTrainer && cohort ? `${dates} · as scheduled for ${cohort.name}` : dates}</DialogDescription>
+                  </div>
+                  {weekTasks && weekTasks.total > 0 && (
+                    <div className="flex items-center gap-3 text-sm">
+                      <span className="text-muted-foreground">
+                        <span className="num font-semibold text-foreground">{weekTasks.done}</span> of {weekTasks.total} tasks done
+                      </span>
+                      <span className="h-2 w-32 overflow-hidden rounded-full bg-muted">
+                        <span className="block h-full rounded-full bg-success" style={{ width: `${Math.round((weekTasks.done / weekTasks.total) * 100)}%` }} />
+                      </span>
+                    </div>
+                  )}
                 </DialogHeader>
                 <div className="@container">
                   <WeekBoard

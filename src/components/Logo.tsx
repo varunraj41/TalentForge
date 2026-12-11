@@ -25,6 +25,21 @@ export function Logo({
   )
 }
 
+/**
+ * The Hyreo logo for a `bg-primary` ground, cut from the official Hyreo logo.
+ * In light mode the primary is a mid blue, so the letters are white and the "e"
+ * keeps its brand cyan. In dark mode the primary turns light blue and the cyan
+ * would vanish into it, so the logo is all navy.
+ */
+export function HyreoLogo({ className }: { className?: string }) {
+  return (
+    <span className={cn("inline-block", className)}>
+      <img src="/brand/hyreo-logo-white.png" alt="Hyreo" className="h-full w-auto dark:hidden" />
+      <img src="/brand/hyreo-logo-navy.png" alt="Hyreo" className="hidden h-full w-auto dark:block" />
+    </span>
+  )
+}
+
 /** "TalentForge" set as in the logo (Forge in brand cyan), for dark brand surfaces such as the sidebar. */
 export function Wordmark({ className }: { className?: string }) {
   return (

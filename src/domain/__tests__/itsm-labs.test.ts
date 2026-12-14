@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 import template from "../../../servicenow/TrainingDemoItsmLabs.js?raw"
 import criteria from "@/content/simulated-criteria.json"
 import { BASE_CURRICULUM } from "@/domain/content"
-import { ITSM_ASSIGNMENTS, isItsmAssignment } from "@/domain/validation/mock"
+import { ITSM_ASSIGNMENTS, MockValidationClient, isItsmAssignment } from "@/domain/validation/mock"
+import type { Assignment, RunMode } from "@/domain/types"
 import { applyEdits, buildLabs, candidateWeek, renderScriptInclude, splitPoints } from "../../../servicenow/deploy-itsm-labs.mjs"
 
 /*
@@ -14,7 +15,7 @@ import { applyEdits, buildLabs, candidateWeek, renderScriptInclude, splitPoints 
  */
 
 const sim = criteria as unknown as {
-  assignments: Record<string, { brief: string; criteria: { id: string; dimension: string; points: number; checks: { id: string }[] }[] }>
+  assignments: Record<string, { brief: string; criteria: { id: string; dimension: string; points: number; expected?: string; checks: { id: string }[] }[] }>
 }
 const week1 = BASE_CURRICULUM.weeks[0]
 const checkIds = (a: string) => sim.assignments[a].criteria.flatMap((c) => c.checks.map((k) => k.id))
@@ -143,5 +144,34 @@ describe("the ServiceNow script include", () => {
       .replace(/'(?:[^'\\\n]|\\.)*'/g, "''")
       .replace(/"(?:[^"\\\n]|\\.)*"/g, '""')
     expect(code).not.toMatch(/=>|`|\blet\s|\bconst\s|\bclass\s|\.\.\./)
+  })
+})
+
+describe("success text", () => {
+  const INSTANCE = "https://dev000001.service-now.com"
+  async function simulatedRun(assignment: Assignment, mode: RunMode) {
+    const m = new Map<string, unknown>()
+    let now = 1_000_000
+    const c = new MockValidationClient({ get: <T,>(k: string) => m.get(k) as T | undefined, set: (k, v) => void m.set(k, v) }, { now: () => now, outcome: () => "fail" })
+    const { run_id } = await c.startRun(INSTANCE, "admin", { assignment, mode, request_key: `k-${assignment}` })
+    now += 24 * 60 * 60 * 1000
+    return c.getRun(INSTANCE, run_id)
+  }
+
+  it("gives each laptop criterion the instance's own success text, so a simulated run reads like a live one", async () => {
+    const rep = await simulatedRun("catalog", "full")
+    const cs = rep.assignments[0].criteria
+    expect(cs).toHaveLength(12)
+    for (const c of cs) expect(c.expected, c.id).toBe(sim.assignments.catalog.criteria.find((x) => x.id === c.id)!.expected)
+    // As the instance words it (run f053609f…, rubric 4.0, 14 Dec 2026).
+    expect(cs.find((c) => c.id === "LAP-F6")?.expected).toBe("Rejected requests close as incomplete; fulfilled requests close as complete. Both become inactive.")
+  })
+
+  it("reports, for each ITSM lab, the success text installed on the instance", async () => {
+    const installed = new Map(buildLabs().flatMap((l) => l.criteria.map((t) => [t[0], t[4]] as const)))
+    for (const a of ITSM_ASSIGNMENTS) {
+      const rep = await simulatedRun(a, "scripts")
+      for (const c of rep.assignments[0].criteria) expect(c.expected, c.id).toBe(installed.get(c.id))
+    }
   })
 })

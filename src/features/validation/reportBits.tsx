@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { ToneBadge } from "@/components/wb"
 import { cn } from "@/lib/utils"
+import type { Tone } from "@/domain/validation/outcome"
 import type { Check, Criterion, CriterionStatus, RunReport } from "@/domain/validation/types"
 
 /** A JSON value pretty-printed; any other text as given (whitespace in scenario inputs matters). */
@@ -65,11 +66,82 @@ export function CheckDetail({ k }: { k: Check }) {
   )
 }
 
-const STATUS_ICON: Record<CriterionStatus, { Icon: typeof CheckCircle2; ink: string; word: string }> = {
-  passed: { Icon: CheckCircle2, ink: "text-success", word: "Passed" },
-  failed: { Icon: XCircle, ink: "text-danger", word: "Failed" },
-  unevaluated: { Icon: MinusCircle, ink: "text-warning", word: "Not evaluated" },
-  pending: { Icon: CircleDashed, ink: "text-muted-foreground", word: "Pending" },
+const STATUS_ICON: Record<CriterionStatus, { Icon: typeof CheckCircle2; ink: string; word: string; tone: Tone }> = {
+  passed: { Icon: CheckCircle2, ink: "text-success", word: "Passed", tone: "success" },
+  failed: { Icon: XCircle, ink: "text-danger", word: "Failed", tone: "danger" },
+  unevaluated: { Icon: MinusCircle, ink: "text-warning", word: "Not evaluated", tone: "warning" },
+  pending: { Icon: CircleDashed, ink: "text-muted-foreground", word: "Pending", tone: "info" },
+}
+
+/** A criterion's result as a badge: Passed or Failed, or Not evaluated or Pending while there is no verdict. */
+export function CriterionStatusBadge({ status, className }: { status: CriterionStatus; className?: string }) {
+  const s = STATUS_ICON[status]
+  return (
+    <ToneBadge tone={s.tone} className={cn("shrink-0", className)}>
+      {s.word}
+    </ToneBadge>
+  )
+}
+
+/** What meeting a criterion looks like, in the instance's words. */
+export function SuccessMeans({ text }: { text?: string }) {
+  if (!text) return null
+  return (
+    <span className="mt-0.5 block text-xs text-muted-foreground">
+      <span className="font-medium text-foreground">Success means:</span> {text}
+    </span>
+  )
+}
+
+const DIMENSIONS = [
+  { id: "functional", label: "Functional" },
+  { id: "quality", label: "Quality" },
+] as const
+
+/** The points of the criteria with a verdict (passed or failed), of all their points. */
+function pointsAssessed(criteria: Criterion[]): string {
+  const total = criteria.reduce((s, c) => s + c.points, 0)
+  const assessed = criteria.filter((c) => c.status === "passed" || c.status === "failed").reduce((s, c) => s + c.points, 0)
+  return assessed === total ? `${total} points assessed` : `${assessed} of ${total} points assessed`
+}
+
+/**
+ * One assessment's criteria under two headings, functional then quality, each
+ * with the points it has assessed, as the instance's review page lays them
+ * out. `show` hides rows (a filter) without changing the points, which are
+ * always the whole dimension's.
+ */
+export function CriteriaByDimension({
+  criteria,
+  show = () => true,
+  children,
+}: {
+  criteria: Criterion[]
+  show?: (c: Criterion) => boolean
+  children: (c: Criterion) => React.ReactNode
+}) {
+  const sections = DIMENSIONS.map((d) => {
+    const all = criteria.filter((c) => c.dimension === d.id)
+    return { ...d, all, shown: all.filter(show) }
+  }).filter((s) => s.shown.length > 0)
+  return sections.map((s, i) => (
+    <section key={s.id} aria-label={`${s.label} criteria`}>
+      <h4
+        className={cn(
+          "flex items-baseline justify-between gap-2 border-b bg-muted/20 px-3 py-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+          i > 0 && "border-t",
+        )}
+      >
+        {s.label}
+        <span className="num font-normal tracking-normal normal-case">{pointsAssessed(s.all)}</span>
+      </h4>
+      <ul className="divide-y">
+        {s.shown.map((c) => (
+          <React.Fragment key={c.id}>{children(c)}</React.Fragment>
+        ))}
+      </ul>
+    </section>
+  ))
 }
 
 function CriterionItem({ c, defaultOpen }: { c: Criterion; defaultOpen: boolean }) {
@@ -84,14 +156,12 @@ function CriterionItem({ c, defaultOpen }: { c: Criterion; defaultOpen: boolean 
         aria-expanded={open}
         className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left text-sm hover:bg-muted/60"
       >
-        <s.Icon className={cn("mt-0.5 size-4 shrink-0", s.ink)} aria-label={s.word} />
+        <s.Icon className={cn("mt-0.5 size-4 shrink-0", s.ink)} aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block">{c.requirement}</span>
-          {c.expected && <span className="mt-0.5 block text-xs text-muted-foreground">{c.expected}</span>}
+          <SuccessMeans text={c.expected} />
         </span>
-        <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">
-          {c.dimension}
-        </Badge>
+        <CriterionStatusBadge status={c.status} />
         <span className="num w-20 shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground">
           {c.earned !== undefined && c.earned !== null ? `${c.earned}/${c.points}` : c.points} pts
         </span>
@@ -217,11 +287,9 @@ export function CriteriaExplorer({ report, focus, onFocus }: { report: RunReport
               </span>
             </header>
             {a.brief && <p className="border-b px-3 py-2 text-xs text-muted-foreground">{a.brief}</p>}
-            <ul className="divide-y">
-              {items.map((c) => (
-                <CriterionItem key={`${filter}-${c.id}`} c={c} defaultOpen={c.status === "failed" && filter !== "passed"} />
-              ))}
-            </ul>
+            <CriteriaByDimension criteria={a.criteria} show={(c) => items.includes(c)}>
+              {(c) => <CriterionItem key={`${filter}-${c.id}`} c={c} defaultOpen={c.status === "failed" && filter !== "passed"} />}
+            </CriteriaByDimension>
           </section>
         ))
       )}

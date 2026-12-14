@@ -76,7 +76,7 @@ export interface Criterion {
   status: CriterionStatus
   missing_checks: string[]
   checks: Check[]
-  /** Live only: what meeting the criterion looks like. */
+  /** What meeting the criterion looks like ("Success means"), in the instance's words; simulated runs carry the same text. */
   expected?: string
   /** Live only: points earned of `points`. */
   earned?: number | null

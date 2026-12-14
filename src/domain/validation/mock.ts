@@ -61,9 +61,20 @@ interface SimCheckDef {
 interface SimCriterionDef {
   id: string
   requirement: string
+  /** What meeting it looks like, where the criteria file words it (the laptop lab, as the instance's rubric does). */
+  expected?: string
   dimension: "functional" | "quality"
   points: number
   checks: SimCheckDef[]
+}
+
+/**
+ * A criterion's success text, as a run reports it: its own when the criteria
+ * file has one, otherwise its checks' expectations joined, which is what
+ * servicenow/deploy-itsm-labs.mjs installs on the instance for the ITSM labs.
+ */
+function successText(c: SimCriterionDef): string {
+  return c.expected ?? c.checks.map((k) => k.expected).join("; ")
 }
 interface SimAssignmentDef {
   brief: string
@@ -285,6 +296,7 @@ export function reportAt(run: SimRun, now: number): RunReport {
       status: s,
       missing_checks: missing,
       checks,
+      expected: successText(c),
     }
   }
 

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { fmtDateTime } from "@/lib/format"
 import { STATE_MEANING } from "@/domain/validation/outcome"
 import { isTerminal, type Criterion, type RunReport } from "@/domain/validation/types"
-import { CheckDetail } from "@/features/validation/reportBits"
+import { CheckDetail, CriteriaByDimension, CriterionStatusBadge, SuccessMeans } from "@/features/validation/reportBits"
 
 /**
  * One validation report, read as the guide says a client should read it:
@@ -64,11 +64,7 @@ export function RunReportView({ report, simulated }: { report: RunReport; simula
                 </span>
               )}
             </div>
-            <ul className="divide-y">
-              {a.criteria.map((c) => (
-                <CriterionRow key={c.id} c={c} />
-              ))}
-            </ul>
+            <CriteriaByDimension criteria={a.criteria}>{(c) => <CriterionRow c={c} />}</CriteriaByDimension>
           </div>
         ))}
       </div>
@@ -155,16 +151,17 @@ function CriterionRow({ c }: { c: Criterion }) {
         disabled={!expandable}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={expandable ? open : undefined}
-        className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm enabled:hover:bg-muted/60"
+        className="flex w-full items-start gap-2.5 px-3 py-2 text-left text-sm enabled:hover:bg-muted/60"
       >
-        <Icon className={cn("size-4 shrink-0", color)} />
-        <span className="min-w-0 flex-1">{c.requirement}</span>
-        {c.checks.length > 0 && <span className="num hidden text-xs text-muted-foreground sm:inline">{c.checks.filter((k) => k.status === "passed").length}/{c.checks.length}</span>}
-        <Badge variant="outline" className="hidden sm:inline-flex">
-          {c.dimension}
-        </Badge>
-        <span className="num w-10 text-right text-xs text-muted-foreground">{c.points} pts</span>
-        {expandable && <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />}
+        <Icon className={cn("mt-0.5 size-4 shrink-0", color)} aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block">{c.requirement}</span>
+          <SuccessMeans text={c.expected} />
+        </span>
+        {c.checks.length > 0 && <span className="num mt-0.5 hidden text-xs text-muted-foreground sm:inline">{c.checks.filter((k) => k.status === "passed").length}/{c.checks.length}</span>}
+        <CriterionStatusBadge status={c.status} />
+        <span className="num mt-0.5 w-10 shrink-0 text-right text-xs text-muted-foreground">{c.points} pts</span>
+        {expandable && <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />}
       </button>
       {expandable && open && (
         <div className="space-y-2 bg-muted/40 px-3 py-2.5">

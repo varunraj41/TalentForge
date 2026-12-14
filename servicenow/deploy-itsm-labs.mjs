@@ -114,7 +114,8 @@ export function buildLabs(root = ROOT) {
         c.dimension,
         c.requirement,
         c.points,
-        c.checks.map((k) => k.expected).join("; "),
+        // The criterion's success text: its own when the criteria file words it, else its checks' (as the simulator reports it).
+        c.expected ?? c.checks.map((k) => k.expected).join("; "),
         c.checks.map((k) => k.id),
       ]),
       checks: Object.fromEntries(def.criteria.flatMap((c) => c.checks.map((k) => [k.id, { scenario: k.scenario }]))),

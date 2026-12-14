@@ -206,7 +206,7 @@ describe("run digest", () => {
     expect(thin.checks).toEqual([])
     expect(digest(thin).failing).toEqual(d.failing)
 
-    const lab = findLab(BASE_CURRICULUM, "lab-w03-catalog")!.lab
+    const lab = findLab(BASE_CURRICULUM, "lab-w01-catalog")!.lab
     const rec: LabRunRecord = {
       traineeId: "t",
       labId: lab.id,

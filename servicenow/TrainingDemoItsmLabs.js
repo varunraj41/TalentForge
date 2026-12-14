@@ -1,4 +1,4 @@
-/* global Class, gs, GlideRecord, GlideAggregate, GlideDateTime */
+/* global Class, gs, GlideRecord, GlideAggregate, GlideDateTime, TrainingDemoLabRegistry */
 /* exported TrainingDemoItsmLabs */
 /*
  * TalentForge week 1 ITSM labs, and the daily practice exercises the instance
@@ -19,6 +19,14 @@
 var TrainingDemoItsmLabs = Class.create();
 
 TrainingDemoItsmLabs.LABS = __LABS__;
+
+/**
+ * The labs a candidate sees on the console, in the order TalentForge
+ * schedules them in week 1, ITSM labs and the instance's own labs (such as
+ * catalog) alike. Entries for the instance's own labs carry TalentForge's
+ * brief and tasks, so both places describe the lab the same way.
+ */
+TrainingDemoItsmLabs.WEEK = __WEEK__;
 
 /** Where a candidate finds their own records for each lab. */
 TrainingDemoItsmLabs.ARTIFACTS = {
@@ -89,6 +97,41 @@ TrainingDemoItsmLabs.prototype = {
         criteria: lab.criteria.map(function (c) { return c.slice(); })
       });
     }
+    return out;
+  },
+
+  /**
+   * Whether the signed-in user holds the candidate role in their own right.
+   * gs.hasRole is true for an administrator whatever the role, so this reads
+   * the role grants instead: a candidate given admin to build a lab is still a
+   * candidate, sees the candidate console, and never starts a validation run.
+   */
+  isCandidateUser: function () {
+    var r = new GlideRecord('sys_user_has_role');
+    r.addQuery('user', gs.getUserID());
+    r.addQuery('role.name', 'training_demo.candidate');
+    r.setLimit(1);
+    r.query();
+    return r.hasNext();
+  },
+
+  /** The console's labs for a candidate: WEEK, in order, each in the registry's shape. */
+  candidateDefinitions: function () {
+    var self = this, registry = null, out = [];
+    TrainingDemoItsmLabs.WEEK.forEach(function (w) {
+      var defs;
+      if (self.has(w.id)) {
+        defs = self.definitions(w.id);
+      } else {
+        registry = registry || new TrainingDemoLabRegistry();
+        defs = registry.definitions(w.id).filter(function (d) { return d.id === w.id; });
+      }
+      defs.forEach(function (d) {
+        if (w.brief) d.brief = w.brief;
+        if (w.tasks) d.tasks = w.tasks.slice();
+        out.push(d);
+      });
+    });
     return out;
   },
 

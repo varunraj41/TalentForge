@@ -143,6 +143,8 @@ export interface Lab {
   tasks: string[]
   validation: LabValidation
   estimatedHours?: number
+  /** 1–5: the working day it is scheduled on. Without it, a week's labs are spread across its days (`labDays`). */
+  day?: number
 }
 
 /**

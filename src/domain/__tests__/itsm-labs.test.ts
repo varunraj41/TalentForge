@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest"
 import template from "../../../servicenow/TrainingDemoItsmLabs.js?raw"
 import criteria from "@/content/simulated-criteria.json"
 import { BASE_CURRICULUM } from "@/domain/content"
-import { ITSM_ASSIGNMENTS } from "@/domain/validation/mock"
-import { buildLabs, splitPoints } from "../../../servicenow/deploy-itsm-labs.mjs"
+import { ITSM_ASSIGNMENTS, isItsmAssignment } from "@/domain/validation/mock"
+import { applyEdits, buildLabs, candidateWeek, renderScriptInclude, splitPoints } from "../../../servicenow/deploy-itsm-labs.mjs"
 
 /*
  * The five week 1 ITSM labs exist twice: in TalentForge's content, and on the
@@ -23,9 +23,32 @@ const gradedPractice = BASE_CURRICULUM.weeks.flatMap((w) => w.practicals).filter
 const practiceCheckIds = gradedPractice.flatMap((p) => p.checks.map((_, i) => `${p.validation!.assignment}-${i + 1}`))
 
 describe("week 1 ITSM labs", () => {
+  const itsm = () => week1.labs.filter((l) => l.validation.type === "api" && isItsmAssignment(l.validation.assignment))
+
   it("are week 1's labs, in story order, validated by script checks", () => {
-    expect(week1.labs.map((l) => (l.validation.type === "api" ? l.validation.assignment : l.id))).toEqual([...ITSM_ASSIGNMENTS])
-    for (const l of week1.labs) expect(l.validation).toEqual({ type: "api", assignment: expect.any(String), mode: "scripts" })
+    expect(itsm().map((l) => (l.validation.type === "api" ? l.validation.assignment : l.id))).toEqual([...ITSM_ASSIGNMENTS])
+    for (const l of itsm()) expect(l.validation).toEqual({ type: "api", assignment: expect.any(String), mode: "scripts" })
+  })
+
+  it("share week 1 with the laptop catalog lab, today's lab on day 3, graded by the instance's own catalog assessment", () => {
+    const days = week1.labs.map((l) => [l.id, l.day])
+    expect(days).toEqual([
+      ["lab-w01-log", 1],
+      ["lab-w01-resolve", 2],
+      ["lab-w01-catalog", 3],
+      ["lab-w01-problem", 4],
+      ["lab-w01-change", 5],
+      ["lab-w01-knowledge", 5],
+    ])
+    expect(week1.labs[2].validation).toEqual({ type: "api", assignment: "catalog", mode: "full" })
+    // The simulated assessment mirrors the instance's laptop assessment v4 (run 9751481b… on 14 Dec 2026):
+    // its twelve criteria, ids, order and points.
+    const cs = sim.assignments.catalog.criteria
+    expect(cs.map((c) => [c.id, c.points])).toEqual([
+      ["LAP-F1", 10], ["LAP-F2", 15], ["LAP-F4", 20], ["LAP-F5", 20], ["LAP-F6", 15], ["LAP-F7", 10], ["LAP-F8", 10],
+      ["LAP-Q3", 20], ["LAP-Q1", 20], ["LAP-Q2", 20], ["LAP-Q4", 20], ["LAP-Q5", 20],
+    ])
+    for (const dim of ["functional", "quality"]) expect(cs.filter((c) => c.dimension === dim).reduce((n, c) => n + c.points, 0)).toBe(100)
   })
 
   it("give each lab 100 functional and 100 quality points, one check per criterion", () => {
@@ -39,7 +62,7 @@ describe("week 1 ITSM labs", () => {
   })
 
   it("show the same brief in a simulated report as on the lab page", () => {
-    for (const lab of week1.labs) {
+    for (const lab of itsm()) {
       if (lab.validation.type !== "api") continue
       expect(sim.assignments[lab.validation.assignment].brief).toBe(lab.brief)
     }
@@ -87,8 +110,31 @@ describe("the ServiceNow script include", () => {
     expect(template).toMatch(/one \? lab\.id !== String\(selection\) : lab\.kind === 'practice'/)
   })
 
-  it("holds the definitions placeholder exactly once", () => {
+  it("edits the validation app once, recognising its owners' later rework of an edit, and skips optional edits elsewhere", () => {
+    const edits: Parameters<typeof applyEdits>[1] = [
+      ["f(a){", "f(a,b){/*tf*/", { already: ["/*tf*/"] }],
+      ["<ol x>", "<ol y>", { optional: true }],
+    ]
+    expect(applyEdits("f(a){return 1}", edits)).toEqual({ text: "f(a,b){/*tf*/return 1}", done: ["applied", "skipped"] })
+    // v4 rewrote f with another parameter but kept the marker: in place, not an error.
+    expect(applyEdits("f(a,b,c){/*tf*/return 1}<ol x>", edits)).toEqual({ text: "f(a,b,c){/*tf*/return 1}<ol y>", done: ["already", "applied"] })
+    expect(() => applyEdits("g(){}", edits)).toThrow(/anchor found 0 times/)
+  })
+
+  it("holds the definitions and week placeholders exactly once", () => {
     expect(template.split("__LABS__")).toHaveLength(2)
+    expect(template.split("__WEEK__")).toHaveLength(2)
+    const rendered = renderScriptInclude()
+    expect(rendered).not.toMatch(/__LABS__|__WEEK__/)
+  })
+
+  it("shows a candidate week 1 on the console in TalentForge's order, the laptop lab with TalentForge's brief and tasks", () => {
+    const week = candidateWeek()
+    expect(week.map((w) => w.id)).toEqual(["itsm-log", "itsm-resolve", "catalog", "itsm-problem", "itsm-change", "itsm-knowledge"])
+    const laptop = week1.labs.find((l) => l.id === "lab-w01-catalog")!
+    expect(week[2]).toEqual({ id: "catalog", brief: laptop.brief, tasks: laptop.tasks })
+    for (const w of week.filter((x) => x.id.startsWith("itsm-"))) expect(w).toEqual({ id: w.id })
+    expect(template).toContain("candidateDefinitions: function ()")
   })
 
   it("stays ES5, as Global script includes run in compatibility mode", () => {

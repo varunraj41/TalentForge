@@ -62,13 +62,19 @@ describe("laying a week onto its days", () => {
     expect([0, 1, 2, 3, 4].map((i) => labDays(i, 5, 5))).toEqual([1, 2, 3, 4, 5].map((d) => ({ from: d, to: d })))
   })
 
-  it("plans week 1 with its ITSM labs in story order, one each day", () => {
+  it("plans week 1 on each lab's own day: the laptop catalog lab on day 3, the ITSM story around it", () => {
     const w1 = BASE_CURRICULUM.weeks[0]
     const labsOn = (day: number) =>
       planDay(w1, day, cohort, T, [])
         .blocks.flatMap((b) => b.items)
         .flatMap((i) => (i.type === "lab" ? [i.lab.id] : []))
-    expect([1, 2, 3, 4, 5].map(labsOn)).toEqual([["lab-w01-log"], ["lab-w01-resolve"], ["lab-w01-problem"], ["lab-w01-change"], ["lab-w01-knowledge"]])
+    expect([1, 2, 3, 4, 5].map(labsOn)).toEqual([
+      ["lab-w01-log"],
+      ["lab-w01-resolve"],
+      ["lab-w01-catalog"],
+      ["lab-w01-problem"],
+      ["lab-w01-change", "lab-w01-knowledge"],
+    ])
   })
 
   it("orders a day by the clock: learning 09:00, lab 11:00, lunch 13:00, live 14:00", () => {

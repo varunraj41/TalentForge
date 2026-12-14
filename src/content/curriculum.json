@@ -185,6 +185,7 @@
       "labs": [
         {
           "id": "lab-w01-log",
+          "day": 1,
           "title": "Log and triage an incident",
           "area": "admin",
           "brief": "Abel Tuter calls the service desk: since this morning he cannot connect to the VPN from home, and two colleagues have the same problem. Log the incident on his behalf, triage it and pass it to the team that can fix it.",
@@ -204,6 +205,7 @@
         },
         {
           "id": "lab-w01-resolve",
+          "day": 2,
           "title": "Work an incident to resolution",
           "area": "admin",
           "brief": "The Network team asks you to own Abel's VPN incident until it is fixed. Take it into progress, keep the caller informed while you wait for his reply, and resolve it with notes the next engineer could follow.",
@@ -221,7 +223,31 @@
           "estimatedHours": 1.5
         },
         {
+          "id": "lab-w01-catalog",
+          "day": 3,
+          "title": "Laptop catalog request",
+          "area": "scripting",
+          "brief": "Employees need to order a Standard or Premium laptop for themselves or for another active employee. Build a catalog item that captures who the laptop is for, the laptop type, optional accessories and a business justification. A Premium laptop needs a real justification, enforced on the form and on the server. The recipient's manager approves, the Hardware Support group fulfils the request with everything it needs, and every request closes correctly.",
+          "tasks": [
+            "Create an active catalog item employees can open (any name), with a mandatory Requested for that offers only active users, a mandatory Standard/Premium laptop type, optional accessories and a multi-line business justification",
+            "Make the justification mandatory for Premium and optional again for Standard; block a blank or whitespace-only Premium justification on the form with a message that names the field",
+            "Reject the same invalid Premium request on the server too: close it incomplete with a diagnostic reason, with no approval or task",
+            "Send the approval to the recipient's manager, also when ordering for someone else; when that manager is missing or inactive, send it to the fallback approver in the training.demo.fallback_approver property",
+            "After approval, create one catalog task for the group in the training.demo.hardware_group property, showing the recipient, laptop type, accessories and justification to a non-admin member of that group",
+            "Close a rejected request as incomplete and a fulfilled one as complete, both inactive; reject an unavailable recipient or unknown laptop type with a diagnostic reason, leaving no orphan approvals or tasks",
+            "No duplicate approvals or tasks on repeat updates and no hard-coded user or group sys_ids; capture the item, its variables and logic in one update set",
+            "When you finish, give your trainer the item and update set to grade: the catalog validation checks the submission the trainer configures"
+          ],
+          "validation": {
+            "type": "api",
+            "assignment": "catalog",
+            "mode": "full"
+          },
+          "estimatedHours": 5
+        },
+        {
           "id": "lab-w01-problem",
+          "day": 4,
           "title": "Open a problem for repeat incidents",
           "area": "admin",
           "brief": "More VPN incidents arrive with the same symptom. Open a problem to find the underlying cause, link the incidents to it, and give the service desk a workaround while the fix is planned.",
@@ -240,6 +266,7 @@
         },
         {
           "id": "lab-w01-change",
+          "day": 5,
           "title": "Raise a normal change for the fix",
           "area": "admin",
           "brief": "The fix is to renew the VPN gateway's certificate. Raise a normal change so the work is planned, assessed and approved before anyone touches the gateway.",
@@ -259,6 +286,7 @@
         },
         {
           "id": "lab-w01-knowledge",
+          "day": 5,
           "title": "Publish a knowledge article",
           "area": "admin",
           "brief": "Until the change is complete, the service desk needs to fix VPN calls on first contact. Turn your problem's workaround into a knowledge article and publish it.",
@@ -638,24 +666,6 @@
         }
       ],
       "labs": [
-        {
-          "id": "lab-w03-catalog",
-          "title": "Laptop request catalog item",
-          "area": "scripting",
-          "brief": "Employees need to request a laptop through the catalog. Build the item, its variables and UI behaviour, a manager approval above a price threshold, and the fulfilment lifecycle through to closure.",
-          "tasks": [
-            "Create an active 'Laptop request' catalog item with model, RAM and business justification variables",
-            "Show an 'Other model' text field only when the model is Other",
-            "Require manager approval when the estimated price is above 1500",
-            "On approval, create a catalog task for the Hardware group; close the requested item when the task closes"
-          ],
-          "validation": {
-            "type": "api",
-            "assignment": "catalog",
-            "mode": "full"
-          },
-          "estimatedHours": 5
-        },
         {
           "id": "lab-w03-scripting",
           "title": "A reusable Script Include",

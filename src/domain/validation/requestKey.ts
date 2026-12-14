@@ -2,7 +2,7 @@
  * Request keys (guide: "Use a unique key per intended run. 1–100 letters,
  * digits, underscores, periods, colons or hyphens").
  *
- *   <traineeId>:<labId>:<mode>:<attempt>      e.g.  t-4f2a:lab-w03-catalog:full:3
+ *   <traineeId>:<labId>:<mode>:<attempt>      e.g.  t-4f2a:lab-w01-catalog:full:3
  *
  * A retry after a timeout reuses the key and recovers the same run; a new
  * attempt increments the number, so a key is never reused with another scope.

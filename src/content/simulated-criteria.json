@@ -3,72 +3,131 @@
   "rubric_version": "sim-2026.12",
   "assignments": {
     "catalog": {
-      "brief": "Laptop catalog item: variables, UI behaviour, approval and the fulfilment lifecycle.",
+      "brief": "Create a ServiceNow catalog item that allows employees to request a Standard or Premium laptop for themselves or another active employee. Capture the recipient, laptop type, optional accessories and business justification. Premium requests require meaningful justification, enforced in both the employee portal and server-side submission.",
       "criteria": [
         {
-          "id": "cat-item",
-          "requirement": "An active 'Laptop request' catalog item is available in the Service Catalog",
+          "id": "LAP-F1",
+          "requirement": "Catalog availability",
           "dimension": "functional",
           "points": 10,
           "checks": [
-            { "id": "cat-item-1", "scenario": "Item lookup", "inputs": "name = Laptop request", "expected": "1 active item, visible in a catalog", "actualFail": "0 active items found", "method": "script" }
+            { "id": "LAP-ITEM", "scenario": "Catalog item is active", "inputs": "item = the submitted catalog item", "expected": "An active submitted catalog item; any name is accepted", "actualFail": "The submitted catalog item is inactive", "method": "script" },
+            { "id": "LAP-UI-OPEN", "scenario": "Employee opens the submitted catalog item", "inputs": "user = an employee", "expected": "The catalog item page opens", "actualFail": "The catalog item page did not open", "method": "atf" }
           ]
         },
         {
-          "id": "cat-vars",
-          "requirement": "Model, RAM and business justification variables, with justification mandatory",
+          "id": "LAP-F2",
+          "requirement": "Request details",
+          "dimension": "functional",
+          "points": 15,
+          "checks": [
+            { "id": "LAP-FIELDS", "scenario": "Employee and request fields are configured", "inputs": "variables = requested_for, laptop_type, accessories, justification", "expected": "Mandatory active-user reference; mandatory laptop selection; optional accessories; multiline justification", "actualFail": "Requested for also offers inactive users", "method": "script" },
+            { "id": "LAP-CHOICES", "scenario": "Both laptop options are selectable", "inputs": "variable = laptop_type", "expected": "Standard and Premium", "actualFail": "Only Standard can be selected", "method": "script" }
+          ]
+        },
+        {
+          "id": "LAP-F4",
+          "requirement": "Submission validation",
           "dimension": "functional",
           "points": 20,
           "checks": [
-            { "id": "cat-vars-1", "scenario": "Variable set", "inputs": "item = Laptop request", "expected": "model (select), ram (select), justification (multi-line, mandatory)", "actualFail": "justification is not mandatory", "method": "script" }
+            { "id": "LAP-SERVER-BLANK", "scenario": "Invalid Premium blank justification", "inputs": "laptop_type = premium\njustification = ''", "expected": "Controlled rejection or closed incomplete and inactive; no fulfillment tasks or approvals; diagnostic reason for invalid data", "actualFail": "Request accepted and sent for approval", "method": "script" },
+            { "id": "LAP-SERVER-WHITESPACE", "scenario": "Invalid Premium whitespace justification", "inputs": "laptop_type = premium\njustification = '   '", "expected": "Controlled rejection or closed incomplete and inactive; no fulfillment tasks or approvals; diagnostic reason for invalid data", "actualFail": "Request accepted and sent for approval", "method": "script" },
+            { "id": "LAP-UI-STD", "scenario": "Standard justification is optional", "inputs": "laptop_type = standard", "expected": "Justification optional", "actualFail": "Justification mandatory", "method": "atf" },
+            { "id": "LAP-UI-PREM", "scenario": "Premium justification is mandatory", "inputs": "laptop_type = premium", "expected": "Justification mandatory", "actualFail": "Justification optional", "method": "atf" },
+            { "id": "LAP-UI-RESET", "scenario": "Switching back removes mandatory", "inputs": "laptop_type = premium, then standard", "expected": "Justification optional again", "actualFail": "Justification still mandatory", "method": "atf" },
+            { "id": "LAP-UI-BLANK", "scenario": "Blank Premium submission is blocked", "inputs": "laptop_type = premium\njustification = ''", "expected": "The browser blocks the submission", "actualFail": "The submission reached the server", "method": "atf" },
+            { "id": "LAP-UI-WHITESPACE", "scenario": "Whitespace Premium submission is blocked", "inputs": "laptop_type = premium\njustification = '   '", "expected": "The browser blocks the submission", "actualFail": "The submission reached the server", "method": "atf" }
           ]
         },
         {
-          "id": "cat-ui",
-          "requirement": "'Other model' appears only when the model is Other",
+          "id": "LAP-F5",
+          "requirement": "Manager approval",
           "dimension": "functional",
           "points": 20,
           "checks": [
-            { "id": "cat-ui-1", "scenario": "Model = Standard", "inputs": "model = Standard", "expected": "other_model hidden", "actualFail": "other_model visible", "method": "atf" },
-            { "id": "cat-ui-2", "scenario": "Model = Other", "inputs": "model = Other", "expected": "other_model visible and mandatory", "actualFail": "other_model visible but optional", "method": "atf" }
+            { "id": "LAP-MANAGER-APPROVE", "scenario": "Manager approval on behalf of another employee", "inputs": "requested for = another employee with an active manager", "expected": "One approval requested from the recipient's manager", "actualFail": "Approval requested from the submitter's manager", "method": "script" },
+            { "id": "LAP-MANAGER-REJECT", "scenario": "Manager rejects a Standard request", "inputs": "laptop_type = standard; the manager rejects", "expected": "One approval requested from the recipient's manager", "actualFail": "No approval record created", "method": "script" }
           ]
         },
         {
-          "id": "cat-approval",
-          "requirement": "Manager approval is requested when the estimated price is above 1500",
+          "id": "LAP-F6",
+          "requirement": "Request closure",
           "dimension": "functional",
-          "points": 25,
+          "points": 15,
           "checks": [
-            { "id": "cat-appr-1", "scenario": "Below threshold", "inputs": "price = 1200", "expected": "no approval; request approved automatically", "actualFail": "approval requested from manager", "method": "script" },
-            { "id": "cat-appr-2", "scenario": "Above threshold", "inputs": "price = 1800", "expected": "approval requested from the requester's manager", "actualFail": "no approval record created", "method": "script" }
+            { "id": "LAP-CLOSE-REJECT", "scenario": "Rejected request closes incomplete", "inputs": "approval = rejected", "expected": "Closed Incomplete, inactive, no catalog tasks", "actualFail": "The request stays open after rejection", "method": "script" },
+            { "id": "LAP-CLOSE-APPROVE", "scenario": "Fulfilled manager-approved request closes complete", "inputs": "catalog task = closed complete", "expected": "Closed Complete and inactive", "actualFail": "The request stays active after its task closes", "method": "script" },
+            { "id": "LAP-CLOSE-MISSING", "scenario": "Fulfilled missing-manager request closes complete", "inputs": "catalog task = closed complete", "expected": "Closed Complete and inactive", "actualFail": "The request stays active after its task closes", "method": "script" },
+            { "id": "LAP-CLOSE-INACTIVE", "scenario": "Fulfilled inactive-manager request closes complete", "inputs": "catalog task = closed complete", "expected": "Closed Complete and inactive", "actualFail": "The request stays active after its task closes", "method": "script" }
           ]
         },
         {
-          "id": "cat-fulfil",
-          "requirement": "Approval creates a Hardware catalog task; closing the task closes the requested item",
+          "id": "LAP-F7",
+          "requirement": "Approval continuity",
           "dimension": "functional",
-          "points": 25,
+          "points": 10,
           "checks": [
-            { "id": "cat-ful-1", "scenario": "Task created", "inputs": "approval = approved", "expected": "1 sc_task assigned to Hardware", "actualFail": "sc_task assigned to Service Desk", "method": "script" },
-            { "id": "cat-ful-2", "scenario": "Lifecycle closure", "inputs": "sc_task.state = Closed Complete", "expected": "RITM state = Closed Complete", "actualFail": "RITM state = Work in Progress", "method": "script" }
+            { "id": "LAP-FALLBACK-MISSING", "scenario": "Missing manager fallback", "inputs": "requested for = an employee without a manager", "expected": "One approval for the configured fallback approver", "actualFail": "No approval record created", "method": "script" },
+            { "id": "LAP-FALLBACK-INACTIVE", "scenario": "Inactive manager fallback", "inputs": "requested for = an employee whose manager is inactive", "expected": "One approval for the configured fallback approver", "actualFail": "Approval requested from the inactive manager", "method": "script" }
           ]
         },
         {
-          "id": "cat-q-policy",
-          "requirement": "UI behaviour uses catalog UI policies where no script is needed",
-          "dimension": "quality",
-          "points": 50,
+          "id": "LAP-F8",
+          "requirement": "Fulfillment handoff",
+          "dimension": "functional",
+          "points": 10,
           "checks": [
-            { "id": "cat-q-1", "scenario": "Client-side implementation", "inputs": "item = Laptop request", "expected": "visibility handled by a catalog UI policy", "actualFail": "visibility handled by an onChange catalog client script", "method": "script" }
+            { "id": "LAP-HANDOFF-APPROVE", "scenario": "Support team receives the manager-approved request", "inputs": "user = a non-admin member of the support group", "expected": "A task for the configured support group that shows recipient, laptop type, accessories and justification", "actualFail": "The task does not show the justification", "method": "script" },
+            { "id": "LAP-HANDOFF-MISSING", "scenario": "Support team receives the missing-manager request", "inputs": "user = a non-admin member of the support group", "expected": "A task for the configured support group that shows recipient, laptop type, accessories and justification", "actualFail": "The task is assigned to another group", "method": "script" },
+            { "id": "LAP-HANDOFF-INACTIVE", "scenario": "Support team receives the inactive-manager request", "inputs": "user = a non-admin member of the support group", "expected": "A task for the configured support group that shows recipient, laptop type, accessories and justification", "actualFail": "The support group member cannot read the request", "method": "script" }
           ]
         },
         {
-          "id": "cat-q-sysid",
-          "requirement": "No hard-coded sys_ids in item scripts",
+          "id": "LAP-Q3",
+          "requirement": "Portability",
           "dimension": "quality",
-          "points": 50,
+          "points": 20,
           "checks": [
-            { "id": "cat-q-2", "scenario": "Script scan", "inputs": "scripts on item and flow", "expected": "0 literal sys_ids", "actualFail": "2 literal sys_ids (assignment group, approver)", "method": "script" }
+            { "id": "LAP-CONFIG", "scenario": "Support group and fallback resolve locally", "inputs": "properties = training.demo.hardware_group, training.demo.fallback_approver", "expected": "Both configured references exist and are active", "actualFail": "The fallback approver is inactive", "method": "script" },
+            { "id": "LAP-PACKAGING", "scenario": "Implementation is packaged for another instance", "inputs": "the submitted update set", "expected": "Item, variables and logic are captured in the submitted update set", "actualFail": "2 records are missing from the update set", "method": "script" }
+          ]
+        },
+        {
+          "id": "LAP-Q1",
+          "requirement": "Duplicate prevention",
+          "dimension": "quality",
+          "points": 20,
+          "checks": [
+            { "id": "LAP-DUPLICATES", "scenario": "Repeated processing preserves one approval and task", "inputs": "the same request updated again", "expected": "No additional approvals or catalog tasks", "actualFail": "A second catalog task was created", "method": "script" }
+          ]
+        },
+        {
+          "id": "LAP-Q2",
+          "requirement": "No hardcoding",
+          "dimension": "quality",
+          "points": 20,
+          "checks": [
+            { "id": "LAP-SOURCE", "scenario": "Implementation uses configurable user/group references", "inputs": "scripts and flows of the submission", "expected": "No embedded user or group sys_ids or fixed identity lookups", "actualFail": "A group sys_id is hard-coded in a business rule", "method": "script" }
+          ]
+        },
+        {
+          "id": "LAP-Q4",
+          "requirement": "Validation Messages",
+          "dimension": "quality",
+          "points": 20,
+          "checks": [
+            { "id": "LAP-MESSAGES", "scenario": "Employees receive a useful validation message", "inputs": "laptop_type = premium\njustification = ''", "expected": "The message names the missing business justification and how to correct it", "actualFail": "A generic 'Invalid input' message", "method": "script" }
+          ]
+        },
+        {
+          "id": "LAP-Q5",
+          "requirement": "Failure Handling",
+          "dimension": "quality",
+          "points": 20,
+          "checks": [
+            { "id": "LAP-FAIL-RECIPIENT", "scenario": "Unavailable recipient is handled safely", "inputs": "requested for = an inactive user", "expected": "Controlled rejection or closed incomplete and inactive; no fulfillment tasks or approvals; diagnostic reason for invalid data", "actualFail": "An approval was left without a request", "method": "script" },
+            { "id": "LAP-FAIL-TYPE", "scenario": "Unknown laptop option is handled safely", "inputs": "laptop_type = an unknown value", "expected": "Controlled rejection or closed incomplete and inactive; no fulfillment tasks or approvals; diagnostic reason for invalid data", "actualFail": "The request was fulfilled", "method": "script" }
           ]
         }
       ]

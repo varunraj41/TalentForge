@@ -110,6 +110,16 @@ export function labDays(index: number, count: number, workingDays: number): { fr
   }
 }
 
+/** The days a week's lab at `index` is worked on: its own `day` when it has one, otherwise spread with `labDays`. */
+export function labSpan(week: Pick<Week, "labs">, index: number, workingDays: number): { from: number; to: number } {
+  const day = week.labs[index]?.day
+  if (day) {
+    const d = Math.min(Math.max(1, Math.round(day)), workingDays)
+    return { from: d, to: d }
+  }
+  return labDays(index, week.labs.length, workingDays)
+}
+
 const runsOn = (b: TimetableBlock, day: number) => !b.days || b.days.includes(day)
 
 /** One working day of a week. `sessions` may hold any sessions; only those on this date are used. */
@@ -119,7 +129,7 @@ export function planDay(week: Week, day: number, cohort: Cohort, timetable: Time
   const lessons = week.lessons.filter((_, i) => lessonDay(i, week.lessons.length, days) === day)
   const practicals = week.practicals.filter((p) => p.day === day)
   const labs = week.labs.filter((_, i) => {
-    const span = labDays(i, week.labs.length, days)
+    const span = labSpan(week, i, days)
     return day >= span.from && day <= span.to
   })
   const today = sessions

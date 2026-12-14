@@ -10,6 +10,12 @@ import {
 import { ValidationApiError, isTerminal } from "@/domain/validation/types"
 import { STATE_MEANING, describeError } from "@/domain/validation/outcome"
 import { REQUEST_KEY_PATTERN, buildRequestKey } from "@/domain/validation/requestKey"
+import simulated from "@/content/simulated-criteria.json"
+
+/** Each simulated criterion's dimension, by id. */
+const DIMENSION = new Map(
+  Object.values(simulated.assignments as Record<string, { criteria: { id: string; dimension: string }[] }>).flatMap((a) => a.criteria.map((c) => [c.id, c.dimension] as const)),
+)
 
 const INSTANCE = "https://dev000001.service-now.com"
 const USER = "admin"
@@ -39,8 +45,8 @@ async function expectApiError(p: Promise<unknown>, status: number, code?: string
 
 describe("request keys", () => {
   it("are built per trainee, lab, mode and attempt within the guide's alphabet", () => {
-    const k = buildRequestKey("t-u-riya-sen", "lab-w03-catalog", "full", 3)
-    expect(k).toBe("t-u-riya-sen:lab-w03-catalog:full:3")
+    const k = buildRequestKey("t-u-riya-sen", "lab-w01-catalog", "full", 3)
+    expect(k).toBe("t-u-riya-sen:lab-w01-catalog:full:3")
     expect(REQUEST_KEY_PATTERN.test(k)).toBe(true)
   })
   it("refuse a key the API would reject", () => {
@@ -228,8 +234,8 @@ describe("outcomes", () => {
         const plan = planRun("all", "full", `seed-${i}`, attempt, "realistic")
         if (plan.terminal === "passed") {
           const statuses = Object.entries(plan.verdicts)
-          // functional ids are those not prefixed by a quality marker in the sim file ("-q-")
-          expect(statuses.filter(([id]) => !id.includes("-q-")).every(([, v]) => v === "passed")).toBe(true)
+          expect(statuses.every(([id]) => DIMENSION.has(id))).toBe(true)
+          expect(statuses.filter(([id]) => DIMENSION.get(id) === "functional").every(([, v]) => v === "passed")).toBe(true)
         }
       }
     }

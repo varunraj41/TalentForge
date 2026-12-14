@@ -38,14 +38,14 @@ import type {
 import { isCodeQuestion, type Assessment, type Lab, type Question, type ScreeningId } from "@/domain/types"
 import { buildRequestKey } from "@/domain/validation/requestKey"
 import { weekOpensAt } from "@/domain/scoring"
-import { atTime, isWorkingDate, labDays, lessonDay, trainingDayAt, weekDates } from "@/domain/schedule"
+import { atTime, isWorkingDate, labSpan, lessonDay, trainingDayAt, weekDates } from "@/domain/schedule"
 import { checkPractical, type PracticeCheck } from "@/domain/practice"
 import { createSeededRng, shuffleSeeded, type SeededRng } from "@/lib/seededRng"
 import { KEYS, read, remove, write } from "@/lib/storage"
 import { SIM_KEYS_KEY } from "@/domain/validation/mock"
 import { mockValidation } from "@/lib/workbench"
 
-export const SEED_VERSION = 10
+export const SEED_VERSION = 11
 const DAY = 24 * 60 * 60 * 1000
 const HOUR = 60 * 60 * 1000
 /** Sample sittings answer one question every 40 seconds. */
@@ -268,27 +268,29 @@ function generateHistory(b: Batch, t: TraineeProfile, cohort: Cohort, p: Persona
     donePracticals.push(...week.practicals.slice(0, practicalCount).map((p) => p.id))
 
     week.labs.forEach((lab, li) => {
-      const at = before(base + (2 + li) * DAY + (9 + rng.int(9)) * HOUR + rng.int(60) * 60_000)
+      // Each lab draws from its own stream, so adding or moving a lab leaves the rest of the history unchanged.
+      const lr = createSeededRng(`history:${t.id}:${lab.id}`)
+      const at = before(base + (2 + li) * DAY + (9 + lr.int(9)) * HOUR + lr.int(60) * 60_000)
       if (lab.validation.type === "api") {
         if (past) {
-          if (rng.next() < p.ability - 0.05) run(b, t, lab, 1, at, "pass")
+          if (lr.next() < p.ability - 0.05) run(b, t, lab, 1, at, "pass")
           else {
             run(b, t, lab, 1, at, "fail")
-            run(b, t, lab, 2, before(at + DAY), rng.next() < 0.6 + p.ability * 0.35 ? "pass" : "fail")
+            run(b, t, lab, 2, before(at + DAY), lr.next() < 0.6 + p.ability * 0.35 ? "pass" : "fail")
           }
-        } else if (rng.next() < 0.5) {
-          run(b, t, lab, 1, at, rng.next() < p.ability - 0.35 ? "pass" : "fail")
+        } else if (lr.next() < 0.5) {
+          run(b, t, lab, 1, at, lr.next() < p.ability - 0.35 ? "pass" : "fail")
         }
       } else {
-        const score = clamp(Math.round(48 + 48 * p.ability + (rng.next() - 0.5) * 14), 40, 99)
+        const score = clamp(Math.round(48 + 48 * p.ability + (lr.next() - 0.5) * 14), 40, 99)
         if (past) {
           const lastPast = week.number === reached - 1
-          if (lastPast && rng.next() < 0.35) review(b, t, lab, at, "pending", null)
+          if (lastPast && lr.next() < 0.35) review(b, t, lab, at, "pending", null)
           else if (score < 60) {
             review(b, t, lab, at, "rework", score)
             review(b, t, lab, before(at + 2 * DAY), "verified", Math.min(99, score + 15))
           } else review(b, t, lab, at, "verified", score)
-        } else if (rng.next() < 0.3) review(b, t, lab, at, "pending", null)
+        } else if (lr.next() < 0.3) review(b, t, lab, at, "pending", null)
       }
     })
 
@@ -852,10 +854,10 @@ export function seedSampleHistory(t: TraineeProfile, now: number): void {
     lessons.push(...week.lessons.map((l) => l.id))
     for (const p of week.practicals) exercise(week.number, p)
     week.labs.forEach((lab, i) => {
-      const span = labDays(i, week.labs.length, PROGRAM.timetable.workingDays)
+      const span = labSpan(week, i, PROGRAM.timetable.workingDays)
       const day = span.to
       if (lab.validation.type === "api") {
-        const learnFrom = lab.id === "lab-w01-resolve" || lab.id === "lab-w03-catalog"
+        const learnFrom = lab.id === "lab-w01-resolve" || lab.id === "lab-w01-catalog"
         if (learnFrom) run(b, sample, lab, 1, day > span.from ? at(week.number, day - 1, 12) : at(week.number, day, 11), "fail")
         run(b, sample, lab, learnFrom ? 2 : 1, at(week.number, day, 12), "pass")
       } else review(b, t, lab, at(week.number, day, 12), "verified", 78 + ((week.number * 7) % 13))
@@ -870,9 +872,9 @@ export function seedSampleHistory(t: TraineeProfile, now: number): void {
       if (lessonDay(i, thisWeek.lessons.length, PROGRAM.timetable.workingDays) <= daysDone) lessons.push(l.id)
     })
     for (const p of thisWeek.practicals.filter((x) => x.day <= daysDone)) exercise(current, p)
-    // Labs whose days are over (week 1 has one a day), passed with the sample history.
+    // Labs whose days are over (week 1 pins each lab to a day), passed with the sample history.
     thisWeek.labs.forEach((lab, i) => {
-      const { to } = labDays(i, thisWeek.labs.length, PROGRAM.timetable.workingDays)
+      const { to } = labSpan(thisWeek, i, PROGRAM.timetable.workingDays)
       if (to > daysDone) return
       if (lab.validation.type === "api") run(b, sample, lab, 1, at(current, to, 12), "pass")
       else review(b, t, lab, at(current, to, 12), "verified", 80)

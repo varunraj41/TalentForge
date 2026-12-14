@@ -69,7 +69,7 @@ describe("lab scores", () => {
   it("an automated lab is passed once any run passed; incomplete and error runs are not attempts", () => {
     const store = memoryStore()
     const mock = new MockValidationClient(store, { now: () => START + 10 * DAY })
-    const lab = findLab(BASE_CURRICULUM, "lab-w03-catalog")!.lab
+    const lab = findLab(BASE_CURRICULUM, "lab-w01-catalog")!.lab
     const rec = (attempt: number, outcome: "pass" | "fail", at: number): LabRunRecord => {
       const runId = mock.seedFinishedRun({
         instanceUrl: "https://i.service-now.com",
@@ -133,7 +133,7 @@ describe("readiness", () => {
   it("weights only the areas with evidence and reports how much of the framework that covers", () => {
     const ev = evidence(
       {
-        "lab-w03-catalog": outcome("lab-w03-catalog", 80),
+        "lab-w01-catalog": outcome("lab-w01-catalog", 80),
         "lab-w03-scripting": outcome("lab-w03-scripting", 90),
         "lab-w01-log": outcome("lab-w01-log", 70),
       },
@@ -176,12 +176,12 @@ describe("readiness", () => {
   })
 
   it("flags a trainee at risk below the certification mark", () => {
-    const ev = evidence({ "lab-w03-catalog": outcome("lab-w03-catalog", 40, "failed") })
+    const ev = evidence({ "lab-w01-catalog": outcome("lab-w01-catalog", 40, "failed") })
     expect(readiness(BASE_CURRICULUM, PROGRAM, ASSESSMENTS, ev, "t", cohort, START + DAY).status).toBe("at_risk")
   })
 
   it("flags a trainee at risk when they fall the configured number of weeks behind", () => {
-    const ev = evidence({ "lab-w03-catalog": outcome("lab-w03-catalog", 95) }, [], { ...EMPTY_TRAINER_INPUTS, communication: 90 })
+    const ev = evidence({ "lab-w01-catalog": outcome("lab-w01-catalog", 95) }, [], { ...EMPTY_TRAINER_INPUTS, communication: 90 })
     const early = readiness(BASE_CURRICULUM, PROGRAM, ASSESSMENTS, ev, "t", cohort, START + DAY)
     expect(early.status).toBe("on_track")
     const later = readiness(BASE_CURRICULUM, PROGRAM, ASSESSMENTS, ev, "t", cohort, START + (7 * PROGRAM.behindWeeksAtRisk + 1) * DAY)

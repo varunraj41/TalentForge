@@ -123,17 +123,46 @@ export function buildLabs(root = ROOT) {
   return [...built, ...buildPractice(curriculum)]
 }
 
+/**
+ * The labs a candidate sees on the console, in TalentForge's week 1 order:
+ * every API-validated lab of the week that holds the ITSM labs. The
+ * instance's own labs (catalog) also carry TalentForge's brief and tasks.
+ */
+export function candidateWeek(root = ROOT) {
+  const curriculum = JSON.parse(readFileSync(path.join(root, "src/content/curriculum.json"), "utf8"))
+  const week = curriculum.weeks.find((w) => w.labs.some((l) => String(l.validation?.assignment).startsWith("itsm-")))
+  if (!week) throw new Error("No week holds the itsm-* labs")
+  return week.labs
+    .filter((l) => l.validation?.type === "api")
+    .map((l) => {
+      const id = String(l.validation.assignment)
+      return id.startsWith("itsm-") ? { id } : { id, brief: l.brief, tasks: l.tasks }
+    })
+}
+
 /** The script include's source with the definitions filled in. */
 export function renderScriptInclude(root = ROOT) {
   const template = readFileSync(path.join(root, "servicenow/TrainingDemoItsmLabs.js"), "utf8")
   if (template.split("__LABS__").length !== 2) throw new Error("The template must hold __LABS__ exactly once")
+  if (template.split("__WEEK__").length !== 2) throw new Error("The template must hold __WEEK__ exactly once")
   const json = JSON.stringify(buildLabs(root), null, 2)
-  return template.replace("__LABS__", () => json).replace(/\r\n/g, "\n")
+  const week = JSON.stringify(candidateWeek(root), null, 2)
+  return template
+    .replace("__LABS__", () => json)
+    .replace("__WEEK__", () => week)
+    .replace(/\r\n/g, "\n")
 }
 
 /* --------------------------------------------------------- the app edits -- */
 
-/** Additive edits to the validation app. Each `old` must occur exactly once; skipped when `new` is already there. */
+/**
+ * Additive edits to the validation app: [old, new, options?]. Each `old` must
+ * occur exactly once; the edit is skipped when `new` is already there, or one
+ * of `options.already`: the same change in the form the app's owners wrote it
+ * when they reworked a script (laptop assessment v4, 14 Dec 2026, kept our
+ * edits with extra parameters). `options.optional` edits apply only where
+ * their anchor exists, such as the v4 console template.
+ */
 export const PATCHES = [
   {
     what: "Lab registry: route the ITSM labs to TrainingDemoItsmLabs",
@@ -144,6 +173,7 @@ export const PATCHES = [
       [
         "definitions:function(selection){var a=new TrainingDemoRubric().definitions()",
         "definitions:function(selection){/*tf-itsm*/var itsm=new TrainingDemoItsmLabs();if(itsm.has(selection))return itsm.definitions(selection);var a=new TrainingDemoRubric().definitions()",
+        { already: ["/*tf-itsm*/var itsm=new TrainingDemoItsmLabs();if(itsm.has(selection))return itsm.definitions(selection);"] },
       ],
       [
         "return !selection||selection==='all'?a:a.filter(function(d){return d.id===selection;});",
@@ -153,6 +183,7 @@ export const PATCHES = [
       [
         "checks:function(selection){if(selection==='policy')",
         "checks:function(selection,candidate){var itsm=new TrainingDemoItsmLabs();if(itsm.has(selection))return itsm.checks(selection,candidate);if(selection==='policy')",
+        { already: ["var itsm=new TrainingDemoItsmLabs();if(itsm.has(selection))return itsm.checks(selection,candidate);"] },
       ],
     ],
   },
@@ -165,6 +196,7 @@ export const PATCHES = [
       [
         "create:function(mode,key,assignment){",
         "create:function(mode,key,assignment,candidate){/*tf-itsm*/var itsm=new TrainingDemoItsmLabs(),lab=itsm.has(assignment),who=null;",
+        { already: ["/*tf-itsm*/var itsm=new TrainingDemoItsmLabs(),lab=itsm.has(assignment),who=null;"] },
       ],
       [
         "assignment=String(assignment||'all');if(['all','catalog','incident','scripting','policy','rbac'].indexOf(assignment)<0)throw new Error('INVALID_ASSIGNMENT');",
@@ -174,12 +206,12 @@ export const PATCHES = [
         "if(existing.u_mode!=mode||(prior.assignment||'all')!==assignment)throw new Error('KEY_SCOPE_CONFLICT');",
         "if(existing.u_mode!=mode||(prior.assignment||'all')!==assignment||((prior.candidate||{}).user_name||'')!==(who?who.user_name:''))throw new Error('KEY_SCOPE_CONFLICT');",
       ],
-      ["JSON.stringify({version:3,assignment:assignment,phase:'start'", "JSON.stringify({version:3,assignment:assignment,candidate:who,phase:'start'"],
+      ["JSON.stringify({version:3,assignment:assignment,phase:'start'", "JSON.stringify({version:3,assignment:assignment,candidate:who,phase:'start'", { already: ["assignment:assignment,candidate:who,"] }],
       [
         "allowed:function(){return gs.hasRole('admin')||gs.hasRole('training_demo.validation_api');}",
         "allowed:function(){return gs.hasRole('admin')||gs.hasRole('training_demo.validation_api')||gs.hasRole('training_demo.candidate');}",
       ],
-      ["p.checks=new TrainingDemoLabRegistry().checks(selection);", "p.checks=new TrainingDemoLabRegistry().checks(selection,p.candidate);"],
+      ["p.checks=new TrainingDemoLabRegistry().checks(selection);", "p.checks=new TrainingDemoLabRegistry().checks(selection,p.candidate);", { already: ["new TrainingDemoLabRegistry().checks(selection,p.candidate"] }],
       [
         "portal_url:'/sp?id=training_validation&run_id='+r.sys_id};",
         "portal_url:'/sp?id=training_validation&run_id='+r.sys_id,candidate:p.candidate?p.candidate.user_name:''};",
@@ -190,6 +222,11 @@ export const PATCHES = [
         "lab=itsm.has(assignment),who=null;",
         "lab=itsm.has(assignment),who=null;if(!gs.hasRole('admin')&&!gs.hasRole('training_demo.validation_api'))throw new Error('FORBIDDEN');/*tf-graders-run*/",
       ],
+      // A candidate stays a candidate even when given admin to build a lab: never starts a run.
+      [
+        "lab=itsm.has(assignment),who=null;if(!gs.hasRole('admin')&&!gs.hasRole('training_demo.validation_api'))throw new Error('FORBIDDEN');/*tf-graders-run*/",
+        "lab=itsm.has(assignment),who=null;if(!gs.hasRole('admin')&&!gs.hasRole('training_demo.validation_api'))throw new Error('FORBIDDEN');/*tf-graders-run*/if(itsm.isCandidateUser())throw new Error('FORBIDDEN');/*tf-candidate-never*/",
+      ],
     ],
   },
   {
@@ -198,11 +235,16 @@ export const PATCHES = [
     query: "web_service_definition.service_id=training_validation^http_method=POST^relative_path=/runs",
     field: "operation_script",
     edits: [
-      ["String(body.assignment||'all'));", "String(body.assignment||'all'),String(body.candidate||''));/*tf-itsm*/"],
+      ["String(body.assignment||'all'));", "String(body.assignment||'all'),String(body.candidate||''));/*tf-itsm*/", { already: ["String(body.assignment||'all'),String(body.candidate||'')"] }],
       // Only trainers' and admins' accounts may start a run; candidates get 403.
       [
         "if(!(new TrainingDemoValidationRunner()).allowed()){response.setStatus(403);",
         "if(!gs.hasRole('admin')&&!gs.hasRole('training_demo.validation_api')){/*tf-graders-run*/response.setStatus(403);",
+      ],
+      // Candidates get 403 even with admin (given to build a lab).
+      [
+        "if(!gs.hasRole('admin')&&!gs.hasRole('training_demo.validation_api')){/*tf-graders-run*/response.setStatus(403);",
+        "if(new TrainingDemoItsmLabs().isCandidateUser()){response.setStatus(403);return {error:'Candidates do not start validation runs: ask your trainer.'};}/*tf-candidate-never*/if(!gs.hasRole('admin')&&!gs.hasRole('training_demo.validation_api')){/*tf-graders-run*/response.setStatus(403);",
       ],
     ],
   },
@@ -216,7 +258,17 @@ export const PATCHES = [
         "data.allowed=gs.hasRole('admin');if(!data.allowed){data.error='Administrator access is required to view validation reports.';return;}",
         "data.admin=gs.hasRole('admin');data.allowed=data.admin||gs.hasRole('training_demo.candidate');/*tf-itsm*/if(!data.allowed){data.error='Sign in with an administrator or training candidate account to view validation reports.';return;}",
       ],
+      // A candidate with admin still gets the candidate console: their labs, no run controls.
+      [
+        "data.admin=gs.hasRole('admin');data.allowed=data.admin||gs.hasRole('training_demo.candidate');/*tf-itsm*/if(!data.allowed){data.error='Sign in with an administrator or training candidate account to view validation reports.';return;}",
+        "data.admin=gs.hasRole('admin');data.allowed=data.admin||gs.hasRole('training_demo.candidate');/*tf-itsm*/if(!data.allowed){data.error='Sign in with an administrator or training candidate account to view validation reports.';return;}if(data.admin&&new TrainingDemoItsmLabs().isCandidateUser())data.admin=false;/*tf-candidate-never*/",
+      ],
       ["data.labs=registry.definitions('all');", "data.labs=data.admin?registry.definitions('catalogue'):new TrainingDemoItsmLabs().definitions();"],
+      // Candidates see week 1 in TalentForge's order, the laptop catalog lab included. Appended, so the edit above stays as installed.
+      [
+        "data.labs=data.admin?registry.definitions('catalogue'):new TrainingDemoItsmLabs().definitions();",
+        "data.labs=data.admin?registry.definitions('catalogue'):new TrainingDemoItsmLabs().definitions();if(!data.admin)data.labs=new TrainingDemoItsmLabs().candidateDefinitions();/*tf-week*/",
+      ],
     ],
   },
   {
@@ -233,21 +285,37 @@ export const PATCHES = [
       [
         '<div class="lab-card-body"><p>{{lab.brief}}</p>',
         '<div class="lab-card-body"><p>{{lab.brief}}</p><ol class="lab-tasks" ng-if="lab.tasks.length"><li ng-repeat="task in lab.tasks track by $index">{{task}}</li></ol>',
+        { already: ['<ol class="lab-tasks"'] },
       ],
       ['<details class="api-help">', '<details class="api-help" ng-if="c.data.admin">'],
+      // The v4 template hides the task list on the catalog card. A candidate's catalog card
+      // carries TalentForge's tasks (candidateDefinitions), so show them there; admins keep v4's view.
+      [
+        `<ol class="lab-tasks" ng-if="lab.tasks.length &amp;&amp; lab.id!=='catalog'">`,
+        `<ol class="lab-tasks" ng-if="lab.tasks.length &amp;&amp; (lab.id!=='catalog' || !c.data.admin)">`,
+        { optional: true },
+      ],
     ],
   },
 ]
 
-/** Apply edits to a text. Returns the new text and what happened to each edit; throws when an anchor is missing or repeated. */
+/**
+ * Apply edits to a text. Returns the new text and what happened to each edit
+ * ("applied", "already" or, for an optional edit without its anchor,
+ * "skipped"); throws when a required anchor is missing or repeated.
+ */
 export function applyEdits(text, edits) {
   const done = []
-  for (const [oldText, newText] of edits) {
-    if (text.includes(newText)) {
+  for (const [oldText, newText, options = {}] of edits) {
+    if (text.includes(newText) || (options.already ?? []).some((s) => text.includes(s))) {
       done.push("already")
       continue
     }
     const n = text.split(oldText).length - 1
+    if (n === 0 && options.optional) {
+      done.push("skipped")
+      continue
+    }
     if (n !== 1) throw new Error(`anchor found ${n} times: ${oldText.slice(0, 80)}`)
     text = text.replace(oldText, () => newText)
     done.push("applied")
@@ -333,7 +401,8 @@ async function main() {
     if (!rec) throw new Error(`${p.what}: no ${p.table} record for ${p.query}`)
     const { text, done } = applyEdits(String(rec[p.field] ?? ""), p.edits)
     const applied = done.filter((d) => d === "applied").length
-    log(`${p.what}: ${applied ? `${applied} edit(s) to apply` : "already in place"}`)
+    const skipped = done.filter((d) => d === "skipped").length
+    log(`${p.what}: ${applied ? `${applied} edit(s) to apply` : "already in place"}${skipped ? ` (${skipped} not for this version)` : ""}`)
     if (applied && !DRY) await api("PATCH", `/api/now/table/${p.table}/${rec.sys_id}`, { [p.field]: text })
   }
 
